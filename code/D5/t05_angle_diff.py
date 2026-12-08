@@ -10,6 +10,6 @@ pairs = [(30.0, 31.0), (-85.0, 88.0), (0.0, -90.0), (60.0, -118.0)]
 
 print("그냥 뺀 값 → 맞춘 값 → 같은 방향(|차이| ≤ 5°)")
 for model, depth in pairs:
-    # TODO(빈칸): model − depth를 −90 이상 90 미만으로 맞춘다. (… + 90) % 180 − 90을 쓴다.
+    # TODO(빈칸): model − depth를 −90 이상 90 미만으로 맞춘다. 180° 주기로 접히는 값이므로 나머지 연산(%)을 쓴다.
     d_angle = ____
     print(f"{model - depth:7.1f} → {d_angle:6.1f} →", "예" if abs(d_angle) <= 5 else "아니오")

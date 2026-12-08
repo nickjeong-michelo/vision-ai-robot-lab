@@ -2,7 +2,7 @@
 
 실행: python 2_train_maskrcnn.py   (1_export_dataset.py를 먼저 실행한다)
 화면: 한 바퀴(epoch)마다 평균 손실과 걸린 시간. 손실이 바퀴마다 대체로 줄어들면 학습이 되고 있는 것이다.
-아래 값은 고치지 않고 그대로 쓴다.
+아래 값은 고치지 않고 그대로 쓴다. 다만 GPU 메모리가 모자라 CUDA out of memory가 나면 강사에게 알린 뒤, 강사가 허락할 때만 BATCH를 바꾼다.
 """
 
 import time

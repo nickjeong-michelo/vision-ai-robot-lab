@@ -5,7 +5,7 @@
 
 from pathlib import Path
 
-BASE = Path("captures") / "t11_base_target.json"
+BASE = Path("captures") / "t12_base_target.json"
 BASE.parent.mkdir(exist_ok=True)
 BASE.write_text('{"x_mm": 535.5}', encoding="utf-8")  # 지난 실행 결과가 남아 있다
 

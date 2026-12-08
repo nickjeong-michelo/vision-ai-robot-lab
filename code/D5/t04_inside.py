@@ -14,6 +14,6 @@ depth[2, 3] = 0.0  # 마스크 안의 결측 (0)
 
 valid = np.isfinite(depth) & (depth > 0)  # depth 결측 픽셀(NaN, 0)은 False
 print("depth가 있는 칸:", int(valid.sum()), "/ 24")
-# TODO(빈칸): 마스크 안(region > 0)이면서 depth가 있는(valid) 칸만 True인 식을 쓴다.
+# TODO(빈칸): 마스크 안이면서 depth가 있는 칸만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
 inside = ____
 print("마스크 안에 depth가 있는 칸:", int(inside.sum()), "/ 12")

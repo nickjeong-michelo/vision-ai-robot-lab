@@ -38,7 +38,7 @@ def load_intrinsics(path: Path = INTRINSICS_PATH) -> dict:
 def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
     """카메라 → 로봇 베이스 4×4 행렬(이동 성분 mm)과 연습 파일 여부.
 
-    앞 단원 extrinsic 결과 파일의 모양이 다르면 이 함수만 고친다. [확인 필요]
+    앞 단원 extrinsic 결과 파일의 모양이 다르면 이 함수만 고친다.
     """
     data = read_json(path, "연습이면 0_make_sample.py를 실행하고, 실습실이면 앞 단원 extrinsic 결과를 이 형식으로 옮기세요.")
     t = np.array(data.get("T_base_cam"), dtype=float)

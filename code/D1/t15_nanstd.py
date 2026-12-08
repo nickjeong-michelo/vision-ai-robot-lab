@@ -11,11 +11,11 @@ stack = np.array([
     [[499.8, 597.5], [400.1, np.nan]],
 ], dtype=np.float32)  # 3장, 2×2 픽셀
 
-# TODO(빈칸): 픽셀마다 장 방향(axis=0)으로 표준편차를 구한다. NaN은 뺀다.
+# TODO(빈칸): 픽셀마다 장 방향으로 표준편차를 구한다. NaN은 뺀다.
 jitter = ____
 print("흔들림 (mm):")
 print(np.round(jitter, 2))
 
 count = np.isfinite(stack).sum(axis=0)
 print("잰 장 수:")
-print(count)  # 오른쪽 아래는 1장뿐이라 흔들림이 0으로 나온다. 흔들림이 없다는 뜻이 아니다
+print(count)

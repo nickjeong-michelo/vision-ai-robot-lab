@@ -2,7 +2,7 @@
 
 순서: 물체를 놓을 곳에 둔다 → D5 1_capture_scene.py, 2_pick_target.py → D6 2_to_base.py → python 1_save_place.py
 저장한 뒤에는 물체를 집을 자리로 옮기고 D5, D6을 다시 실행한다. 그래야 base_target.json이 집을 자리가 된다.
-놓을 곳은 카메라 화면 안이어야 한다. [확인 필요]
+놓을 곳은 카메라 화면 안이어야 한다.
 """
 
 import json

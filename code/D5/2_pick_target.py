@@ -44,7 +44,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
     region = np.zeros(mask.shape, np.uint8)
     cv2.drawContours(region, [contour], -1, 1, cv2.FILLED)
     valid = np.isfinite(depth) & (depth > 0)  # depth 결측 픽셀(NaN, 0)은 False
-    # TODO(빈칸 1): 조각 안(region > 0)이면서 depth 값이 있는(valid) 픽셀만 True인 식을 쓴다.
+    # TODO(빈칸 1): 조각 안이면서 depth 값이 있는 픽셀만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
     inside = ____
     if not inside.any():
         return None

@@ -11,5 +11,5 @@ paint = img.copy()  # 복사본에 칠한다. 원본은 그대로 둔다
 # TODO(빈칸): 세로 1~2줄, 가로 2~3칸을 255로 칠한다.
 paint[____] = 255
 print(paint)
-print("칠한 칸 수:", (paint == 255).sum())  # 4가 나오면 맞다
+print("칠한 칸 수:", (paint == 255).sum())
 print("원본은 그대로인가:", img.max() == 0)

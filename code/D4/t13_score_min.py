@@ -1,4 +1,4 @@
-"""D4 t13 — 점수가 문턱보다 낮은 검출을 버린다. detector.py의 detect()에서 `>= SCORE_MIN`으로 거르는 조건과 같다.
+"""D4 t13 — 점수가 문턱보다 낮은 검출을 버린다. detector.py의 detect()에서 SCORE_MIN으로 검출을 거르는 조건과 같다.
 
 실행: python t13_score_min.py
 """
@@ -10,5 +10,5 @@ for score_min in (0.3, 0.5, 0.9):
     kept = ____
     print(f"SCORE_MIN {score_min}: 검출 {len(kept)}개, 클래스 {[label for _, label in kept]}")
 
-# 점수가 정확히 0.50인 검출은 SCORE_MIN 0.5에서 남나?
-print("남는다" if scores[3] >= 0.5 else "버려진다")
+# 점수가 정확히 0.50인 검출(클래스 3)이 SCORE_MIN 0.5에서 남는지는 위 출력의 클래스 목록에서 확인한다.
+print("끝")

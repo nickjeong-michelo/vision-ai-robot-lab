@@ -2,7 +2,7 @@
 
 실행: python 2_capture.py
 결과: captures/color.png, captures/depth.tiff, captures/depth_vis.png
-- 빈칸 1은 t08_save_tiff.py, 빈칸 2는 t05_nan.py와 같은 내용이다.
+- 빈칸 1은 t08_save_tiff.py와 같은 내용이다. 빈칸 2는 t05_nan.py의 NaN 찾기를 이용해 비율을 구한다.
 """
 
 from pathlib import Path

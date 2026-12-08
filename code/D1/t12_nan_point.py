@@ -18,4 +18,4 @@ def read_z(u, v):
 
 
 for u, v in [(0, 0), (1, 0), (1, 1)]:
-    print(f"u={u}, v={v}:", read_z(u, v))  # 412.0, None, None
+    print(f"u={u}, v={v}:", read_z(u, v))

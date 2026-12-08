@@ -14,4 +14,4 @@ print("dtype:", img.dtype)
 
 # TODO(빈칸): 세로 1, 가로 3인 픽셀(v=1, u=3)의 값을 꺼낸다. 배열은 [세로, 가로] 순서다.
 value = img[____]
-print("v=1, u=3 값:", value)  # 90이 나오면 맞다
+print("v=1, u=3 값:", value)

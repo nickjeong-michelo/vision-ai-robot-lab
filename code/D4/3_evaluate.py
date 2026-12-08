@@ -15,7 +15,7 @@ import numpy as np
 from detector import detect, device, load_model
 from photo_dataset import load_photo, load_split
 
-IOU_MIN = 0.5  # 모델 마스크가 정답 마스크와 이만큼 겹쳐야(겹친 넓이 / 합친 넓이) 같은 물체로 본다
+IOU_MIN = 0.5  # 모델 마스크가 정답 마스크와 IoU(겹친 정도, 0~1)가 이 값 이상이어야 같은 물체로 본다
 OUT_DIR = Path("results")
 GREEN, ORANGE, RED, BLUE = (0, 160, 0), (0, 120, 255), (0, 0, 220), (220, 80, 0)
 
@@ -26,7 +26,7 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
     union = np.logical_or(a, b).sum()  # 둘 중 하나라도 1인 픽셀 수 = 합친 넓이
     if union == 0:
         return 0.0
-    # TODO(빈칸): 겹친 넓이를 합친 넓이로 나눈다.
+    # TODO(빈칸): 겹친 넓이 inter와 합친 넓이 union으로 IoU(0~1)를 낸다.
     return float(____)
 
 

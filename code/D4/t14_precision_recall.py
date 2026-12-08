@@ -8,7 +8,7 @@ sweep = {0.3: (8, 1, 0, 4), 0.5: (7, 1, 1, 1), 0.9: (4, 0, 5, 0), 0.99: (0, 0, 9
 for score_min, (correct, confused, missed, extra) in sweep.items():
     answers = correct + confused + missed  # 정답 물체 수
     n_pred = correct + confused + extra  # 모델이 낸 검출 수
-    # TODO(빈칸): 정밀도 = 정검출 ÷ 모델이 낸 검출 수. 검출이 하나도 없으면(분모 0) None
+    # TODO(빈칸): 정밀도 = 모델이 낸 검출 n_pred개 중 정검출의 비율. 검출이 하나도 없으면 None
     precision = ____
     recall = correct / answers  # 재현율 = 정답 물체 중 정검출의 비율
     shown = "—" if precision is None else f"{precision:.2f}"

@@ -17,7 +17,7 @@ import tokenize
 from datetime import datetime
 from pathlib import Path
 
-DEMO_RUNS = 5  # 연속 시연 횟수. 강사가 정한다 [확인 필요]
+DEMO_RUNS = 5  # 연속 시연 횟수. 강사가 바꾸라고 하면 이 값을 바꾼다
 FIRST_SCENE = 5  # 연습 장면 시작 번호. D8 실습 2에서 0~4번을 썼다
 D8_DIR = Path("../D8")
 RUN_LOG = D8_DIR / "run_log.csv"

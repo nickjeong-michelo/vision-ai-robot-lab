@@ -20,7 +20,7 @@ from typing import Protocol
 
 ROBOT_PATH = Path("robot.json")
 POLL_S = 0.05  # 도착·비상정지를 확인하는 간격
-API_TODO = "HCR-3A API 호출 자리가 비어 있습니다. 강사에게 알려 주세요. [확인 필요]"
+API_TODO = "HCR-3A API 호출 자리가 비어 있습니다. 강사에게 알려 주세요."
 
 
 class SafetyError(Exception):
@@ -140,7 +140,7 @@ class FakeRobot:
 
 
 class RealRobot:
-    """실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. [확인 필요: 강사가 API에 맞춰 채운다]
+    """실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 강사가 API에 맞춰 채운다.
 
     채울 때 지킬 것: start_move는 명령만 보내고 바로 돌아온다(도착을 기다리지 않는다).
     도착 판정과 제한 시간은 move_to가 arrived()를 불러 직접 본다. 좌표 단위는 mm, 각도는 °다.

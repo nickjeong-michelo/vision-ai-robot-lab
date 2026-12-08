@@ -4,8 +4,8 @@
 우리 클래스 수에 맞게 새로 붙이고 우리 사진으로 이어서 학습한다(전이학습).
 
 설치 (D4 첫 시간, 노트북마다 한 번):
-  python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/[cu___]
-  [cu___]는 강사가 정한다. 노트북 드라이버가 지원하는 CUDA 버전(nvidia-smi 맨 위 줄)보다 높지 않게 고른다.
+  python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+  cu128은 드라이버가 CUDA 12.8 이상을 지원할 때 쓴다(nvidia-smi 맨 위 줄의 CUDA Version). 더 낮으면 강사가 알려 주는 판 이름을 쓰고, CUDA Version보다 높은 판은 깔지 않는다.
   처음 학습할 때 사전학습 가중치(약 170 MB)를 인터넷에서 받는다.
 """
 

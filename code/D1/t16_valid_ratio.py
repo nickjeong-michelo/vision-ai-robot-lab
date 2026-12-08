@@ -14,4 +14,4 @@ stack = np.array([
 # TODO(빈칸): 장 번호 축(0)은 남기고, 세로·가로 두 축으로 평균을 낸다.
 ratio = np.isnan(stack).mean(axis=____)
 for i, r in enumerate(ratio):
-    print(f"{i}번 장: 못 잰 픽셀 {r:.0%}")  # 25%, 75%, 0%
+    print(f"{i}번 장: 못 잰 픽셀 {r:.0%}")

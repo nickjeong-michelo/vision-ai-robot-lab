@@ -14,4 +14,4 @@ print("shape:", img.shape)  # (세로, 가로, 채널)
 
 # TODO(빈칸): 빨강 채널만 꺼낸다. OpenCV는 B, G, R 순서로 담는다.
 red = img[:, :, ____]
-print(red)  # 아래 줄 두 칸(빨강, 흰색)만 255
+print(red)

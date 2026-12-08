@@ -1,4 +1,4 @@
-# 비전AI 로봇실습 — 실습 코드
+# 비전AI 로봇실습 · 실습 코드
 
 9일 동안 카메라로 물체를 찾고, 로봇 좌표로 바꾸고, 집어서 옮기는 과정을 만든다. D9에는 조마다 연속 시연을 한다.
 
@@ -27,7 +27,7 @@ cd vision-ai-robot-lab
 
 ## 매일 아침: 고친 내용 받기
 
-강사가 README나 코드를 고치면 저장소에 올린다. 실습을 시작하기 전에 받는다. 내가 고친 파일(빈칸을 채운 파일)이 있으면 `git pull`이 「local changes would be overwritten」으로 멈춘다. 그래서 내 변경을 잠시 치워 두고 받은 뒤 되돌린다.
+강사가 README나 코드를 고치면 저장소에 올린다. 실습을 시작하기 전에 받는다. 빈칸을 채운 파일이 있으면 `git pull`이 「local changes would be overwritten」을 띄우고 멈춘다. 그러니 내 변경을 `git stash`로 잠시 빼 두고 받은 뒤 되돌린다.
 
 ```bash
 git stash
@@ -35,10 +35,10 @@ git pull
 git stash pop
 ```
 
-- `git stash pop`에서 충돌(conflict)이 나면 강사가 같은 파일을 고친 것이다. 고치지 말고 강사에게 말한다.
+- `git stash pop`에서 충돌(conflict)이 나면 강사가 같은 파일을 고친 것이다. 직접 풀지 말고 강사에게 말한다.
 - 찍은 사진과 depth(`captures/`), 학습한 모델(`*.pt`), 데이터셋(`dataset/`)은 `.gitignore`에 들어 있어 저장소에 올라가지 않는다. 조원에게 나눌 때는 강사 안내를 따른다.
 
 ## 큰 파일
 
 - 사전학습 가중치(약 170 MB): D4에서 처음 학습할 때 torchvision이 인터넷에서 받는다.
-- 예비 model.pt와 예비 라벨 데이터: D4 학습이 안 됐을 때 쓴다. 이 저장소의 Releases에서 받는다.
+- 예비 model.pt와 예비 라벨 데이터: D4 학습이 안 됐을 때 쓴다. 저장소에는 없고 강사가 나눠 준다. 둘 위치는 D4·D5 README에 적혀 있다.

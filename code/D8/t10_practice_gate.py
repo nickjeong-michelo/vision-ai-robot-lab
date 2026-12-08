@@ -10,6 +10,6 @@ files = {
 }
 
 for name, data in files.items():
-    # TODO(빈칸): practice가 False가 아니면 True. data.get("practice")를 False와 `is not`으로 비교한다.
+    # TODO(빈칸): practice가 False가 아니면 True. 키가 없거나 True인 경우도 True가 나와야 한다.
     blocked = ____
     print(f"{name}: real로 {'못 쓴다' if blocked else '쓴다'}")
