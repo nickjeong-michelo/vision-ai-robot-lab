@@ -7,11 +7,11 @@ outputs = ["captures/scene_color.png", "captures/scene_depth.tiff"]
 existing = {"captures/scene_color.png"}  # 지금 실제로 있는 파일
 returncode = 0
 
-# TODO(빈칸): outputs 중 existing에 없는 파일만 리스트로 모은다.
+# TODO(빈칸): outputs에는 있고 existing에는 없는 파일을 구한다. 두 목록을 집합으로 보고 빼기(차집합)를 쓴다.
 missing = ____
 if returncode != 0:
     print("멈춤: 종료 코드", returncode)
 elif missing:
-    print(f"멈춤: {', '.join(missing)}이 만들어지지 않았습니다")
+    print(f"멈춤: {', '.join(sorted(missing))}이 만들어지지 않았습니다")
 else:
     print("통과")

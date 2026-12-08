@@ -10,7 +10,7 @@ height = np.array([[0.3, 0.8, 0.2, 0.1, 0.4],
                    [0.1, 24.9, 25.2, 0.6, 0.3]], dtype=np.float32)
 H_MIN = 5.0  # mm
 
-# TODO(빈칸): 높이가 H_MIN보다 큰 칸은 True인 식을 쓴다.
-mask = (____).astype(np.uint8) * 255
+# TODO(빈칸): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다.
+mask = ____
 print(mask)
 print("흰 칸:", int((mask > 0).sum()))

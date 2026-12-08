@@ -1,17 +1,11 @@
-"""D7 t01 — 연습 파일로 만든 값은 practice가 true로 남아 실습실 로봇에 쓰지 못한다. 1_save_place.py가 base_target.json의 practice 값을 place.json에 옮기는 방법이다.
+"""D7 t01 — 연습 파일로 만든 base_target.json은 practice가 true다. 1_save_place.py는 이 값을 place.json에 그대로 옮기고, practice가 true인 파일이 있으면 real은 로봇을 움직이지 않는다.
 
 실행: python t01_practice_flag.py
 """
 
-# base_target.json 네 가지: 실습실 값, 연습 값, practice 키가 없는 파일, 글자로 쓴 값
-files = {
-    "실습실": {"practice": False},
-    "연습": {"practice": True},
-    "키 없음": {},
-    "글자 false": {"practice": "false"},  # 불리언이 아니라 글자라 실습실 값으로 보지 않는다
-}
+base = {"x_mm": 535.5, "y_mm": 98.0, "practice": True}  # 연습 파일로 만든 base_target.json
 
-for name, base in files.items():
-    # TODO(빈칸): practice가 False일 때만 False, 나머지(True, 키 없음)는 True인 식을 쓴다.
-    practice = ____
-    print(f"{name}: practice = {practice}")
+# TODO(빈칸): 1_save_place.py는 base의 practice 값을 place에 그대로 둔다. place의 practice에 쓸 값(True 또는 False)을 쓴다.
+place = {"x_mm": base["x_mm"], "y_mm": base["y_mm"], "practice": ____}
+print("place.json:", place)
+print("real:", "거부, 연습 파일" if place["practice"] else "허용")

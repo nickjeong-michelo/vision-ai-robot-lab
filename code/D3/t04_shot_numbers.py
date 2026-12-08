@@ -11,7 +11,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for i in range(3):  # 이미 찍은 3장
         (save_dir / f"color_{i:03d}.png").touch()
 
-    # TODO(빈칸): 이미 찍은 color_*.png 파일 개수가 다음에 붙일 번호다.
+    shot_files = list(save_dir.glob("color_*.png"))  # 이미 찍은 color 파일 목록
+    # TODO(빈칸): 이미 찍은 파일 개수가 다음에 붙일 번호다.
     index = ____
     print("다음 번호:", index)
     print(f"color_{index:03d}.png", f"depth_{index:03d}.tiff")

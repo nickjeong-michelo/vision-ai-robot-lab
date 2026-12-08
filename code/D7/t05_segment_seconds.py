@@ -14,6 +14,7 @@ path = [  # (이름, (X, Y, Z) mm, 속도 mm/s)
 ]
 
 for (_, before, _), (name, pos, speed) in itertools.pairwise(path):
-    # TODO(빈칸): 앞 경유점(before)에서 이 경유점(pos)까지 거리(mm)를 속도로 나눈 시간(s)을 구한다.
+    distance = math.dist(before, pos)  # 앞 경유점에서 이 경유점까지 거리 (mm)
+    # TODO(빈칸): 예상 시간(s) = 거리 ÷ 속도
     seconds = ____
     print(f"{name}: 예상 {seconds:.1f} s")

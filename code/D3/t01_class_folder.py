@@ -8,7 +8,9 @@ from pathlib import Path
 LABEL_DIR = Path("labels")
 CLASSES = {1: "상자", 2: "원통", 3: "판"}
 
+# TODO(빈칸): 폴더 이름에서 번호와 이름 사이에 들어가는 글자 하나. 예: labels/1_상자
+SEP = ____
+
 for k, name in CLASSES.items():
-    # TODO(빈칸): labels 폴더 안의 "번호_이름" 폴더 경로를 만든다. 예: labels/1_상자
-    folder = ____
+    folder = LABEL_DIR / f"{k}{SEP}{name}"
     print(k, "→", folder)

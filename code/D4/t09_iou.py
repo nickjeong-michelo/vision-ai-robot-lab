@@ -1,4 +1,4 @@
-"""D4 t09 — 두 마스크의 겹친 넓이 ÷ 합친 넓이. 3_evaluate.py의 iou() 빈칸과 같은 줄.
+"""D4 t09 — 두 마스크의 겹친 넓이 ÷ 합친 넓이. 3_evaluate.py의 iou()와 같은 계산 (거기서는 겹친 넓이를 inter에 먼저 담아 둔다).
 
 실행: python t09_iou.py
 """
@@ -7,11 +7,10 @@ import numpy as np
 
 
 def iou(a: np.ndarray, b: np.ndarray) -> float:
-    inter = np.logical_and(a, b).sum()  # 둘 다 1인 칸 수 = 겹친 넓이
     union = np.logical_or(a, b).sum()  # 둘 중 하나라도 1인 칸 수 = 합친 넓이
     if union == 0:
         return 0.0
-    # TODO(빈칸): 겹친 넓이를 합친 넓이로 나눈다.
+    # TODO(빈칸): 겹친 넓이(둘 다 1인 칸 수)를 합친 넓이 union으로 나눈다.
     return float(____)
 
 

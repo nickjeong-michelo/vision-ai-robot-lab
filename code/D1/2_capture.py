@@ -2,7 +2,7 @@
 
 실행: python 2_capture.py
 결과: captures/color.png, captures/depth.tiff, captures/depth_vis.png
-- 빈칸 1은 t07_save_tiff.py, 빈칸 2는 t04_nan.py와 같은 내용이다.
+- 빈칸 1은 t08_save_tiff.py, 빈칸 2는 t05_nan.py와 같은 내용이다.
 """
 
 from pathlib import Path

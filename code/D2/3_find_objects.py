@@ -2,7 +2,7 @@
 
 실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 결과: 터미널에 물체 표, captures/mask.png, captures/objects.png. 아무 키나 누르면 창이 닫힌다
-- 빈칸 두 줄은 t07_mask.py, t10_min_area.py에서 채운 줄과 같다.
+- 빈칸 두 줄은 t07_mask.py, t11_min_area.py에서 채운 줄과 같다.
 - D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
 """
 
@@ -33,15 +33,15 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     height = np.where(valid, floor - depth, 0).astype(np.float32)
 
-    # TODO(빈칸 1): 높이가 H_MIN보다 큰 픽셀은 True인 식을 쓴다. t07과 같다.
-    mask = (____).astype(np.uint8) * 255
+    # TODO(빈칸 1): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. t07과 같다.
+    mask = ____
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     objects = []
     for contour in contours:
         area = cv2.contourArea(contour)
-        # TODO(빈칸 2): 면적이 MIN_AREA보다 작은 덩어리는 건너뛴다. t10과 같다.
+        # TODO(빈칸 2): 면적이 MIN_AREA보다 작은 덩어리는 건너뛴다. t11과 같다.
         if ____:
             continue
         rect = cv2.minAreaRect(contour)

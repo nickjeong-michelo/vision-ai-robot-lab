@@ -3,7 +3,7 @@
 실행: python 2_height_map.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
 결과: captures/height_vis.png
-- 빈칸 두 줄은 t04_valid.py, t05_where.py에서 채운 줄과 같다.
+- 빈칸 1은 t04_valid.py의 두 줄을 합친 것, 빈칸 2는 t05_where.py에서 채운 줄과 같다.
 """
 
 import cv2
@@ -15,7 +15,7 @@ SCENE_PATH = "captures/scene_depth.tiff"
 
 def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """높이 맵(mm)과, 바닥·장면 둘 다 측정된 픽셀 표시(valid)를 돌려준다."""
-    # TODO(빈칸 1): floor와 depth가 둘 다 NaN이 아닌 칸은 True. t04와 같다.
+    # TODO(빈칸 1): floor와 depth가 둘 다 NaN이 아닌 칸은 True. t04의 두 줄을 합친 것과 같다.
     valid = ____ & (floor > 0) & (depth > 0)
     # TODO(빈칸 2): valid인 칸은 floor - depth(바닥보다 가까운 만큼), 아닌 칸은 0. t05와 같다.
     height = ____.astype(np.float32)

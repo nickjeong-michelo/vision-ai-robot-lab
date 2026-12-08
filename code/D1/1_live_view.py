@@ -2,7 +2,7 @@
 
 실행: python 1_live_view.py
 조작: q 또는 Esc = 종료
-- 빈칸 두 줄은 t05_normalize.py, t06_colormap.py에서 채운 줄과 같다.
+- 빈칸 두 줄은 t04_normalize.py, t06_colormap.py에서 채운 줄과 같다.
 """
 
 import cv2
@@ -17,7 +17,7 @@ NEAR, FAR = 300.0, 600.0  # 표시 범위 (mm). NANO-GL 측정 거리
 def depth_to_view(depth: np.ndarray) -> np.ndarray:
     """깊이(mm)를 컬러맵 영상으로 바꾼다. 못 잰 픽셀은 검정."""
     valid = np.isfinite(depth) & (depth > 0)
-    # TODO(빈칸 1): NEAR는 0, FAR는 255가 되게 바꾼다. t05와 같다.
+    # TODO(빈칸 1): NEAR는 0, FAR는 255가 되게 바꾼다. t04와 같다.
     scaled = np.clip(____, 0, 255)
     view = cv2.applyColorMap(np.nan_to_num(scaled).astype(np.uint8), cv2.COLORMAP_JET)
     # TODO(빈칸 2): 못 잰 픽셀을 검정으로 칠한다. t06과 같다.

@@ -2,7 +2,7 @@
 
 실행: python 3_depth_click.py   (2_capture.py를 먼저 실행해 captures 폴더를 만든다)
 조작: 클릭 = 그 점의 Z, 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
-- 빈칸 1은 t09_pick.py, 빈칸 2는 t12_roi.py와 같은 내용이다.
+- 빈칸 1은 t09_pick.py, 빈칸 2는 t11_roi.py와 같은 내용이다.
 """
 
 import cv2

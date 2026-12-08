@@ -5,10 +5,12 @@
 
 import cv2
 
-points = cv2.boxPoints(((200, 150), (120, 60), 30))  # 120 × 60 사각형을 30° 돌린 꼭짓점 4개
-
-# TODO(빈칸): 점들을 감싸는 가장 작은 회전 사각형을 구한다.
-(u, v), (w, h), angle = ____
-print(f"중심: ({u:.1f}, {v:.1f})")
-print(f"크기: {w:.1f} × {h:.1f}")
-print(f"각도: {angle:.1f}")  # OpenCV 버전에 따라 w·h가 바뀌고 각도가 달라진다
+print("돌린 각도 → minAreaRect가 낸 크기와 각도")
+for deg in (0, 30, 90):
+    points = cv2.boxPoints(((200, 150), (120, 60), deg))  # 120 × 60 사각형을 deg° 돌린 꼭짓점 4개
+    (u, v), (w, h), angle = cv2.minAreaRect(points)
+    # TODO(빈칸): 입력은 w 120 > h 60인데 w가 h보다 작게 나온 경우의 조건을 쓴다.
+    if ____:
+        print(f"{deg:3d}° → 크기 {w:.0f} × {h:.0f}, 각도 {angle:.1f}  (w, h가 바뀌었다)")
+    else:
+        print(f"{deg:3d}° → 크기 {w:.0f} × {h:.0f}, 각도 {angle:.1f}")

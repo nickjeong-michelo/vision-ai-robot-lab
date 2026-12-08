@@ -10,8 +10,8 @@ per_class = 32  # 클래스마다 모을 덩어리 수 ([N]의 예)
 per_shot = 5  # 한 장에 놓는 물체 수
 need = classes * per_class
 
-# TODO(빈칸): need개를 한 장에 per_shot개씩 놓을 때 필요한 장수. 남는 물체가 있으면 한 장 더 찍는다.
-shots = ____
+# TODO(빈칸): need개를 per_shot개씩 나눈 값(/). math.ceil이 소수를 올려서, 남는 물체가 있으면 한 장 더 찍는 장수가 된다.
+shots = math.ceil(____)
 print("모을 덩어리:", need)
 print("필요한 장수:", shots)
 print("놓는 자리 수:", shots * per_shot)

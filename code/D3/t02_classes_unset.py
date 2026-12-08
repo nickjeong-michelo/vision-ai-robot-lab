@@ -4,7 +4,7 @@
 """
 
 def is_unset(classes):
-    # TODO(빈칸): 이름에 "____"가 남은 클래스가 하나라도 있으면 True
+    # TODO(빈칸): 이름 목록(classes.values())에 "____"가 들어 있으면 True
     return ____
 
 

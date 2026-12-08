@@ -10,6 +10,8 @@ floor = np.array([[600.0, np.nan, 600.0],
 depth = np.array([[600.0, 580.0, np.nan],
                   [575.0, 600.0, 580.0]], dtype=np.float32)
 
-# TODO(빈칸): floor와 depth가 둘 다 NaN이 아닌 칸은 True인 식을 쓴다.
-valid = ____ & (floor > 0) & (depth > 0)
+floor_ok = np.isfinite(floor) & (floor > 0)  # NaN도 아니고 0도 아닌 칸
+# TODO(빈칸): 위 줄처럼 depth에서 쓸 수 있는 칸을 구한다.
+depth_ok = ____
+valid = floor_ok & depth_ok
 print(valid)
