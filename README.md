@@ -27,7 +27,7 @@ cd vision-ai-robot-lab
 
 ## 매일 아침: 고친 내용 받기
 
-강사가 README나 코드를 고치면 저장소에 올린다. 실습을 시작하기 전에 받는다. 내가 고친 파일(빈칸을 채운 파일)이 있으면 `git pull`이 「local changes would be overwritten」으로 멈추므로, 내 변경을 잠시 치워 두고 받은 뒤 되돌린다.
+강사가 README나 코드를 고치면 저장소에 올린다. 실습을 시작하기 전에 받는다. 내가 고친 파일(빈칸을 채운 파일)이 있으면 `git pull`이 「local changes would be overwritten」으로 멈춘다. 그래서 내 변경을 잠시 치워 두고 받은 뒤 되돌린다.
 
 ```bash
 git stash
