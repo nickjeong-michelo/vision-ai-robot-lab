@@ -1,4 +1,4 @@
-"""D1 t08 — 깊이 영상을 TIFF로 저장하고 값 그대로 다시 읽는다.
+"""D1 t08 — depth map을 TIFF로 저장하고 값 그대로 다시 읽는다.
 
 실행: python t08_save_tiff.py
 결과: captures/t08.tiff

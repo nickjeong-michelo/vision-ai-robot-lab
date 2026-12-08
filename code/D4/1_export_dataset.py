@@ -4,7 +4,7 @@
 결과: dataset/s000.npz ..., dataset/classes.json, dataset/split.json  (photo_dataset.py 참고)
 
 마스크는 D3 덩어리 파일에서 바로 가져오지 않는다. 덩어리 파일은 잘라 낸 조각이라 사진 안 위치가 없다.
-그래서 원본 깊이 사진을 D3의 find_objects.py로 다시 찾고, 덩어리 번호(s003_2의 2)로 라벨과 짝을 맞춘다.
+그래서 원본 depth 사진을 D3의 find_objects.py로 다시 찾고, 덩어리 번호(s003_2의 2)로 라벨과 짝을 맞춘다.
 다시 찾은 마스크를 덩어리 파일의 마스크와 비교해서, 다르면 그 사진을 뺀다.
 
 이런 사진은 학습에서 통째로 뺀다:
@@ -63,7 +63,7 @@ def rebuild(shot: str, floor: np.ndarray, blobs: dict[int, int], classes: dict[i
     depth = cv2.imread(str(SHOT_DIR / f"depth_{number}.tiff"), cv2.IMREAD_UNCHANGED)
     color = cv2.imread(str(SHOT_DIR / f"color_{number}.png"))
     if depth is None or color is None:
-        return None, "컬러·깊이 파일이 없음"
+        return None, "컬러·depth 파일이 없음"
     objects, _ = find_objects(floor, depth)
     if sorted(blobs) != list(range(len(objects))):
         return None, f"다시 찾은 덩어리 {len(objects)}개, 라벨 {len(blobs)}개 — H_MIN, MIN_AREA를 바꿨는지 확인"

@@ -209,7 +209,7 @@ CLASSES = {
 
 ### 주요 함수와 역할
 
-- `capture(camera)`: 컬러와 깊이를 한 번 찍어 `(color, depth)`로 돌려준다. 찍기에 실패하면 `None`이다.
+- `capture(camera)`: 컬러와 depth를 한 번 찍어 `(color, depth)`로 돌려준다. 찍기에 실패하면 `None`이다.
 - `main()`: captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍어 저장한다. 그다음 Enter마다 한 장씩 color_000.png, depth_000.tiff처럼 번호를 붙여 저장한다. q를 입력하면 끝나고, 다시 실행하면 이미 찍은 장수 다음 번호부터 이어서 찍는다.
 
 ### 순서

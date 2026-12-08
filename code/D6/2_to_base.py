@@ -1,6 +1,6 @@
 """D6 실습 1, 2 — D5 target.json의 (u, v, Z)를 로봇 베이스 좌표(mm)로 바꿔 base_target.json에 저장한다.
 
-  픽셀 (u, v) + 깊이 Z  →  카메라 좌표 (X, Y, Z)  →  로봇 베이스 좌표 (X, Y, Z)
+  픽셀 (u, v) + depth Z  →  카메라 좌표 (X, Y, Z)  →  로봇 베이스 좌표 (X, Y, Z)
         내부 파라미터 fx, fy, cx, cy            extrinsic T_base_cam (4×4)
 실행: python 2_to_base.py      (code/D6가 code/D5 옆에 있어야 한다)
 필요: ../D5/target.json, intrinsics.json, T_base_cam.json
@@ -53,7 +53,7 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
 
 
 def pixel_to_camera(u: float, v: float, z: float, k: dict) -> np.ndarray:
-    """픽셀 (u, v)와 깊이 Z(mm) → 카메라 좌표 (X, Y, Z) mm."""
+    """픽셀 (u, v)와 depth Z(mm) → 카메라 좌표 (X, Y, Z) mm."""
     x = (u - k["cx"]) * z / k["fx"]
     # TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, cy, fy).
     y = ____

@@ -1,6 +1,6 @@
 # D6 · Project ⑦ 2단계 좌표변환
 
-D5의 target.json에 있는 픽셀 (u, v)와 깊이 Z를 카메라 좌표로, 다시 로봇 베이스 좌표로 바꿔 base_target.json에 저장한다. 그 좌표로 로봇 끝단을 물체 위 안전 높이까지 보내고 오차를 잰다. 로봇은 내려가지 않는다.
+D5의 target.json에 있는 픽셀 (u, v)와 depth Z를 카메라 좌표로, 다시 로봇 베이스 좌표로 바꿔 base_target.json에 저장한다. 그 좌표로 로봇 끝단을 물체 위 안전 높이까지 보내고 오차를 잰다. 로봇은 내려가지 않는다.
 
 **D9 시연에서:** 2단계 좌표변환. 오늘 만든 2_to_base.py와 robot.json을 쓴다.
 
@@ -61,7 +61,7 @@ code/
 
 ## 실습 1. 내부 파라미터 저장하고 빈칸 1 채우기 (10:00–10:30)
 
-목표: 픽셀 (u, v)와 깊이 Z로 카메라 좌표 (X, Y, Z)를 구하고, 손계산과 맞춰 본다.
+목표: 픽셀 (u, v)와 depth Z로 카메라 좌표 (X, Y, Z)를 구하고, 손계산과 맞춰 본다.
 
 시간: 필수 25분 / 전체 30분
 
@@ -83,9 +83,9 @@ code/
 ### 주요 함수와 역할
 
 - `main()` (0_make_sample.py): 카메라와 로봇 없이 연습할 intrinsics.json, T_base_cam.json, robot.json을 만든다. 세 파일에 practice가 true로 붙고, practice가 false인 실습실 값 파일이 이미 있으면 덮어쓰지 않는다.
-- `main()` (1_save_intrinsics.py): 실습실 Mech-Eye에서 깊이 영상의 내부 파라미터 fx, fy, cx, cy를 읽어 intrinsics.json에 저장한다.
+- `main()` (1_save_intrinsics.py): 실습실 Mech-Eye에서 depth map의 내부 파라미터 fx, fy, cx, cy를 읽어 intrinsics.json에 저장한다.
 - `load_intrinsics()` (2_to_base.py): intrinsics.json에서 fx, fy, cx, cy를 읽고 비었거나 0 이하면 멈춘다.
-- `pixel_to_camera()` (2_to_base.py, 빈칸 1): 픽셀 (u, v)와 깊이 Z(mm)를 카메라 좌표 (X, Y, Z) mm로 바꾼다. X 줄은 주어져 있고 Y 줄을 채운다.
+- `pixel_to_camera()` (2_to_base.py, 빈칸 1): 픽셀 (u, v)와 depth Z(mm)를 카메라 좌표 (X, Y, Z) mm로 바꾼다. X 줄은 주어져 있고 Y 줄을 채운다.
 - `main()` (2_to_base.py): target.json을 읽어 카메라 좌표와 베이스 좌표를 출력하고 base_target.json에 저장한다.
 
 ### 순서
@@ -103,7 +103,7 @@ python 0_make_sample.py
 python 1_save_intrinsics.py
 ```
 
-> [확인 필요] 깊이 카메라 내부 파라미터(depth)와 컬러(texture) 중 어느 쪽이 target.json의 u, v와 맞는지
+> [확인 필요] depth 카메라 내부 파라미터(depth)와 컬러(texture) 중 어느 쪽이 target.json의 u, v와 맞는지
 
 3. 2_to_base.py의 `pixel_to_camera()`에서 빈칸 1을 채운다.
 
@@ -285,7 +285,7 @@ base_target.json 예시:
 >
 > - 우리 실습실: 카메라를 작업대 위에 고정했다(eye-to-hand). 카메라 → 로봇 베이스 행렬 T_base_cam을 한 번 구해 두면, 로봇이 어떤 자세에 있든 같은 행렬로 베이스 좌표를 구한다. 카메라가 밀리면 extrinsic을 다시 구해야 한다.
 > - 같은 저장소 Session4 예제 [move_to_obj_center.script](https://github.com/portal301/ur-python-tutorial/blob/main/Session4_AI_robot/4_pick_and_place/scripts/move_to_obj_center.script)는 카메라를 그리퍼에 붙였다(eye-in-hand). 노트북이 카메라 기준 좌표만 로봇에 보내고, 로봇이 `set_tcp(tcp_camera)`로 카메라 위치(손으로 잰 오프셋 `p[-0.03, -0.06, 0.03, 0, 0, 0]`, m)를 도구 끝으로 지정한 뒤 `pose_trans(get_actual_tcp_pose(), p_rel)`로 현재 자세 기준 목표를 만든다. 4×4 행렬을 따로 구하지 않는 대신, 촬영한 순간의 로봇 자세를 기준으로 계산하므로 촬영 뒤 로봇을 움직이면 다시 찍어야 하고, 손으로 잰 오프셋의 오차가 그대로 위치 오차가 된다.
-> - 그 예제는 깊이의 절반 높이(`buf[3]/2`)까지만 내려간다. 우리 `3_move_above.py`가 물체 위 안전 높이(CLEARANCE_MM)에서 멈추는 것과 같은 목적이다.
+> - 그 예제는 depth의 절반 높이(`buf[3]/2`)까지만 내려간다. 우리 `3_move_above.py`가 물체 위 안전 높이(CLEARANCE_MM)에서 멈추는 것과 같은 목적이다.
 
 ### 장면 과제: +X, +Y 50 mm 검산
 
@@ -609,4 +609,4 @@ python 3_move_above.py real
 
 ## 마무리
 
-오늘은 target.json의 픽셀과 깊이를 카메라 좌표로, 다시 T_base_cam으로 로봇 베이스 좌표로 바꿔 base_target.json을 만들었다. 연습 로봇으로 안전 검사를 확인한 뒤 실습실 로봇을 물체 위 안전 높이로 보내 5회 오차를 쟀다. D7부터는 조 파일 3개(intrinsics.json, T_base_cam.json, robot.json)와 robot_io.py를 그대로 쓴다.
+오늘은 target.json의 픽셀과 depth를 카메라 좌표로, 다시 T_base_cam으로 로봇 베이스 좌표로 바꿔 base_target.json을 만들었다. 연습 로봇으로 안전 검사를 확인한 뒤 실습실 로봇을 물체 위 안전 높이로 보내 5회 오차를 쟀다. D7부터는 조 파일 3개(intrinsics.json, T_base_cam.json, robot.json)와 robot_io.py를 그대로 쓴다.

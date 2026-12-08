@@ -1,4 +1,4 @@
-"""D2 실습 2 — 바닥 깊이에서 지금 깊이를 빼 높이 맵을 만들고, 클릭한 점의 높이를 출력한다.
+"""D2 실습 2 — 바닥 depth에서 지금 depth를 빼 높이 맵을 만들고, 클릭한 점의 높이를 출력한다.
 
 실행: python 2_height_map.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
@@ -48,7 +48,7 @@ def main() -> None:
         if event != cv2.EVENT_LBUTTONDOWN:
             return
         if not valid[v, u]:
-            print(f"u={u}, v={v}: 깊이를 측정하지 못한 픽셀")
+            print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀")
             return
         print(f"u={u}, v={v}, 높이={height[v, u]:.1f} mm")
         cv2.circle(vis, (u, v), 5, (255, 255, 255), -1)

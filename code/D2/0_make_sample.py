@@ -26,7 +26,7 @@ def main() -> None:
     rng = np.random.default_rng(0)
     u = np.arange(W, dtype=np.float32)[None, :]
     v = np.arange(H, dtype=np.float32)[:, None]
-    floor = 560.0 + 0.04 * u + 0.02 * v  # 카메라가 기울어 바닥 깊이가 픽셀마다 다르다 (560~632 mm)
+    floor = 560.0 + 0.04 * u + 0.02 * v  # 카메라가 기울어 바닥 depth가 픽셀마다 다르다 (560~632 mm)
 
     color = np.full((H, W, 3), 170, np.uint8)
     height = np.zeros((H, W), np.float32)

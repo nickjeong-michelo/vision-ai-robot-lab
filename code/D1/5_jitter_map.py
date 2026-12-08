@@ -1,4 +1,4 @@
-"""D1 5_jitter_map — 4_capture_series.py로 찍은 깊이 여러 장에서, 픽셀마다 흔들림과 결측을 지도로 보여 준다.
+"""D1 5_jitter_map — 4_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 흔들림과 결측을 지도로 보여 준다.
 
 실행: python 5_jitter_map.py exp_a
 결과: 창 하나에 왼쪽 흔들림 지도, 오른쪽 결측 지도. 같은 그림을 captures/exp_a/jitter_map.png로 저장

@@ -19,7 +19,7 @@ FLOOR_PATH = "captures/floor_depth.tiff"
 
 
 def capture(camera: Camera):
-    """컬러와 깊이를 한 번 찍는다. 실패하면 None."""
+    """컬러와 depth를 한 번 찍는다. 실패하면 None."""
     frame = Frame2DAnd3D()
     status = camera.capture_2d_and_3d(frame)
     if not status.is_ok():

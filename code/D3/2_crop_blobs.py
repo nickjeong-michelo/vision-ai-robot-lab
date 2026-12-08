@@ -81,7 +81,7 @@ def main() -> None:
         depth = cv2.imread(str(depth_path), cv2.IMREAD_UNCHANGED)
         color = cv2.imread(str(SHOT_DIR / f"color_{number}.png"))
         if depth is None or color is None or depth.shape != floor.shape or color.shape[:2] != depth.shape:
-            print(f"{shot}: 컬러·깊이 파일이 없거나 크기가 다릅니다. 건너뜁니다.")
+            print(f"{shot}: 컬러·depth 파일이 없거나 크기가 다릅니다. 건너뜁니다.")
             continue
         n = crop_shot(shot, floor, depth, color)
         print(f"{shot}: 덩어리 {n}개")

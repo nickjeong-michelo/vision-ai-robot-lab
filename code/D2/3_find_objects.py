@@ -1,4 +1,4 @@
-"""D2 실습 3 — 높이 맵에서 물체 덩어리를 찾아 물체마다 중심·깊이·높이·각도를 출력한다.
+"""D2 실습 3 — 높이 맵에서 물체 덩어리를 찾아 물체마다 중심·depth·높이·각도를 출력한다.
 
 실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 결과: 터미널에 물체 표, captures/mask.png, captures/objects.png. 아무 키나 누르면 창이 닫힌다
@@ -29,7 +29,7 @@ def long_side_angle(w: float, h: float, angle: float) -> float:
 
 
 def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.ndarray]:
-    """바닥 깊이와 장면 깊이로 물체를 찾는다. (물체 목록, 마스크)를 돌려준다."""
+    """바닥 depth와 장면 depth로 물체를 찾는다. (물체 목록, 마스크)를 돌려준다."""
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     height = np.where(valid, floor - depth, 0).astype(np.float32)
 

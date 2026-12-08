@@ -76,7 +76,7 @@ code/
 | 3 | `t03_floor_once.py` | 2 | FLOOR 파일이 없을 때만 True | 첫 실행에서 나오는 말: ___ / 두 번째: ___ | 두 번째 실행은 어느 줄 때문에 바닥을 다시 안 찍었나 | 2 |
 | 4 | 기록 | — | 아래 「기록」: 담당 정하기, 조 model.pt 고르기 | — | — | 6 |
 | 5 | `1_capture_scene.py` | — | t03과 같은 `if` 줄 (빈칸 없음), 촬영 후 captures 나누기 | — | — | 5 |
-| 6 | 장면 과제 | — | 아래 「장면 과제: 우리 장면의 깊이 결측」 | — | — | 5 |
+| 6 | 장면 과제 | — | 아래 「장면 과제: 우리 장면의 depth 결측」 | — | — | 5 |
 | 7 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
 카메라 차례를 기다리는 조원은 순서 1~3을 먼저 하고, 연습 장면(`python 0_make_sample.py`)으로 순서 6의 명령을 해 본다.
@@ -85,9 +85,9 @@ code/
 
 ### 주요 함수와 역할
 
-- `capture()` (1_capture_scene.py): 카메라로 컬러와 깊이를 한 번 찍어 돌려준다. 실패하면 오류를 보이고 None을 돌려준다.
+- `capture()` (1_capture_scene.py): 카메라로 컬러와 depth를 한 번 찍어 돌려준다. 실패하면 오류를 보이고 None을 돌려준다.
 - `main()` (1_capture_scene.py): captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 물체를 섞어 놓은 장면을 찍어 scene_color.png, scene_depth.tiff로 저장한다. 실행할 때마다 장면 파일을 덮어쓴다.
-- `make_scene()` (0_make_sample.py): 카메라 없이 연습용 바닥 깊이, 장면 컬러, 장면 깊이를 만든다. 번호(시드)를 바꾸면 배치가 달라진다.
+- `make_scene()` (0_make_sample.py): 카메라 없이 연습용 바닥 depth, 장면 컬러, 장면 depth를 만든다. 번호(시드)를 바꾸면 배치가 달라진다.
 - `main()` (0_make_sample.py): 연습 장면을 captures 폴더에 저장한다. 번호를 안 주면 0번이다.
 
 ### 순서
@@ -136,9 +136,9 @@ python 0_make_sample.py
 
 고른 model.pt: __________ 의 것    이유: ______________________________
 
-### 장면 과제: 우리 장면의 깊이 결측
+### 장면 과제: 우리 장면의 depth 결측
 
-1. 물체를 섞어 놓은 우리 장면을 찍은 뒤, code/D5 폴더에서 아래 명령을 실행한다. 깊이가 없는(NaN 또는 0) 픽셀의 비율(%)이 나오고, 결측 위치를 흰색으로 그린 captures/missing.png가 저장된다.
+1. 물체를 섞어 놓은 우리 장면을 찍은 뒤, code/D5 폴더에서 아래 명령을 실행한다. depth가 없는(NaN 또는 0) 픽셀의 비율(%)이 나오고, 결측 위치를 흰색으로 그린 captures/missing.png가 저장된다.
 
 ```bash
 python -c "import cv2, numpy as np; d = cv2.imread('captures/scene_depth.tiff', cv2.IMREAD_UNCHANGED); m = ~(np.isfinite(d) & (d > 0)); print(round(100 * m.mean(), 2), '%'); cv2.imwrite('captures/missing.png', m.astype(np.uint8) * 255)"
@@ -164,13 +164,13 @@ python -c "import cv2, numpy as np; d = cv2.imread('captures/scene_depth.tiff', 
 
 ## 실습 2. 빈칸 1 채우고 물체 표 만들기 (11:00–11:45)
 
-목표: 모델 마스크 안의 깊이로 Z를 구하고, 물체마다 (u, v, Z, 각도)를 표로 출력한다.
+목표: 모델 마스크 안의 depth로 Z를 구하고, 물체마다 (u, v, Z, 각도)를 표로 출력한다.
 
 시간: 필수 40분 / 전체 45분
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전 예상 | 결과 해석 | 분 |
 |---|---|---|---|---|---|---|
-| 1 | `t04_inside.py` | 2 | 마스크 안이면서 깊이가 있는 칸 | 마지막 줄의 칸 수 (마스크 12칸 중): ___ | 마스크 밖의 결측 1칸은 마지막 줄 칸 수에 영향을 줬나 | 3 |
+| 1 | `t04_inside.py` | 2 | 마스크 안이면서 depth가 있는 칸 | 마지막 줄의 칸 수 (마스크 12칸 중): ___ | 마스크 밖의 결측 1칸은 마지막 줄 칸 수에 영향을 줬나 | 3 |
 | 2 | `t05_angle_diff.py` | 2 | 각도 차이를 −90~90으로 맞추기 | 둘째 줄의 맞춘 값: ___ | 「아니오」가 나온 줄은 어느 줄이고 왜 같은 방향이 아닌가 | 3 |
 | 3 | `t06_iou.py` | 3 | 두 마스크가 모두 True인 칸 수 | a와 b, a와 c 중 같은 물체로 보는 것: ___ | 10 px 민 b는 1 px 민 c보다 IoU가 얼마나 낮은가 | 3 |
 | 4 | `t07_median_nan.py` | 3 | 결측을 뺀 중앙값 | 결측을 안 뺀 중앙값: ___ / 뺀 중앙값: ___ | nan을 0으로 바꿔 낸 평균은 왜 실제 Z(약 554)와 크게 다른가 | 4 |
@@ -188,21 +188,21 @@ python -c "import cv2, numpy as np; d = cv2.imread('captures/scene_depth.tiff', 
 
 ### 주요 함수와 역할
 
-- `measure()` (2_pick_target.py, 빈칸 1): 모델 마스크 하나에서 (u, v, Z, 각도, 면적)을 구한다. u, v는 마스크를 감싼 가장 작은 회전 사각형의 중심이고, Z는 마스크 안에서 깊이 값이 있는 픽셀의 중앙값이다. 마스크 안에 깊이 값이 하나도 없으면 None을 돌려준다.
+- `measure()` (2_pick_target.py, 빈칸 1): 모델 마스크 하나에서 (u, v, Z, 각도, 면적)을 구한다. u, v는 마스크를 감싼 가장 작은 회전 사각형의 중심이고, Z는 마스크 안에서 depth 값이 있는 픽셀의 중앙값이다. 마스크 안에 depth 값이 하나도 없으면 None을 돌려준다.
 - `main()` (2_pick_target.py): 장면을 읽고 모델로 물체를 찾아 물체 표를 출력한다. 빈칸 2는 실습 3에서 채운다.
 - `region()` (3_check_with_depth.py): 윤곽선 안쪽을 채운 마스크를 만든다.
 - `iou()` (3_check_with_depth.py): 두 마스크가 겹친 정도를 0~1로 낸다.
-- `main()` (3_check_with_depth.py): 모델 물체와 D2 깊이 방식(find_objects)으로 찾은 덩어리를 IoU가 0.5를 넘으면 같은 물체로 짝지어 u, v, Z, 각도의 차이를 출력한다.
+- `main()` (3_check_with_depth.py): 모델 물체와 D2 depth 방식(find_objects)으로 찾은 덩어리를 IoU가 0.5를 넘으면 같은 물체로 짝지어 u, v, Z, 각도의 차이를 출력한다.
 
 ### 순서
 
-1. 2_pick_target.py의 `measure()`에서 빈칸 1을 채운다. 조각 안에 있고 깊이가 결측이 아닌 픽셀만 True여야 한다.
+1. 2_pick_target.py의 `measure()`에서 빈칸 1을 채운다. 조각 안에 있고 depth가 결측이 아닌 픽셀만 True여야 한다.
 
 ```python
 region = np.zeros(mask.shape, np.uint8)
 cv2.drawContours(region, [contour], -1, 1, cv2.FILLED)
-valid = np.isfinite(depth) & (depth > 0)  # 깊이 결측 픽셀(NaN, 0)은 False
-# TODO(빈칸 1): 조각 안(region > 0)이면서 깊이 값이 있는(valid) 픽셀만 True인 식을 쓴다.
+valid = np.isfinite(depth) & (depth > 0)  # depth 결측 픽셀(NaN, 0)은 False
+# TODO(빈칸 1): 조각 안(region > 0)이면서 depth 값이 있는(valid) 픽셀만 True인 식을 쓴다.
 inside = ____
 ```
 
@@ -216,7 +216,7 @@ python 2_pick_target.py
 
 3. 우리 장면의 물체 표를 옮긴다. 클래스 번호와 이름은 표 위 줄에 나온다.
 
-4. D2 깊이 방식(find_objects)으로 구한 값과 비교한다. 차이 = 모델 값 − 깊이 값.
+4. D2 depth 방식(find_objects)으로 구한 값과 비교한다. 차이 = 모델 값 − depth 값.
 
 ```bash
 python 3_check_with_depth.py
@@ -242,7 +242,7 @@ python 3_check_with_depth.py
 연습 장면으로 실행한 `3_check_with_depth.py` 출력 예시:
 
 ```text
-모델 물체 6개, 깊이 덩어리 6개  (H_MIN=5.0 mm, MIN_AREA=500 px)
+모델 물체 6개, depth 덩어리 6개  (H_MIN=5.0 mm, MIN_AREA=500 px)
  #  클래스   IoU     Δu     Δv  ΔZ(mm)  Δ각도(°)
  0      1  0.97   -0.8    0.3     0.0      -0.9
  1      1  0.97    0.2   -0.5     0.1       0.6
@@ -276,7 +276,7 @@ python 3_check_with_depth.py
 
 1. 위 첫 표에서 Z가 가장 작은 물체와 가장 큰 물체를 고른다.
 
-2. 두 물체의 u, v와 Z 차이를 구한다. Z 차이가 물체 높이 때문인지, 바닥이 기울어서(화면 위치가 달라서) 생겼는지 판단한다. D2 실습 1에서 잰 바닥 깊이 다섯 곳의 차이와 비교한다.
+2. 두 물체의 u, v와 Z 차이를 구한다. Z 차이가 물체 높이 때문인지, 바닥이 기울어서(화면 위치가 달라서) 생겼는지 판단한다. D2 실습 1에서 잰 바닥 depth 다섯 곳의 차이와 비교한다.
 
 3. 위 둘째 표에서 절댓값이 가장 큰 칸 하나를 찾아 이유를 적는다.
 
@@ -285,7 +285,7 @@ python 3_check_with_depth.py
 | Z가 가장 작은 물체 |  |  |  |  |  |
 | Z가 가장 큰 물체 |  |  |  |  |  |
 
-- Z 차이: ______ mm (D2에서 잰 바닥 깊이 차이: ______ mm)
+- Z 차이: ______ mm (D2에서 잰 바닥 depth 차이: ______ mm)
 - 높이 때문인가, 바닥 기울기 때문인가: ______________________________
 - 둘째 표에서 절댓값이 가장 큰 칸: 물체 # ____, 열 ______, 값 ______, 이유: ______________________
 
@@ -539,7 +539,7 @@ python 2_pick_target.py
 
 ### 기록
 
-| 회 | 실패 유형 | 추정 원인 (자리, 각도, 비슷한 물체, 깊이 결측 등) |
+| 회 | 실패 유형 | 추정 원인 (자리, 각도, 비슷한 물체, depth 결측 등) |
 |---|---|---|
 |  |  |  |
 |  |  |  |
@@ -580,7 +580,7 @@ python 2_pick_target.py
 
 ## 생각해보기
 
-1. 물체의 Z를 중심 한 점의 깊이가 아니라 마스크 안 깊이의 중앙값으로 구하는 이유는 무엇일까? 결측 픽셀이 섞이면 어떻게 될까?
+1. 물체의 Z를 중심 한 점의 depth가 아니라 마스크 안 depth의 중앙값으로 구하는 이유는 무엇일까? 결측 픽셀이 섞이면 어떻게 될까?
 2. 원통의 Δ각도가 ±90이어도 오류가 아닌 이유는 무엇일까?
 3. `2_pick_target.py`는 목표 물체를 못 찾으면 지난번 target.json을 지운다. 지우지 않으면 D6에서 어떤 문제가 생길까?
 
@@ -594,10 +594,10 @@ python 2_pick_target.py
 | ../D3/0_make_sample.py가 없습니다 | code/D5가 code/D3 옆에 있는지 |
 | TARGET = N이 model.pt의 클래스에 없습니다 | 출력된 클래스 목록에서 목표 물체 번호를 골라 TARGET을 고친다 |
 | 목표 물체(클래스 …)가 없습니다 | 목표 물체가 장면에 있는지 본다. 있으면 미검출이므로 실습 4 기록표에 적는다 |
-| 제외: 클래스 … (마스크 안 깊이가 모두 결측) | 그 물체 위 깊이가 모두 결측이다. 강사에게 알린다 |
+| 제외: 클래스 … (마스크 안 depth가 모두 결측) | 그 물체 위 depth가 모두 결측이다. 강사에게 알린다 |
 | 3_check_with_depth.py에 매칭 없음이 많다 | captures/floor_depth.tiff가 지금 작업대를 찍은 것인지 본다. 아니면 지우고 다시 찍는다 |
 | 카메라 목록이 비어 있다 | D1 README 0-4 카메라 연결 확인. Mech-Eye Viewer가 아직 연결 중이면 끊는다 |
 
 ## 마무리
 
-오늘은 D4의 model.pt로 섞어 놓은 장면에서 목표 물체를 찾고, 마스크 안 깊이로 (u, v, Z, 각도)를 구해 target.json에 저장했다. 배치를 바꿔 10번 시험하며 실패 유형을 확인하고 조 설정을 정했다. D6에서는 이 target.json의 u, v, Z를 로봇 베이스 좌표로 바꾼다.
+오늘은 D4의 model.pt로 섞어 놓은 장면에서 목표 물체를 찾고, 마스크 안 depth로 (u, v, Z, 각도)를 구해 target.json에 저장했다. 배치를 바꿔 10번 시험하며 실패 유형을 확인하고 조 설정을 정했다. D6에서는 이 target.json의 u, v, Z를 로봇 베이스 좌표로 바꾼다.

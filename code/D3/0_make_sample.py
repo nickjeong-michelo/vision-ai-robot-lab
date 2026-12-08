@@ -57,7 +57,7 @@ def main() -> None:
     rng = np.random.default_rng(0)
     u = np.arange(W, dtype=np.float32)[None, :]
     v = np.arange(H, dtype=np.float32)[:, None]
-    floor = 560.0 + 0.04 * u + 0.02 * v  # 카메라가 기울어 바닥 깊이가 픽셀마다 다르다
+    floor = 560.0 + 0.04 * u + 0.02 * v  # 카메라가 기울어 바닥 depth가 픽셀마다 다르다
 
     SAVE_DIR.mkdir(exist_ok=True)
     floor_shot = (floor + rng.normal(0, 0.3, (H, W))).astype(np.float32)

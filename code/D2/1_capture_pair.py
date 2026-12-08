@@ -4,7 +4,7 @@
 - captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 이어서 물체 장면을 찍는다
 - 있으면 물체 장면만 찍는다 (찍어 둔 바닥을 계속 쓴다)
 - 빈칸은 t03_exists.py에서 채운 줄과 같다.
-- 실행할 때마다 바닥 깊이를 네 구석과 가운데에서 출력한다 (README 실습 1에 적는다).
+- 실행할 때마다 바닥 depth를 네 구석과 가운데에서 출력한다 (README 실습 1에 적는다).
 카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
 결과: captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff
 """
@@ -19,13 +19,13 @@ from mecheye.shared import show_error
 
 SAVE_DIR = Path("captures")
 FLOOR = SAVE_DIR / "floor_depth.tiff"
-# 바닥 깊이를 읽을 다섯 곳. (세로, 가로) 위치를 화면 크기의 비율로 적었다
+# 바닥 depth를 읽을 다섯 곳. (세로, 가로) 위치를 화면 크기의 비율로 적었다
 POINTS = {"왼쪽 위": (0.05, 0.05), "오른쪽 위": (0.05, 0.95), "가운데": (0.5, 0.5),
           "왼쪽 아래": (0.95, 0.05), "오른쪽 아래": (0.95, 0.95)}
 
 
 def capture(camera: Camera):
-    """컬러와 깊이를 한 번 찍는다. 실패하면 None."""
+    """컬러와 depth를 한 번 찍는다. 실패하면 None."""
     frame = Frame2DAnd3D()
     status = camera.capture_2d_and_3d(frame)
     if not status.is_ok():
@@ -37,9 +37,9 @@ def capture(camera: Camera):
 
 
 def print_floor(floor) -> None:
-    """다섯 곳의 바닥 깊이를 출력한다. 한 곳은 21 x 21 칸의 중앙값(못 잰 칸 제외)."""
+    """다섯 곳의 바닥 depth를 출력한다. 한 곳은 21 x 21 칸의 중앙값(못 잰 칸 제외)."""
     h, w = floor.shape
-    print("바닥 깊이 (mm, 작을수록 카메라에 가깝다)")
+    print("바닥 depth (mm, 작을수록 카메라에 가깝다)")
     for name, (fv, fu) in POINTS.items():
         v, u = int(fv * (h - 1)), int(fu * (w - 1))
         patch = floor[max(v - 10, 0):v + 11, max(u - 10, 0):u + 11]

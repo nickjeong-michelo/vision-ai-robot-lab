@@ -1,4 +1,4 @@
-"""D1 3_depth_click — 컬러 영상에서 클릭한 점의 깊이와, 드래그한 네모 영역의 깊이 중앙값을 출력한다.
+"""D1 3_depth_click — 컬러 영상에서 클릭한 점의 depth와, 드래그한 네모 영역의 depth 중앙값을 출력한다.
 
 실행: python 3_depth_click.py   (2_capture.py를 먼저 실행해 captures 폴더를 만든다)
 조작: 클릭 = 그 점의 Z, 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
@@ -13,17 +13,17 @@ depth = cv2.imread("captures/depth.tiff", cv2.IMREAD_UNCHANGED)  # float32, mm
 if color is None or depth is None:
     raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요.")
 if color.shape[:2] != depth.shape:
-    raise SystemExit(f"컬러 {color.shape[:2]}와 깊이 {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
+    raise SystemExit(f"컬러 {color.shape[:2]}와 depth {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
 
 RED = (0, 0, 255)
 start = None  # 마우스를 누른 자리
 
 
 def show_point(u, v):
-    # TODO(빈칸 1): 클릭한 점 (u, v)의 깊이를 꺼낸다. 배열은 [세로, 가로] 순서다.
+    # TODO(빈칸 1): 클릭한 점 (u, v)의 depth를 꺼낸다. 배열은 [세로, 가로] 순서다.
     z = depth[____]
     if not np.isfinite(z) or z <= 0:
-        print(f"u={u}, v={v}: 깊이를 측정하지 못한 픽셀")
+        print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀")
         return
     print(f"u={u}, v={v}, Z={z:.1f} mm")
     cv2.circle(color, (u, v), 5, RED, -1)

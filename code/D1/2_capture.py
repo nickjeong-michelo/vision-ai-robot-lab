@@ -1,4 +1,4 @@
-"""D1 2_capture — 컬러 영상과 깊이 영상을 한 번 찍어 저장하고, 저장한 값이 그대로인지 확인한다.
+"""D1 2_capture — 컬러 영상과 depth map을 한 번 찍어 저장하고, 저장한 값이 그대로인지 확인한다.
 
 실행: python 2_capture.py
 결과: captures/color.png, captures/depth.tiff, captures/depth_vis.png
@@ -17,7 +17,7 @@ SAVE_DIR = Path("captures")
 
 
 def depth_to_color(depth: np.ndarray) -> np.ndarray:
-    """깊이 영상(mm)을 눈으로 볼 수 있는 컬러 영상으로 바꾼다. 측정 못 한 픽셀은 검은색."""
+    """depth map(mm)을 눈으로 볼 수 있는 컬러 영상으로 바꾼다. 측정 못 한 픽셀은 검은색."""
     valid = np.isfinite(depth) & (depth > 0)
     scaled = np.zeros(depth.shape, np.uint8)
     if valid.any():
@@ -34,7 +34,7 @@ def main() -> None:
         return
     try:
         frame = Frame2DAnd3D()
-        status = camera.capture_2d_and_3d(frame)  # 컬러와 깊이를 한 번에 찍는다
+        status = camera.capture_2d_and_3d(frame)  # 컬러와 depth를 한 번에 찍는다
         if not status.is_ok():
             show_error(status)
             return
@@ -44,7 +44,7 @@ def main() -> None:
         camera.disconnect()
 
     print("컬러 영상 크기:", color.shape, color.dtype)
-    print("깊이 영상 크기:", depth.shape, depth.dtype)
+    print("depth map 크기:", depth.shape, depth.dtype)
 
     SAVE_DIR.mkdir(exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "color.png"), color)
@@ -52,7 +52,7 @@ def main() -> None:
     cv2.imwrite(str(SAVE_DIR / "depth_vis.png"), depth_to_color(depth))
     print("저장:", SAVE_DIR.resolve())
 
-    # TODO(빈칸 1): 저장한 깊이를 값 그대로 다시 읽는 옵션을 넣는다.
+    # TODO(빈칸 1): 저장한 depth를 값 그대로 다시 읽는 옵션을 넣는다.
     back = cv2.imread(str(SAVE_DIR / "depth.tiff"), ____)
     print("다시 읽은 값이 같은가:", np.array_equal(depth, back, equal_nan=True))
     # TODO(빈칸 2): 못 잰 픽셀(NaN)의 비율을 구한다.

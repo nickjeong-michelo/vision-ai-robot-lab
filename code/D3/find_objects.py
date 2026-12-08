@@ -22,7 +22,7 @@ def long_side_angle(w: float, h: float, angle: float) -> float:
 
 
 def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.ndarray]:
-    """바닥 깊이와 장면 깊이로 물체를 찾는다. (물체 목록, 마스크)를 돌려준다."""
+    """바닥 depth와 장면 depth로 물체를 찾는다. (물체 목록, 마스크)를 돌려준다."""
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     height = np.where(valid, floor - depth, 0).astype(np.float32)
 

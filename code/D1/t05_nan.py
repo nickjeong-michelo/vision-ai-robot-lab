@@ -1,11 +1,11 @@
-"""D1 t05 — 깊이 영상에서 못 잰 픽셀(NaN)을 찾는다.
+"""D1 t05 — depth map에서 못 잰 픽셀(NaN)을 찾는다.
 
 실행: python t05_nan.py
 """
 
 import numpy as np
 
-# 깊이 영상 흉내: float32, 단위 mm, 못 잰 곳은 NaN
+# depth map 흉내: float32, 단위 mm, 못 잰 곳은 NaN
 depth = np.array([[412.3, np.nan, 415.0],
                   [520.8, 519.6, np.nan]], dtype=np.float32)
 print("depth == np.nan:")

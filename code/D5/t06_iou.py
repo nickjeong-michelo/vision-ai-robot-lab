@@ -1,4 +1,4 @@
-"""D5 t06 — 두 마스크가 겹친 정도(IoU)를 구한다. 3_check_with_depth.py가 모델 물체와 깊이 덩어리를 짝지을 때 쓴다.
+"""D5 t06 — 두 마스크가 겹친 정도(IoU)를 구한다. 3_check_with_depth.py가 모델 물체와 depth 덩어리를 짝지을 때 쓴다.
 
 실행: python t06_iou.py
 """

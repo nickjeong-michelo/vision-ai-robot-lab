@@ -1,4 +1,4 @@
-"""D1 t07 — 깊이를 8비트 영상(PNG)으로 저장하면 mm 값이 깨진다.
+"""D1 t07 — depth를 8비트 영상(PNG)으로 저장하면 mm 값이 깨진다.
 
 실행: python t07_png_breaks.py
 결과: captures/t07.png

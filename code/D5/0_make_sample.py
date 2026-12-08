@@ -30,7 +30,7 @@ H, W, KINDS, PER_KIND = D3.H, D3.W, D3.KINDS, D3.PER_KIND
 
 
 def make_scene(seed: int, names: tuple[str, ...] = tuple(KINDS)) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(바닥 깊이, 장면 컬러, 장면 깊이). names에 있는 종류만 PER_KIND개씩 놓는다."""
+    """(바닥 depth, 장면 컬러, 장면 depth). names에 있는 종류만 PER_KIND개씩 놓는다."""
     rng = np.random.default_rng(100 + seed)  # D3 연습 사진(시드 0)과 다른 배치
     u = np.arange(W, dtype=np.float32)[None, :]
     v = np.arange(H, dtype=np.float32)[:, None]
@@ -49,9 +49,9 @@ def make_scene(seed: int, names: tuple[str, ...] = tuple(KINDS)) -> tuple[np.nda
 
     scene = (floor - height + rng.normal(0, 0.3, (H, W))).astype(np.float32)
     on_object = (height > 0).astype(np.uint8)
-    shadow = (np.roll(on_object, 8, axis=1) > 0) & (on_object == 0)  # 물체 오른쪽 그림자 띠: 깊이 없음
+    shadow = (np.roll(on_object, 8, axis=1) > 0) & (on_object == 0)  # 물체 오른쪽 그림자 띠: depth 없음
     scene[shadow] = np.nan
-    scene.flat[rng.integers(0, H * W, 3000)] = np.nan  # 깊이 결측 픽셀
+    scene.flat[rng.integers(0, H * W, 3000)] = np.nan  # depth 결측 픽셀
     return floor_shot, color, scene
 
 
