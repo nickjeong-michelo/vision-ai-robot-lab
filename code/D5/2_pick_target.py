@@ -68,8 +68,18 @@ def choose(objects: list[dict]) -> dict | None:
     return max(candidates, key=lambda o: o["score"])
 
 
+def label_y(x: int, y0: int, w: int, h: int, used: list[tuple[int, int, int]]) -> int:
+    """앞서 쓴 글자와 겹치지 않는 글자 높이. 겹치면 한 줄씩 아래·위로 옮겨 본다."""
+    for k in (0, 1, -1, 2, -2, 3, -3):
+        y = y0 + k * (h + 12)
+        if all(abs(x - ux) >= max(w, uw) or abs(y - uy) >= h + 10 for ux, uy, uw in used):
+            return y
+    return y0
+
+
 def draw(color: np.ndarray, objects: list[dict], target: dict | None) -> np.ndarray:
     out = color.copy()
+    used = []  # 이미 쓴 글자 자리. 같은 물체를 두 번 찾으면 글자가 겹치므로 한 줄씩 아래·위로 옮긴다
     for i, o in enumerate(objects):
         line, width = (ORANGE, 5) if o is target else (GRAY, 3)
         cv2.drawContours(out, [o["contour"]], -1, (0, 0, 0), 2)
@@ -77,9 +87,12 @@ def draw(color: np.ndarray, objects: list[dict], target: dict | None) -> np.ndar
         center = (round(o["u"]), round(o["v"]))
         cv2.circle(out, center, 8, line, -1)
         label = f"#{i} {o['label']} {o['angle']:.0f}deg"
-        org = (center[0] + 12, center[1] - 12)
-        cv2.putText(out, label, org, cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 5)  # 흰 바탕 글자: 물체 색과 겹쳐도 보이게
-        cv2.putText(out, label, org, cv2.FONT_HERSHEY_SIMPLEX, 0.9, line, 2)
+        (w, h), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.9, 5)
+        x, y0 = min(center[0] + 12, out.shape[1] - w - 4), center[1] - 12  # 오른쪽 끝에서 잘리지 않게
+        y = label_y(x, y0, w, h, used)
+        used.append((x, y, w))
+        cv2.putText(out, label, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 5)  # 흰 바탕 글자: 물체 색과 겹쳐도 보이게
+        cv2.putText(out, label, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.9, line, 2)
     return out
 
 
