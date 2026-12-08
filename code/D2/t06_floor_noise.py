@@ -1,4 +1,4 @@
-"""D2 t06 — 빈 바닥의 높이가 0 근처에서 얼마나 흔들리는지 보고 H_MIN 범위를 정한다.
+"""D2 t06 — 빈 바닥의 높이가 0 근처에서 얼마나 달라지는지 보고 H_MIN 범위를 정한다.
 
 실행: python t06_floor_noise.py
 """
@@ -14,5 +14,5 @@ floor_area[40:60, 40:60] = False  # 물체 자리는 뺀다
 ground = np.abs(height[floor_area])  # 바닥 칸 높이의 절댓값
 # TODO(빈칸): ground의 99번째 백분위수를 구한다.
 noise = ____
-print(f"바닥 흔들림 (99%): {noise:.2f} mm")
+print(f"바닥 노이즈 (99%): {noise:.2f} mm")
 print(f"H_MIN 범위: {noise:.1f} mm보다 크고 12 mm보다 작게")

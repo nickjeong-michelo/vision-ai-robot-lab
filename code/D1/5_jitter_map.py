@@ -1,9 +1,9 @@
-"""D1 5_jitter_map — 4_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 흔들림과 결측을 지도로 보여 준다.
+"""D1 5_jitter_map — 4_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 노이즈와 빈 픽셀을 그림으로 보여 준다.
 
 실행: python 5_jitter_map.py exp_a
-결과: 창 하나에 왼쪽 흔들림 지도, 오른쪽 결측 지도. 같은 그림을 captures/exp_a/jitter_map.png로 저장
-- 흔들림 지도: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 못 잰 픽셀은 검정
-- 결측 지도: 픽셀마다 못 잰 장의 비율. 검정 0% ~ 흰색 100%
+결과: 창 하나에 왼쪽 노이즈 그림, 오른쪽 빈 픽셀 그림. 같은 그림을 captures/exp_a/jitter_map.png로 저장
+- 노이즈 그림: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 못 잰 픽셀은 검정
+- 빈 픽셀 그림: 픽셀마다 못 잰 장의 비율. 검정 0% ~ 흰색 100%
 - 빈칸 1은 t14_stack.py, 빈칸 2는 t15_nanstd.py와 같은 내용이다.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-JITTER_MAX = 2.0  # 흔들림 지도 색 범위 (mm)
+JITTER_MAX = 2.0  # 노이즈 그림 색 범위 (mm)
 warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장에서 못 잰 픽셀은 nanstd가 경고를 낸다
 
 if len(sys.argv) < 2:
@@ -36,7 +36,7 @@ always = missing == 0  # 모든 장에서 잰 픽셀
 print(f"{len(files)}장, 모든 장에서 잰 픽셀 {always.mean():.1%}")
 if always.any():
     j = jitter[always]
-    print(f"흔들림 중앙값 {np.median(j):.2f} mm, 95백분위 {np.percentile(j, 95):.2f} mm, 최댓값 {j.max():.2f} mm")
+    print(f"노이즈 중앙값 {np.median(j):.2f} mm, 95백분위 {np.percentile(j, 95):.2f} mm, 최댓값 {j.max():.2f} mm")
 
 left = cv2.applyColorMap((np.clip(np.nan_to_num(jitter) / JITTER_MAX, 0, 1) * 255).astype(np.uint8), cv2.COLORMAP_JET)
 left[~always] = 0
