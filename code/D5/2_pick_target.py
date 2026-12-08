@@ -1,0 +1,139 @@
+"""D5 실습 — 섞어 놓은 장면에서 모델로 물체를 찾고, 목표 물체 하나의 (u, v, Z, 각도)를 target.json에 저장한다.
+
+Project ⑦ 1단계(vision 검출). D6 좌표변환이 target.json을 읽는다.
+실행: python 2_pick_target.py   (1_capture_scene.py 또는 0_make_sample.py를 먼저 실행한다)
+준비: 조에서 고른 model.pt를 code/D5 폴더에 복사한다. TARGET을 목표 물체의 클래스 번호로 고친다.
+결과: 화면에 물체 표(점수 높은 순), captures/target.png, target.json
+- u, v: 마스크를 감싼 가장 작은 회전 사각형(minAreaRect)의 중심 (px)
+- Z: 마스크 안에서 깊이 값이 있는 픽셀의 깊이 중앙값 (mm, 카메라에서 물체 윗면까지 거리)
+- 각도: 사각형 긴 변 방향, −90°~90° (화면에서 +는 시계 방향). D2와 같은 기준이다
+target.png: 물체마다 마스크 외곽선(검정)과 사각형·중심(회색), 목표 물체는 주황. 글자는 '#번호 클래스 각도'
+목표 물체를 못 찾으면 target.json을 만들지 않는다. 지난번 target.json도 지운다(옛 결과로 로봇이 움직이지 않게).
+"""
+
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from detector import SCORE_MIN, detect, device, load_model
+
+D3_DIR = Path("../D3")
+sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
+long_side_angle = importlib.import_module("find_objects").long_side_angle  # D2·D3와 같은 각도 기준
+
+TARGET = 1  # 목표 물체의 클래스 번호. 실행하면 model.pt의 클래스 번호와 이름이 화면에 나온다
+COLOR_PATH = Path("captures/scene_color.png")
+DEPTH_PATH = Path("captures/scene_depth.tiff")
+RESULT_PATH = Path("captures/target.png")
+TARGET_PATH = Path("target.json")
+GRAY, ORANGE = (90, 90, 90), (0, 120, 255)  # BGR
+
+
+def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
+    """모델 마스크 하나에서 (u, v, Z, 각도, 면적)을 구한다. 마스크 안에 깊이 값이 하나도 없으면 None."""
+    contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+    contour = max(contours, key=cv2.contourArea)  # 마스크가 여러 조각이면 가장 큰 조각만 쓴다
+    rect = cv2.minAreaRect(contour)
+    (u, v), (w, h), angle = rect
+    region = np.zeros(mask.shape, np.uint8)
+    cv2.drawContours(region, [contour], -1, 1, cv2.FILLED)
+    valid = np.isfinite(depth) & (depth > 0)  # 깊이 결측 픽셀(NaN, 0)은 False
+    # TODO(빈칸 1): 조각 안(region > 0)이면서 깊이 값이 있는(valid) 픽셀만 True인 식을 쓴다.
+    inside = ____
+    if not inside.any():
+        return None
+    return {
+        "u": u,
+        "v": v,
+        "z": float(np.median(depth[inside])),  # 중심 한 점 대신 마스크 안 중앙값
+        "angle": long_side_angle(w, h, angle),
+        "area": cv2.contourArea(contour),
+        "contour": contour,
+        "rect": rect,
+    }
+
+
+def choose(objects: list[dict]) -> dict | None:
+    """클래스가 TARGET인 물체 중 점수가 가장 높은 것. 없으면 None."""
+    # TODO(빈칸 2): 클래스 번호 o["label"]가 TARGET과 같은 물체만 남기는 조건을 쓴다.
+    candidates = [o for o in objects if ____]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda o: o["score"])
+
+
+def draw(color: np.ndarray, objects: list[dict], target: dict | None) -> np.ndarray:
+    out = color.copy()
+    for i, o in enumerate(objects):
+        line, width = (ORANGE, 5) if o is target else (GRAY, 3)
+        cv2.drawContours(out, [o["contour"]], -1, (0, 0, 0), 2)
+        cv2.polylines(out, [cv2.boxPoints(o["rect"]).astype(np.int32)], True, line, width)
+        center = (round(o["u"]), round(o["v"]))
+        cv2.circle(out, center, 8, line, -1)
+        label = f"#{i} {o['label']} {o['angle']:.0f}deg"
+        org = (center[0] + 12, center[1] - 12)
+        cv2.putText(out, label, org, cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 5)  # 흰 바탕 글자: 물체 색과 겹쳐도 보이게
+        cv2.putText(out, label, org, cv2.FONT_HERSHEY_SIMPLEX, 0.9, line, 2)
+    return out
+
+
+def main() -> None:
+    color = cv2.imread(str(COLOR_PATH))
+    depth = cv2.imread(str(DEPTH_PATH), cv2.IMREAD_UNCHANGED)
+    if color is None or depth is None:
+        raise SystemExit("captures 폴더에 장면이 없습니다. 1_capture_scene.py(카메라)나 0_make_sample.py(연습)를 먼저 실행하세요.")
+    if color.shape[:2] != depth.shape:
+        raise SystemExit("컬러와 깊이 영상 크기가 다릅니다. 강사에게 알려 주세요.")
+    TARGET_PATH.unlink(missing_ok=True)  # 이번에 못 찾으면 지난 결과가 남지 않게 먼저 지운다
+
+    dev = device()
+    model, classes = load_model(dev)
+    if TARGET not in classes:
+        raise SystemExit(f"TARGET = {TARGET}이 model.pt의 클래스에 없습니다. 클래스: {classes}")
+    masks, labels, scores = detect(model, color, dev)
+
+    objects = []
+    for mask, label, score in zip(masks, labels, scores):
+        o = measure(mask, depth)
+        if o is None:
+            print(f"제외: 클래스 {label} 점수 {score:.2f} (마스크 안 깊이가 모두 결측)")
+            continue
+        o["label"], o["score"] = int(label), float(score)
+        objects.append(o)
+
+    print(f"찾은 물체: {len(objects)}개  (SCORE_MIN={SCORE_MIN}, 클래스 {classes})")
+    print(" #  클래스  점수       u       v   Z(mm)  각도(°)  면적(px)")
+    for i, o in enumerate(objects):
+        print(f"{i:2d} {o['label']:6d} {o['score']:5.2f} {o['u']:7.1f} {o['v']:7.1f} {o['z']:7.1f} {o['angle']:8.1f} {o['area']:9.0f}")
+
+    target = choose(objects)
+    cv2.imwrite(str(RESULT_PATH), draw(color, objects, target))
+    print("저장:", RESULT_PATH.as_posix())
+    if target is None:
+        raise SystemExit(f"목표 물체(클래스 {TARGET} {classes[TARGET]})가 없습니다. target.json을 만들지 않았습니다.")
+
+    k = next(i for i, o in enumerate(objects) if o is target)
+    result = {
+        "class": target["label"],
+        "name": classes[target["label"]],
+        "score": round(target["score"], 2),
+        "u": round(target["u"], 1),
+        "v": round(target["v"], 1),
+        "z_mm": round(target["z"], 1),
+        "angle_deg": round(target["angle"], 1),
+        "color": COLOR_PATH.as_posix(),
+        "depth": DEPTH_PATH.as_posix(),
+    }
+    TARGET_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"목표 물체: #{k} {result['name']}  u {result['u']}  v {result['v']}  Z {result['z_mm']} mm  각도 {result['angle_deg']}°")
+    print("저장:", TARGET_PATH.as_posix())
+
+
+if __name__ == "__main__":
+    main()

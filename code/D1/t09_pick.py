@@ -1,0 +1,20 @@
+"""D1 t09 — 화면의 점 (u, v)의 깊이를 배열에서 꺼낸다.
+
+실행: python t09_pick.py
+"""
+
+import numpy as np
+
+depth = np.array([[401, 402, 403, 404, 405],
+                  [411, 412, 413, 414, 415],
+                  [421, 422, 423, 424, 425]], dtype=np.float32)
+u, v = 4, 1  # 가로 4, 세로 1인 점. OpenCV 클릭은 (u, v) 순서로 준다
+
+# TODO(빈칸): 이 점의 깊이를 꺼낸다. 배열은 [세로, 가로] 순서다.
+z = depth[____]
+print("Z:", z)  # 415.0이 나오면 맞다
+
+try:
+    print("depth[u, v]:", depth[u, v])
+except IndexError as e:
+    print("depth[u, v]로 읽으면 오류:", e)

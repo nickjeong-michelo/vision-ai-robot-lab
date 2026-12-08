@@ -1,0 +1,100 @@
+"""D6 실습 1, 2 — D5 target.json의 (u, v, Z)를 로봇 베이스 좌표(mm)로 바꿔 base_target.json에 저장한다.
+
+  픽셀 (u, v) + 깊이 Z  →  카메라 좌표 (X, Y, Z)  →  로봇 베이스 좌표 (X, Y, Z)
+        내부 파라미터 fx, fy, cx, cy            extrinsic T_base_cam (4×4)
+실행: python 2_to_base.py      (code/D6가 code/D5 옆에 있어야 한다)
+필요: ../D5/target.json, intrinsics.json, T_base_cam.json
+      연습이면 0_make_sample.py가 두 JSON을 만든다. 실습실 카메라면 1_save_intrinsics.py와 앞 단원 extrinsic 결과를 쓴다.
+결과: base_target.json  (z_mm는 물체 윗면 중심의 베이스 Z. 끝단은 이보다 위에 세운다)
+target.json이 없으면 지난 base_target.json을 지우고 종료 코드 1로 멈춘다.
+"""
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+TARGET_PATH = Path("../D5/target.json")
+INTRINSICS_PATH = Path("intrinsics.json")
+EXTRINSIC_PATH = Path("T_base_cam.json")
+BASE_PATH = Path("base_target.json")
+
+
+def read_json(path: Path, how: str) -> dict:
+    if not path.exists():
+        raise SystemExit(f"{path.as_posix()}이 없습니다. {how}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_intrinsics(path: Path = INTRINSICS_PATH) -> dict:
+    """내부 파라미터 fx, fy, cx, cy (px)."""
+    k = read_json(path, "연습이면 0_make_sample.py, 카메라면 1_save_intrinsics.py를 실행하세요.")
+    for key in ("fx", "fy", "cx", "cy"):
+        if not isinstance(k.get(key), (int, float)) or k[key] <= 0:
+            raise SystemExit(f"intrinsics.json의 {key}가 비어 있거나 0 이하입니다.")
+    return k
+
+
+def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
+    """카메라 → 로봇 베이스 4×4 행렬(이동 성분 mm)과 연습 파일 여부.
+
+    앞 단원 extrinsic 결과 파일의 모양이 다르면 이 함수만 고친다. [확인 필요]
+    """
+    data = read_json(path, "연습이면 0_make_sample.py를 실행하고, 실습실이면 앞 단원 extrinsic 결과를 이 형식으로 옮기세요.")
+    t = np.array(data.get("T_base_cam"), dtype=float)
+    if t.shape != (4, 4) or not np.allclose(t[3], [0, 0, 0, 1]):
+        raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")
+    r = t[:3, :3]
+    if not np.allclose(r @ r.T, np.eye(3), atol=1e-3) or not np.isclose(np.linalg.det(r), 1.0, atol=1e-3):
+        raise SystemExit("T_base_cam의 왼쪽 위 3×3이 회전 행렬이 아닙니다. 행과 열이 바뀌었는지 확인하세요.")
+    if np.abs(t[:3, 3]).max() < 10:
+        raise SystemExit("T_base_cam의 이동 성분이 모두 10보다 작습니다. 단위가 m라면 1000을 곱해 mm로 바꾸세요.")
+    return t, data.get("practice") is True
+
+
+def pixel_to_camera(u: float, v: float, z: float, k: dict) -> np.ndarray:
+    """픽셀 (u, v)와 깊이 Z(mm) → 카메라 좌표 (X, Y, Z) mm."""
+    x = (u - k["cx"]) * z / k["fx"]
+    # TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, cy, fy).
+    y = ____
+    return np.array([x, y, z])
+
+
+def camera_to_base(t_base_cam: np.ndarray, p_cam: np.ndarray) -> np.ndarray:
+    """카메라 좌표 → 로봇 베이스 좌표. 4×4 행렬에 곱하려고 끝에 1을 붙인다."""
+    p = np.append(p_cam, 1.0)  # (X, Y, Z, 1)
+    # TODO(빈칸 2): 4×4 행렬 t_base_cam과 p를 곱한 결과(@)에서 앞 3개만 남긴다.
+    p_base = ____
+    return p_base
+
+
+def main() -> None:
+    BASE_PATH.unlink(missing_ok=True)  # 이번에 못 바꾸면 지난 결과가 남지 않게 먼저 지운다
+    target = read_json(TARGET_PATH, "D5 2_pick_target.py를 먼저 실행하세요. 목표 물체가 없으면 만들어지지 않습니다.")
+    k = load_intrinsics()
+    t_base_cam, practice_ext = load_extrinsic()
+    practice = practice_ext or k.get("practice") is True
+    print(f"목표 물체: {target['name']}  u {target['u']}  v {target['v']}  Z {target['z_mm']} mm  각도 {target['angle_deg']}°")
+    if practice:
+        print("연습 파일로 계산합니다(intrinsics.json, T_base_cam.json). 실습실 로봇에는 쓰지 않습니다.")
+
+    p_cam = pixel_to_camera(target["u"], target["v"], target["z_mm"], k)
+    print(f"카메라 좌표 (mm): X {p_cam[0]:7.1f}  Y {p_cam[1]:7.1f}  Z {p_cam[2]:7.1f}")
+    p_base = camera_to_base(t_base_cam, p_cam)
+    print(f"베이스 좌표 (mm): X {p_base[0]:7.1f}  Y {p_base[1]:7.1f}  Z {p_base[2]:7.1f}")
+
+    result = {
+        "name": target["name"],
+        "x_mm": round(float(p_base[0]), 1),
+        "y_mm": round(float(p_base[1]), 1),
+        "z_mm": round(float(p_base[2]), 1),
+        "angle_deg": target["angle_deg"],
+        "camera_mm": [round(float(a), 1) for a in p_cam],
+        "practice": practice,
+    }
+    BASE_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("저장:", BASE_PATH.as_posix())
+
+
+if __name__ == "__main__":
+    main()

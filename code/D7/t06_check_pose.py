@@ -1,0 +1,23 @@
+"""D7 t06 — D6 robot_io에는 경유점 하나를 검사하는 함수가 있다. 안전 높이, 작업 범위, 속도 중 하나라도 어긋나면 SafetyError가 난다. 2_move_path.py 빈칸 2와 같은 호출이다. 로봇은 움직이지 않는다.
+
+실행: python t06_check_pose.py   (code/D6 옆 code/D7 폴더에서)
+"""
+
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "../D6")  # code/D6 폴더의 robot_io.py를 읽는다
+import robot_io
+
+limits = robot_io.load_limits(Path("../D6/robot.json"))
+# (이름, Y, Z, 속도): 연습 robot.json 값(Z 하한 30, Y -350~350, 속도 100)으로 짠 사례
+cases = [("정상", -250, 200, 80), ("낮음", 98, 22.3, 20), ("범위 밖", -400, 200, 80), ("빠름", -250, 200, 150)]
+for name, y, z, speed in cases:
+    pose = robot_io.Pose(400.0, y, z, limits.tool_rotation_deg)
+    try:
+        # TODO(빈칸): D6 robot_io에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다.
+        robot_io.____(limits, pose, speed)
+        print(f"{name}: 통과")
+    except robot_io.SafetyError as e:
+        print(f"{name}: 걸림 — {e}")

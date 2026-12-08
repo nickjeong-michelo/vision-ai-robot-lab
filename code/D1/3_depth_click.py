@@ -1,0 +1,67 @@
+"""D1 3_depth_click — 컬러 영상에서 클릭한 점의 깊이와, 드래그한 네모 영역의 깊이 중앙값을 출력한다.
+
+실행: python 3_depth_click.py   (2_capture.py를 먼저 실행해 captures 폴더를 만든다)
+조작: 클릭 = 그 점의 Z, 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
+- 빈칸 1은 t09_pick.py, 빈칸 2는 t12_roi.py와 같은 내용이다.
+"""
+
+import cv2
+import numpy as np
+
+color = cv2.imread("captures/color.png")
+depth = cv2.imread("captures/depth.tiff", cv2.IMREAD_UNCHANGED)  # float32, mm
+if color is None or depth is None:
+    raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요.")
+if color.shape[:2] != depth.shape:
+    raise SystemExit(f"컬러 {color.shape[:2]}와 깊이 {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
+
+RED = (0, 0, 255)
+start = None  # 마우스를 누른 자리
+
+
+def show_point(u, v):
+    # TODO(빈칸 1): 클릭한 점 (u, v)의 깊이를 꺼낸다. 배열은 [세로, 가로] 순서다.
+    z = depth[____]
+    if not np.isfinite(z) or z <= 0:
+        print(f"u={u}, v={v}: 깊이를 측정하지 못한 픽셀")
+        return
+    print(f"u={u}, v={v}, Z={z:.1f} mm")
+    cv2.circle(color, (u, v), 5, RED, -1)
+    cv2.putText(color, f"{z:.0f}mm", (u + 8, v - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, RED, 2)
+
+
+def show_region(u0, v0, u1, v1):
+    u0, u1 = sorted((u0, u1))
+    v0, v1 = sorted((v0, v1))
+    roi = depth[v0:v1, u0:u1]
+    valid = np.isfinite(roi) & (roi > 0)
+    if not valid.any():
+        print("영역 안에 잰 픽셀이 없습니다")
+        return
+    # TODO(빈칸 2): 잰 픽셀만 모아 가운데 값을 구한다.
+    median = ____
+    print(f"영역 u={u0}~{u1}, v={v0}~{v1}: Z 중앙값 {median:.1f} mm, 잰 픽셀 {valid.mean():.0%}")
+    cv2.rectangle(color, (u0, v0), (u1, v1), RED, 2)
+    cv2.putText(color, f"{median:.0f}mm", (u0, v0 - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, RED, 2)
+
+
+def on_mouse(event, u, v, flags, param):
+    global start
+    if event == cv2.EVENT_LBUTTONDOWN:
+        start = (u, v)
+    elif event == cv2.EVENT_LBUTTONUP and start is not None:
+        u0, v0 = start
+        start = None
+        if abs(u - u0) <= 3 and abs(v - v0) <= 3:  # 거의 안 움직였으면 클릭
+            show_point(u, v)
+        else:
+            show_region(u0, v0, u, v)
+
+
+cv2.namedWindow("color", cv2.WINDOW_NORMAL)
+cv2.setMouseCallback("color", on_mouse)
+while True:
+    cv2.imshow("color", color)
+    if cv2.waitKey(30) in (ord("q"), 27):
+        break
+cv2.destroyAllWindows()

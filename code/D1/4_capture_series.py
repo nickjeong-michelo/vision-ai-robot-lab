@@ -1,0 +1,46 @@
+"""D1 4_capture_series — 같은 장면을 정한 장 수만큼 이어서 찍어 폴더 하나에 저장한다.
+
+실행: python 4_capture_series.py 5 exp_a   (5장을 captures/exp_a 폴더에 저장)
+결과: captures/exp_a/color_000.png, depth_000.tiff, ..., depth_004.tiff
+- 찍는 동안 카메라와 물체를 건드리지 않는다.
+- 같은 폴더 이름으로 다시 실행하면 그 폴더의 파일을 덮어쓴다.
+- 빈칸은 t13_argv.py와 같은 내용이다.
+"""
+
+import sys
+from pathlib import Path
+
+import cv2
+from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
+from mecheye.area_scan_3d_camera_utils import find_and_connect
+from mecheye.shared import show_error
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        raise SystemExit("장 수와 폴더 이름을 적어 주세요. 예: python 4_capture_series.py 5 exp_a")
+    # TODO(빈칸): 첫 번째 인자(장 수)를 정수로 바꾼다.
+    count = ____
+    save_dir = Path("captures") / sys.argv[2]
+    save_dir.mkdir(parents=True, exist_ok=True)
+
+    camera = Camera()
+    if not find_and_connect(camera):
+        return
+    try:
+        for i in range(count):
+            frame = Frame2DAnd3D()
+            status = camera.capture_2d_and_3d(frame)
+            if not status.is_ok():
+                show_error(status)
+                return
+            cv2.imwrite(str(save_dir / f"color_{i:03d}.png"), frame.frame_2d().get_color_image().data())
+            cv2.imwrite(str(save_dir / f"depth_{i:03d}.tiff"), frame.frame_3d().get_depth_map().data())
+            print(f"{i + 1}/{count} 저장")
+    finally:
+        camera.disconnect()
+    print("저장:", save_dir.resolve())
+
+
+if __name__ == "__main__":
+    main()

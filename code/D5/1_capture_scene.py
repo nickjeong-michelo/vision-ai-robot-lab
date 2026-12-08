@@ -1,0 +1,59 @@
+"""D5 실습 — 물체를 섞어 놓은 장면을 찍어 저장한다. D2 1_capture_pair.py와 같은 방식이다.
+
+실행: python 1_capture_scene.py
+- captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍는다. 3_check_with_depth.py가 이 바닥을 쓴다
+- 실행할 때마다 장면을 새로 찍어 scene_color.png, scene_depth.tiff를 덮어쓴다
+카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
+촬영은 조에서 노트북 한 대로 하고, captures 폴더를 조원에게 나눈다.
+결과: captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff
+"""
+
+from pathlib import Path
+
+import cv2
+from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
+from mecheye.area_scan_3d_camera_utils import find_and_connect
+from mecheye.shared import show_error
+
+SAVE_DIR = Path("captures")
+FLOOR = SAVE_DIR / "floor_depth.tiff"
+
+
+def capture(camera: Camera):
+    """컬러와 깊이를 한 번 찍는다. 실패하면 None."""
+    frame = Frame2DAnd3D()
+    status = camera.capture_2d_and_3d(frame)
+    if not status.is_ok():
+        show_error(status)
+        return None
+    color = frame.frame_2d().get_color_image().data()  # H x W x 3, uint8 (BGR)
+    depth = frame.frame_3d().get_depth_map().data()  # H x W, float32, 단위 mm
+    return color, depth
+
+
+def main() -> None:
+    camera = Camera()
+    if not find_and_connect(camera):
+        return
+    SAVE_DIR.mkdir(exist_ok=True)
+    try:
+        if not FLOOR.exists():
+            input("작업대 위를 모두 치우고 Enter > ")
+            shot = capture(camera)
+            if shot is None:
+                return
+            cv2.imwrite(str(FLOOR), shot[1])  # float32 그대로 저장 (mm 값 보존)
+            print("저장:", FLOOR)
+        input("물체를 섞어 놓되 서로 떨어뜨리고 Enter > ")
+        shot = capture(camera)
+        if shot is None:
+            return
+        cv2.imwrite(str(SAVE_DIR / "scene_color.png"), shot[0])
+        cv2.imwrite(str(SAVE_DIR / "scene_depth.tiff"), shot[1])
+        print("저장:", SAVE_DIR / "scene_color.png", SAVE_DIR / "scene_depth.tiff")
+    finally:
+        camera.disconnect()
+
+
+if __name__ == "__main__":
+    main()

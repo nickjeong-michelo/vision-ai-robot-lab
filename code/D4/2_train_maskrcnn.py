@@ -1,0 +1,63 @@
+"""D4 실습 — dataset 폴더의 학습용 사진으로 Mask R-CNN을 전이학습하고 model.pt로 저장한다.
+
+실행: python 2_train_maskrcnn.py   (1_export_dataset.py를 먼저 실행한다)
+화면: 한 바퀴(epoch)마다 평균 손실과 걸린 시간. 손실이 바퀴마다 대체로 줄어들면 학습이 되고 있는 것이다.
+아래 값은 고치지 않고 그대로 쓴다.
+"""
+
+import time
+
+import numpy as np
+import torch
+
+from detector import build_model, device, save_model, to_tensor
+from photo_dataset import load_classes, load_photo, load_split, mask_box
+
+EPOCHS = 10  # 학습용 사진 전체를 몇 바퀴 보나
+BATCH = 2  # 한 번에 보는 사진 수
+LR = 0.005  # 학습률
+SEED = 0
+
+
+def target(masks: np.ndarray, labels: np.ndarray, dev: torch.device) -> dict[str, torch.Tensor]:
+    """정답 한 장: 물체마다 상자·클래스 번호·마스크."""
+    return {
+        "boxes": torch.tensor([mask_box(m) for m in masks], dtype=torch.float32, device=dev),
+        "labels": torch.from_numpy(labels).to(dev),
+        "masks": torch.from_numpy(masks).to(dev),
+    }
+
+
+def main() -> None:
+    torch.manual_seed(SEED)
+    rng = np.random.default_rng(SEED)
+    dev = device()
+    classes = load_classes()
+    shots = load_split()["train"]
+    photos = [load_photo(s) for s in shots]  # 사진이 수십 장이라 메모리에 모두 올린다
+    print(f"학습용 사진 {len(photos)}장, 클래스 {classes}")
+
+    model = build_model(max(classes) + 1, pretrained=True).to(dev).train()
+    params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.SGD(params, lr=LR, momentum=0.9, weight_decay=0.0005)
+
+    for epoch in range(1, EPOCHS + 1):
+        start, losses = time.time(), []
+        order = rng.permutation(len(photos))
+        for i in range(0, len(order), BATCH):
+            batch = [photos[j] for j in order[i : i + BATCH]]
+            images = [to_tensor(color, dev) for color, _, _ in batch]
+            targets = [target(masks, labels, dev) for _, masks, labels in batch]
+            loss = sum(model(images, targets).values())  # 상자·클래스·마스크 손실의 합
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(loss.item())
+        print(f"{epoch}/{EPOCHS}바퀴  손실 {np.mean(losses):.3f}  {time.time() - start:.0f}초")
+
+    save_model(model, classes)
+    print("저장: model.pt")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,93 @@
+"""D3 실습 4 — 덩어리를 하나씩 보여 주고, 숫자 키로 클래스를 정해 폴더로 옮긴다.
+실행: python 3_label_blobs.py
+조작 (영상 창을 한 번 클릭한 뒤 누른다):
+  1~9  그 번호 클래스로 옮긴다 (labels/번호_이름/)
+  x    라벨 기준서의 제외 규칙에 해당한다 (excluded/)
+  z    바로 전에 옮긴 덩어리를 되돌린다
+  q    끝낸다. 다시 실행하면 남은 덩어리부터 이어 한다
+창 위쪽 글자: 파일 이름, 남은 개수, 높이(mm). edge가 보이면 화면 가장자리에 닿은 덩어리다.
+초록 선이 이번에 판단할 덩어리다. 선 밖에 보이는 다른 물체는 보지 않는다.
+"""
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+# TODO(고치기): 라벨 기준서의 클래스 표대로 번호와 이름을 적는다. 클래스 수만큼 줄을 늘리거나 줄인다.
+CLASSES = {
+    1: "____",
+    2: "____",
+}
+
+BLOB_DIR = Path("blobs")
+LABEL_DIR = Path("labels")
+EXCLUDE_DIR = Path("excluded")
+WINDOW = "label"
+VIEW = 480  # px. 덩어리를 이 크기 안에 맞춰 키워 보여 준다
+RED, BLACK = (0, 0, 255), (0, 0, 0)
+
+
+def view(data, name: str, left: int) -> np.ndarray:
+    """덩어리 하나를 키우고 윤곽선과 안내 글자를 얹은 화면."""
+    color = data["color"]
+    scale = VIEW / max(color.shape[:2])
+    img = cv2.resize(color, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
+    mask = cv2.resize(data["mask"], (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(img, contours, -1, (0, 255, 0), 2)
+    canvas = np.full((img.shape[0] + 40, max(img.shape[1], VIEW), 3), 255, np.uint8)
+    canvas[40:, : img.shape[1]] = img
+    edge = bool(data["edge"])
+    info = f"{name}  left {left}  h {float(data['height_mm']):.0f}mm" + ("  edge" if edge else "")
+    cv2.putText(canvas, info, (8, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.7, RED if edge else BLACK, 2)
+    return canvas
+
+
+def print_counts() -> None:
+    for k, name in CLASSES.items():
+        print(f"  {k} {name}: {len(list((LABEL_DIR / f'{k}_{name}').glob('*.npz')))}개")
+    print(f"  제외: {len(list(EXCLUDE_DIR.glob('*.npz')))}개")
+    print(f"  남은 덩어리: {len(list(BLOB_DIR.glob('*.npz')))}개")
+
+
+def main() -> None:
+    if any("____" in name for name in CLASSES.values()):
+        raise SystemExit("3_label_blobs.py 맨 위 CLASSES를 라벨 기준서의 클래스 표대로 채우세요.")
+    targets = {str(k): LABEL_DIR / f"{k}_{name}" for k, name in CLASSES.items()}
+    targets["x"] = EXCLUDE_DIR
+    for d in targets.values():
+        d.mkdir(parents=True, exist_ok=True)
+    todo = sorted(BLOB_DIR.glob("*.npz"))
+    if not todo:
+        raise SystemExit("blobs 폴더에 덩어리가 없습니다. 2_crop_blobs.py를 먼저 실행하세요.")
+
+    print("키: " + ", ".join(f"{k}={name}" for k, name in CLASSES.items()) + ", x=제외, z=되돌리기, q=끝")
+    moved: list[tuple[Path, Path]] = []  # (원래 자리, 옮긴 자리)
+    i = 0
+    cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
+    while i < len(todo):
+        with np.load(todo[i]) as data:  # 파일을 닫은 뒤에 옮긴다
+            cv2.imshow(WINDOW, view(data, todo[i].stem, len(todo) - i))
+        key = cv2.waitKey(0) & 0xFF
+        if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:  # 창을 닫았다
+            break
+        key = chr(key).lower()
+        if key in ("q", "\x1b"):
+            break
+        if key == "z" and moved:
+            src, dst = moved.pop()
+            dst.rename(src)
+            i -= 1
+        elif key in targets:
+            dst = targets[key] / todo[i].name
+            todo[i].rename(dst)
+            moved.append((todo[i], dst))
+            i += 1
+    cv2.destroyAllWindows()
+    print("클래스마다 덩어리 수:")
+    print_counts()
+
+
+if __name__ == "__main__":
+    main()

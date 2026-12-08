@@ -1,0 +1,67 @@
+"""D9 실습 2, 4 — 실행 기록을 정리한다: 완주 수, 멈춘 단계별 횟수, 멈춘 이유, 단계별 걸린 시간.
+
+실행: python 2_summarize_log.py                     demo_log.csv (시연마다 따로)
+      python 2_summarize_log.py ../D8/run_log.csv   D8 실행 기록 (시연 열이 없어 모드마다 따로)
+- 완주 = 4단계를 끝까지 갔고, DO 확인이 「아니오」가 아니다. 연습은 DO 순서를 화면 출력으로 대신한다
+- 시간은 결과가 「완주」인 회로 낸다(DO 확인 「아니오」인 회 포함). 멈춘 회는 뒤 단계 시간이 비어 있다
+"""
+
+import csv
+import sys
+from collections import Counter
+from pathlib import Path
+
+STAGES = ("촬영", "검출", "좌표변환", "모션+DO")  # D8 2_run_all.py와 같은 순서
+
+
+def load(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        raise SystemExit(f"{path.as_posix()} 파일이 없습니다. 1_demo.py나 D8 2_run_all.py를 먼저 실행하세요.")
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or "결과" not in rows[0]:
+        raise SystemExit(f"{path.as_posix()} 파일에 결과 열이 없습니다. demo_log.csv나 run_log.csv를 주세요.")
+    return rows
+
+
+def summarize(name: str, rows: list[dict[str, str]]) -> None:
+    print(f"\n[{name}]  {len(rows)}회")
+    # TODO(빈칸 1): 4단계를 끝까지 간 회의 결과 칸 값. run_log.csv의 결과 열을 열어 본다.
+    finished = [r for r in rows if r["결과"] == ____]
+    done = [r for r in finished if r.get("DO 확인") != "아니오"]
+    print(f"완주 {len(done)}/{len(rows)}")
+    if len(done) < len(finished):
+        print(f"  4단계는 끝났지만 DO 순서가 틀린 회 {len(finished) - len(done)}")
+
+    stops = Counter(r["결과"] for r in rows)
+    counts = []
+    for i, s in enumerate(STAGES, 1):
+        # TODO(빈칸 2): 결과 칸에 멈춘 단계가 「2단계 검출」처럼 적혀 있다. 단계 이름이 든 변수를 쓴다.
+        counts.append(f"{i} {s} {stops[f'{i}단계 {____}']}")
+    print("멈춘 단계: " + " · ".join(counts))
+
+    reasons = Counter((r["결과"], r["멈춘 이유"]) for r in rows if r["결과"] != "완주")
+    for (stage, reason), n in reasons.most_common():
+        print(f"  {n}회  {stage}: {reason}")
+
+    if not finished:
+        print("완주한 회가 없어 단계별 시간을 내지 않습니다.")
+        return
+    times = {s: [float(r[f"{s}_s"]) for r in finished] for s in STAGES}
+    print("단계별 시간 (완주한 회, s): " + " · ".join(f"{s} 평균 {sum(v) / len(v):.1f} 최대 {max(v):.1f}" for s, v in times.items()))
+    slow = max(times, key=lambda s: sum(times[s]))
+    print(f"가장 오래 걸린 단계: {slow}")
+
+
+def main() -> None:
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("demo_log.csv")
+    groups: dict[str, list[dict[str, str]]] = {}
+    for r in load(path):
+        name = f"시연 {r['시연']}  {r['모드']}" if "시연" in r else f"{path.name}  {r['모드']}"
+        groups.setdefault(name, []).append(r)
+    for name, rows in groups.items():
+        summarize(name, rows)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,9 @@
+{
+  "practice": false,
+  "ip": null,
+  "z_min_mm": null,
+  "workspace_mm": {"x": [null, null], "y": [null, null], "z": [null, null]},
+  "speed_max_mm_s": null,
+  "timeout_s": null,
+  "tool_rotation_deg": null
+}

@@ -1,0 +1,100 @@
+"""D8 실습 2~4 — 4단계를 차례로 실행한다. 한 단계가 멈추면 다음 단계로 가지 않는다.
+
+  1 촬영      ../D5  1_capture_scene.py (실습실) / 0_make_sample.py 장면번호 (연습)  → ../D5/captures/scene_color.png
+  2 검출      ../D5  2_pick_target.py                                              → ../D5/target.json
+  3 좌표변환  ../D6  2_to_base.py                                                  → ../D6/base_target.json
+  4 모션+DO   ./     1_pick_place.py [real]                                        → 로봇 이동, DO 켜기·끄기
+실행: python 2_run_all.py          연습 (장면 0번)
+      python 2_run_all.py 3        연습 장면 3번
+      python 2_run_all.py real     실습실 카메라와 로봇 HCR-3A (강사와 함께)
+- 단계를 시작하기 전에 그 단계의 출력 파일을 지운다. 지난 결과로 다음 단계가 돌지 않게 한다
+- 단계는 종료 코드가 0이고 출력 파일이 새로 생겨야 통과다
+실행마다 run_log.csv에 한 줄을 더한다: 시각, 모드, 장면, 결과(완주 또는 멈춘 단계), 멈춘 이유, 단계별 걸린 시간(s)
+"""
+
+import csv
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+LOG_PATH = Path("run_log.csv")
+STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
+
+
+def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[Path]]]:
+    """(단계 이름, 실행 폴더, 스크립트와 인자, 출력 파일) 4개."""
+    d5, d6 = Path("../D5"), Path("../D6")
+    shot = ["1_capture_scene.py"] if real else ["0_make_sample.py", str(scene)]
+    return [
+        ("촬영", d5, shot, [d5 / "captures/scene_color.png", d5 / "captures/scene_depth.tiff"]),
+        ("검출", d5, ["2_pick_target.py"], [d5 / "target.json"]),
+        ("좌표변환", d6, ["2_to_base.py"], [d6 / "base_target.json"]),
+        ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []), []),
+    ]
+
+
+def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
+    """한 단계를 실행한다. 통과하면 "", 멈추면 멈춘 이유 한 줄."""
+    if not (folder / args[0]).exists():
+        return f"{(folder / args[0]).as_posix()}이 없습니다"
+    for out in outputs:
+        out.unlink(missing_ok=True)
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # 멈춘 이유(stderr)를 한글 그대로 읽는다
+    proc = subprocess.run(
+        [sys.executable, *args], check=False, cwd=folder, env=env, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace"
+    )
+    if proc.stderr:
+        print(proc.stderr, end="", file=sys.stderr)
+    lines = [line for line in proc.stderr.splitlines() if line.strip()]
+    if proc.returncode != 0:
+        return lines[-1] if lines else f"종료 코드 {proc.returncode}"
+    missing = [out.as_posix() for out in outputs if not out.exists()]
+    if missing:
+        return f"{', '.join(missing)}이 만들어지지 않았습니다"
+    return ""
+
+
+def write_log(row: list[str]) -> None:
+    new = not LOG_PATH.exists()
+    with LOG_PATH.open("a", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["시각", "모드", "장면", "결과", "멈춘 이유", *(f"{s}_s" for s in STAGES)])
+        w.writerow(row)
+
+
+def main() -> None:
+    arg = sys.argv[1] if len(sys.argv) > 1 else "0"
+    real = arg == "real"
+    if not real and not arg.isdigit():
+        raise SystemExit("python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real 중 하나로 실행하세요.")
+    scene = "-" if real else arg
+    when = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"{'실습실' if real else '연습'} 실행  장면 {scene}")
+
+    seconds: list[str] = []
+    result, reason = "완주", ""
+    for i, (name, folder, args, outputs) in enumerate(stage_plan(real, 0 if real else int(arg)), 1):
+        print(f"\n[{i}/4 {name}] {folder.as_posix()}  python {' '.join(args)}", flush=True)
+        start = time.monotonic()
+        reason = run_stage(folder, args, outputs)
+        seconds.append(f"{time.monotonic() - start:.1f}")
+        if reason:
+            result = f"{i}단계 {name}"
+            print(f"\n{i}단계 {name}에서 멈췄습니다: {reason}")
+            print("다음 단계는 실행하지 않았습니다.")
+            break
+    else:
+        print("\n4단계 완주: 촬영 → 검출 → 좌표변환 → 모션+DO")
+
+    write_log([when, "실습실" if real else "연습", scene, result, reason, *seconds, *[""] * (4 - len(seconds))])
+    print(f"기록: {LOG_PATH.as_posix()}  단계별 시간 {' / '.join(seconds)} s")
+    if reason:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

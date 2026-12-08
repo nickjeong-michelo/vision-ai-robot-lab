@@ -1,0 +1,19 @@
+"""D2 t05 — 둘 다 잰 픽셀만 빼고, 나머지는 높이 0으로 둔다.
+
+실행: python t05_where.py
+"""
+
+import numpy as np
+
+floor = np.array([[600.0, np.nan, 600.0],
+                  [600.0, 600.0, 0.0]], dtype=np.float32)  # t04와 같다
+depth = np.array([[600.0, 580.0, np.nan],
+                  [575.0, 600.0, 580.0]], dtype=np.float32)
+valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
+
+print("그냥 뺀 값:")
+print(floor - depth)
+# TODO(빈칸): valid인 칸은 floor - depth, 아닌 칸은 0
+height = ____.astype(np.float32)
+print("높이:")
+print(height)

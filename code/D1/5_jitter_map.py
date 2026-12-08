@@ -1,0 +1,49 @@
+"""D1 5_jitter_map — 4_capture_series.py로 찍은 깊이 여러 장에서, 픽셀마다 흔들림과 결측을 지도로 보여 준다.
+
+실행: python 5_jitter_map.py exp_a
+결과: 창 하나에 왼쪽 흔들림 지도, 오른쪽 결측 지도. 같은 그림을 captures/exp_a/jitter_map.png로 저장
+- 흔들림 지도: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 못 잰 픽셀은 검정
+- 결측 지도: 픽셀마다 못 잰 장의 비율. 검정 0% ~ 흰색 100%
+- 빈칸 1은 t14_stack.py, 빈칸 2는 t15_nanstd.py와 같은 내용이다.
+"""
+
+import sys
+import warnings
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+JITTER_MAX = 2.0  # 흔들림 지도 색 범위 (mm)
+warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장에서 못 잰 픽셀은 nanstd가 경고를 낸다
+
+if len(sys.argv) < 2:
+    raise SystemExit("폴더 이름을 적어 주세요. 예: python 5_jitter_map.py exp_a")
+folder = Path("captures") / sys.argv[1]
+files = sorted(folder.glob("depth_*.tiff"))
+if len(files) < 2:
+    raise SystemExit(f"depth_*.tiff가 2장 이상 있어야 합니다: {folder}")
+frames = [cv2.imread(str(f), cv2.IMREAD_UNCHANGED) for f in files]
+
+# TODO(빈칸 1): 여러 장을 한 배열로 쌓는다.
+stack = ____
+stack[stack <= 0] = np.nan  # 0 이하도 못 잰 값으로 본다
+# TODO(빈칸 2): 픽셀마다 장 방향으로 NaN을 빼고 표준편차를 구한다.
+jitter = ____
+missing = np.isnan(stack).mean(axis=0)  # 픽셀마다 못 잰 장의 비율
+always = missing == 0  # 모든 장에서 잰 픽셀
+
+print(f"{len(files)}장, 모든 장에서 잰 픽셀 {always.mean():.1%}")
+if always.any():
+    j = jitter[always]
+    print(f"흔들림 중앙값 {np.median(j):.2f} mm, 95백분위 {np.percentile(j, 95):.2f} mm, 최댓값 {j.max():.2f} mm")
+
+left = cv2.applyColorMap((np.clip(np.nan_to_num(jitter) / JITTER_MAX, 0, 1) * 255).astype(np.uint8), cv2.COLORMAP_JET)
+left[~always] = 0
+right = cv2.cvtColor((missing * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
+both = cv2.hconcat([left, right])
+cv2.imwrite(str(folder / "jitter_map.png"), both)
+cv2.namedWindow("jitter | missing", cv2.WINDOW_NORMAL)
+cv2.imshow("jitter | missing", both)
+cv2.waitKey(0)
+cv2.destroyAllWindows()

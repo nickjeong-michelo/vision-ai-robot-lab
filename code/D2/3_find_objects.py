@@ -1,0 +1,106 @@
+"""D2 실습 3 — 높이 맵에서 물체 덩어리를 찾아 물체마다 중심·깊이·높이·각도를 출력한다.
+
+실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
+결과: 터미널에 물체 표, captures/mask.png, captures/objects.png. 아무 키나 누르면 창이 닫힌다
+- 빈칸 두 줄은 t07_mask.py, t10_min_area.py에서 채운 줄과 같다.
+- D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
+"""
+
+import cv2
+import numpy as np
+
+FLOOR_PATH = "captures/floor_depth.tiff"
+SCENE_DEPTH_PATH = "captures/scene_depth.tiff"
+SCENE_COLOR_PATH = "captures/scene_color.png"
+
+H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
+MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
+KERNEL = np.ones((5, 5), np.uint8)  # 열기 연산 크기. 이보다 작은 점이 지워진다
+
+
+def long_side_angle(w: float, h: float, angle: float) -> float:
+    """minAreaRect의 각도를 '긴 변 방향, −90°~90°'로 바꾼다. 화면에서 +는 시계 방향.
+
+    OpenCV 버전마다 minAreaRect의 각도 범위와 w·h 기준이 달라서 하나로 맞춘다.
+    """
+    if w < h:
+        angle += 90
+    return (angle + 90) % 180 - 90
+
+
+def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.ndarray]:
+    """바닥 깊이와 장면 깊이로 물체를 찾는다. (물체 목록, 마스크)를 돌려준다."""
+    valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
+    height = np.where(valid, floor - depth, 0).astype(np.float32)
+
+    # TODO(빈칸 1): 높이가 H_MIN보다 큰 픽셀은 True인 식을 쓴다. t07과 같다.
+    mask = (____).astype(np.uint8) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    objects = []
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        # TODO(빈칸 2): 면적이 MIN_AREA보다 작은 덩어리는 건너뛴다. t10과 같다.
+        if ____:
+            continue
+        rect = cv2.minAreaRect(contour)
+        (u, v), (w, h), angle = rect
+        region = np.zeros(mask.shape, np.uint8)
+        cv2.drawContours(region, [contour], -1, 255, cv2.FILLED)
+        inside = (region > 0) & valid
+        if not inside.any():
+            continue
+        objects.append({
+            "u": u,
+            "v": v,
+            "z": float(np.median(depth[inside])),  # 중심 한 점 대신 덩어리 안 중앙값
+            "height": float(np.median(height[inside])),
+            "angle": long_side_angle(w, h, angle),
+            "area": area,
+            "contour": contour,
+            "rect": rect,
+        })
+    objects.sort(key=lambda o: (o["v"], o["u"]))  # 위에서 아래 순서로 번호를 붙인다
+    return objects, mask
+
+
+def draw(color: np.ndarray, objects: list[dict]) -> np.ndarray:
+    out = color.copy()
+    for i, o in enumerate(objects):
+        corners = cv2.boxPoints(o["rect"]).astype(np.int32)
+        cv2.drawContours(out, [o["contour"]], -1, (0, 255, 0), 2)
+        cv2.polylines(out, [corners], True, (0, 0, 255), 2)
+        center = (round(o["u"]), round(o["v"]))
+        cv2.circle(out, center, 6, (0, 0, 255), -1)
+        cv2.putText(out, f"#{i} {o['angle']:.0f}deg", (center[0] + 10, center[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+    return out
+
+
+def main() -> None:
+    floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
+    depth = cv2.imread(SCENE_DEPTH_PATH, cv2.IMREAD_UNCHANGED)
+    color = cv2.imread(SCENE_COLOR_PATH)
+    if floor is None or depth is None or color is None:
+        raise SystemExit("captures 폴더에 영상이 없습니다. 1_capture_pair.py를 먼저 실행하세요.")
+    if floor.shape != depth.shape or color.shape[:2] != depth.shape:
+        raise SystemExit("영상 크기가 서로 다릅니다. 강사에게 알려 주세요.")
+
+    objects, mask = find_objects(floor, depth)
+    print(f"찾은 물체: {len(objects)}개  (H_MIN={H_MIN} mm, MIN_AREA={MIN_AREA} px)")
+    print(" #      u      v   Z(mm)  높이(mm)  각도(°)  면적(px)")
+    for i, o in enumerate(objects):
+        print(f"{i:2d} {o['u']:6.1f} {o['v']:6.1f} {o['z']:7.1f} {o['height']:9.1f} {o['angle']:8.1f} {o['area']:9.0f}")
+
+    result = draw(color, objects)
+    cv2.imwrite("captures/mask.png", mask)
+    cv2.imwrite("captures/objects.png", result)
+    print("저장: captures/mask.png, captures/objects.png")
+    cv2.namedWindow("objects", cv2.WINDOW_NORMAL)
+    cv2.imshow("objects", result)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()
