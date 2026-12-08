@@ -42,5 +42,3 @@ git stash pop
 
 - 사전학습 가중치(약 170 MB): D4에서 처음 학습할 때 torchvision이 인터넷에서 받는다.
 - 예비 model.pt와 예비 라벨 데이터: D4 학습이 안 됐을 때 쓴다. 이 저장소의 Releases에서 받는다.
-
-[확인 필요] 실습실 인터넷 연결, Releases에 올릴 예비 파일
