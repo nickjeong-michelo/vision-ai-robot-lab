@@ -1,9 +1,9 @@
 """D1 5_jitter_map — 4_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 노이즈와 빈 픽셀을 그림으로 보여 준다.
 
 실행: python 5_jitter_map.py exp_a
-결과: 창 하나에 왼쪽 노이즈 그림, 오른쪽 빈 픽셀 그림. 같은 그림을 captures/exp_a/jitter_map.png로 저장
-- 노이즈 그림: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 못 잰 픽셀은 검정
-- 빈 픽셀 그림: 픽셀마다 못 잰 장의 비율. 검정 0% ~ 흰색 100%
+결과: 창 하나에 왼쪽 노이즈 사진, 오른쪽 빈 픽셀 사진. 같은 그림을 captures/exp_a/jitter_map.png로 저장
+- 노이즈 사진: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 못 잰 픽셀은 검정
+- 빈 픽셀 사진: 픽셀마다 못 잰 장의 비율. 검정 0% ~ 흰색 100%
 - 빈칸 1은 t14_stack.py, 빈칸 2는 t15_nanstd.py와 같은 내용이다.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-JITTER_MAX = 2.0  # 노이즈 그림 색 범위 (mm)
+JITTER_MAX = 2.0  # 노이즈 사진 색 범위 (mm)
 warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장에서 못 잰 픽셀은 nanstd가 경고를 낸다
 
 if len(sys.argv) < 2:
