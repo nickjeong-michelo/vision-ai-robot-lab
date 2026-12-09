@@ -53,6 +53,8 @@ def read_json(path):
 def height_detail(name, ruler, floor, top, last_shot):
     """높이 항목에 붙일 설명과, 오차가 HEIGHT_WARN_MM보다 큰지를 돌려준다."""
     if name not in last_shot:
+        if name == "sample":
+            return "sample은 0_make_sample.py 연습용 이름이다. 실제 물체 이름으로 2_capture.py를 찍는다", False
         return f"capture_log.csv에 {name} 촬영 기록이 없다. python 2_capture.py {name}부터 한다", False
     if not floor or not top:
         lack = [label for label, values in (("바닥(마우스 오른쪽 버튼 클릭)", floor), ("윗면(드래그)", top)) if not values]
@@ -107,8 +109,8 @@ def lab2():
         passed = "통과(오차 큼)" if big_error else "통과"
         check(f"{name} 높이 (바닥 마우스 오른쪽 버튼 클릭 + 윗면 드래그)", ok, detail, passed=passed)
     points = {}
-    for r in clicks:
-        if r["kind"] == "point":
+    for r in clicks:  # 2_capture.py로 찍은 마지막 촬영의 클릭만 센다. 0_make_sample.py 연습 클릭은 빠진다
+        if r["kind"] == "point" and r.get("shot") == last_shot.get(r["name"]):
             points.setdefault(r["name"], []).append(float(r["z_mm"]))
     five = {name: z for name, z in points.items() if len(z) >= 5}
     detail = ", ".join(f"{name}: 한 점 {len(z)}번 최대 − 최소 {max(z) - min(z):.1f} mm" for name, z in five.items())
