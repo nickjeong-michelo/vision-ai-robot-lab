@@ -1,12 +1,13 @@
 """D1 5_jitter_map — 4_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 노이즈와 빈 픽셀을 그림으로 보여 준다.
 
 실행: python 5_jitter_map.py exp_a
-결과: 창 하나에 왼쪽 노이즈 사진, 오른쪽 빈 픽셀 사진. 같은 그림을 captures/exp_a/jitter_map.png로 저장
-- 노이즈 사진: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 못 잰 픽셀은 검정
-- 빈 픽셀 사진: 픽셀마다 못 잰 장의 비율. 검정 0% ~ 흰색 100%
+결과: 창 하나에 왼쪽 노이즈 사진, 오른쪽 빈 픽셀 사진. 같은 그림을 captures/exp_a/jitter_map.png로, 출력한 수치를 captures/exp_a/jitter.json으로 저장
+- 노이즈 사진: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 빈 픽셀이었던 픽셀은 검정
+- 빈 픽셀 사진: 픽셀마다 빈 픽셀이었던 장의 비율. 검정 0% ~ 흰색 100%
 - 빈칸 1은 t14_stack.py, 빈칸 2는 t15_nanstd.py와 같은 내용이다.
 """
 
+import json
 import sys
 import warnings
 from pathlib import Path
@@ -15,7 +16,7 @@ import cv2
 import numpy as np
 
 JITTER_MAX = 2.0  # 노이즈 사진 색 범위 (mm)
-warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장에서 못 잰 픽셀은 nanstd가 경고를 낸다
+warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장에서 빈 픽셀은 nanstd가 경고를 낸다
 
 if len(sys.argv) < 2:
     raise SystemExit("폴더 이름을 적어 주세요. 예: python 5_jitter_map.py exp_a")
@@ -27,16 +28,21 @@ frames = [cv2.imread(str(f), cv2.IMREAD_UNCHANGED) for f in files]
 
 # TODO(빈칸 1): 여러 장을 한 배열로 쌓는다.
 stack = ____
-stack[stack <= 0] = np.nan  # 0 이하도 못 잰 값으로 본다
+stack[stack <= 0] = np.nan  # 0 이하도 빈 픽셀로 본다
 # TODO(빈칸 2): 픽셀마다 장 방향으로 NaN을 빼고 표준편차를 구한다.
 jitter = ____
-missing = np.isnan(stack).mean(axis=0)  # 픽셀마다 못 잰 장의 비율
+missing = np.isnan(stack).mean(axis=0)  # 픽셀마다 빈 픽셀이었던 장의 비율
 always = missing == 0  # 모든 장에서 잰 픽셀
 
 print(f"{len(files)}장, 모든 장에서 잰 픽셀 {always.mean():.1%}")
+summary = {"frames": len(files), "valid_all_pct": round(float(always.mean()) * 100, 2)}
 if always.any():
     j = jitter[always]
     print(f"노이즈 중앙값 {np.median(j):.2f} mm, 95백분위 {np.percentile(j, 95):.2f} mm, 최댓값 {j.max():.2f} mm")
+    summary["median_mm"] = round(float(np.median(j)), 3)
+    summary["p95_mm"] = round(float(np.percentile(j, 95)), 3)
+    summary["max_mm"] = round(float(j.max()), 3)
+(folder / "jitter.json").write_text(json.dumps(summary), encoding="utf-8")
 
 left = cv2.applyColorMap((np.clip(np.nan_to_num(jitter) / JITTER_MAX, 0, 1) * 255).astype(np.uint8), cv2.COLORMAP_JET)
 left[~always] = 0

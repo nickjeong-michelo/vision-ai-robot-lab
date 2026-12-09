@@ -1,13 +1,16 @@
-"""D2 실습 5 — 카메라로 계속 찍으며 3_find_objects.py의 find_objects로 물체를 찾아 보여 준다.
+"""D2 실습 5 — 카메라로 실시간으로 찍으며 3_find_objects.py의 find_objects로 물체를 찾아 보여 준다.
 
 실행: python 4_live_find.py   (1_capture_pair.py로 바닥을 먼저 찍는다)
 조작: ] = H_MIN 1 mm 올리기, [ = 1 mm 내리기 (3_find_objects.py 파일 값은 그대로다)
-      s = 지금 화면 저장, q 또는 Esc = 종료
-결과: captures/live_000.png, live_001.png …
+      s = 지금 화면 저장, a~h = 확인 실험 a~h의 화면 저장, q 또는 Esc = 종료
+결과: captures/live_000.png, live_001.png …, captures/live_a.png ~ live_h.png, captures/live_log.csv
+- a~h 키는 화면을 live_<글자>.png로 저장하고, 실험 글자·찾은 개수·H_MIN·각도를 live_log.csv 끝에 덧붙인다.
 - 빈칸 1은 3_find_objects.py의 함수를 부르는 줄이다. 3_find_objects.py의 빈칸을 먼저 채운다.
 """
 
+import csv
 import importlib
+from pathlib import Path
 
 import cv2
 from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
@@ -16,6 +19,8 @@ from mecheye.shared import show_error
 
 fo = importlib.import_module("3_find_objects")  # 파일 이름이 숫자로 시작해 import 문으로는 읽지 못한다
 FLOOR_PATH = "captures/floor_depth.tiff"
+LOG_PATH = Path("captures/live_log.csv")
+EXPERIMENT_KEYS = "abcdefgh"  # README 실습 5 기록 표의 실험 글자
 
 
 def capture(camera: Camera):
@@ -28,6 +33,18 @@ def capture(camera: Camera):
     color = frame.frame_2d().get_color_image().data()  # H x W x 3, uint8 (BGR)
     depth = frame.frame_3d().get_depth_map().data()  # H x W, float32, 단위 mm
     return color, depth
+
+
+def log_experiment(letter: str, view, objects: list[dict]) -> None:
+    """실험 화면을 live_<글자>.png로 저장하고, 개수·H_MIN·각도를 live_log.csv 끝에 덧붙인다."""
+    cv2.imwrite(f"captures/live_{letter}.png", view)
+    new = not LOG_PATH.exists()
+    with LOG_PATH.open("a", newline="") as f:
+        writer = csv.writer(f)
+        if new:
+            writer.writerow(["experiment", "count", "h_min_mm", "angles_deg"])
+        writer.writerow([letter, len(objects), fo.H_MIN, " ".join(f"{o['angle']:.1f}" for o in objects)])
+    print(f"저장: captures/live_{letter}.png  실험 {letter}, 물체 {len(objects)}개, H_MIN={fo.H_MIN:.0f} mm")
 
 
 def main() -> None:
@@ -60,6 +77,8 @@ def main() -> None:
                 ____
             if key == ord("["):
                 fo.H_MIN = max(fo.H_MIN - 1.0, 1.0)
+            if key != -1 and chr(key & 0xFF) in EXPERIMENT_KEYS:
+                log_experiment(chr(key & 0xFF), view, objects)
             if key == ord("s"):
                 path = f"captures/live_{saved:03d}.png"
                 cv2.imwrite(path, view)

@@ -20,4 +20,4 @@ for name, y, z, speed in cases:
         robot_io.____(limits, pose, speed)
         print(f"{name}: 통과")
     except robot_io.SafetyError as e:
-        print(f"{name}: 걸림 — {e}")
+        print(f"{name}: 걸림 ({e})")

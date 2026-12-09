@@ -1,19 +1,29 @@
 """D1 4_capture_series — 같은 장면을 정한 장 수만큼 이어서 찍어 폴더 하나에 저장한다.
 
 실행: python 4_capture_series.py 5 exp_a   (5장을 captures/exp_a 폴더에 저장)
-결과: captures/exp_a/color_000.png, depth_000.tiff, ..., depth_004.tiff
+결과: captures/exp_a/color_000.png, depth_000.tiff, ..., depth_004.tiff, series.json(장 수와 찍을 때 3D 노출 순서)
 - 찍는 동안 카메라와 물체를 건드리지 않는다.
 - 같은 폴더 이름으로 다시 실행하면 그 폴더의 파일을 덮어쓴다.
 - 빈칸은 t13_argv.py와 같은 내용이다.
 """
 
+import json
 import sys
 from pathlib import Path
 
 import cv2
-from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
+from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D, Scanning3DExposureSequence
 from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
+
+
+def read_exposure(camera):
+    """지금 3D 노출 순서(ms) 리스트를 읽는다. 못 읽으면 None. t17_exposure_read.py와 같은 방법이다."""
+    error, sequence = camera.current_user_set().get_float_array_value(Scanning3DExposureSequence.name)
+    if not error.is_ok():
+        show_error(error)
+        return None
+    return list(sequence)
 
 
 def main() -> None:
@@ -37,8 +47,12 @@ def main() -> None:
             cv2.imwrite(str(save_dir / f"color_{i:03d}.png"), frame.frame_2d().get_color_image().data())
             cv2.imwrite(str(save_dir / f"depth_{i:03d}.tiff"), frame.frame_3d().get_depth_map().data())
             print(f"{i + 1}/{count} 저장")
+        exposure = read_exposure(camera)
     finally:
         camera.disconnect()
+    series = {"count": count, "exposure_ms": exposure}
+    (save_dir / "series.json").write_text(json.dumps(series), encoding="utf-8")
+    print("3D 노출 순서 (ms):", exposure)
     print("저장:", save_dir.resolve())
 
 

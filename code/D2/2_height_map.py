@@ -2,15 +2,23 @@
 
 실행: python 2_height_map.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
-결과: captures/height_vis.png
+결과: captures/height_vis.png, captures/height_summary.json, captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다)
 - 빈칸 1은 t04_valid.py의 두 줄을 합친 것, 빈칸 2는 t05_where.py에서 채운 줄과 같다.
 """
+
+import csv
+import json
+from pathlib import Path
 
 import cv2
 import numpy as np
 
 FLOOR_PATH = "captures/floor_depth.tiff"
 SCENE_PATH = "captures/scene_depth.tiff"
+CLICKS_PATH = Path("captures/clicks.csv")
+# 바닥 높이를 읽을 다섯 곳. 이름: (한글 이름, 세로 비율, 가로 비율). 1_capture_pair.py와 같은 자리다
+FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽 위", 0.05, 0.95), "center": ("가운데", 0.5, 0.5),
+                "left_bottom": ("왼쪽 아래", 0.95, 0.05), "right_bottom": ("오른쪽 아래", 0.95, 0.95)}
 
 
 def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -23,12 +31,34 @@ def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.nd
 
 
 def height_to_color(height: np.ndarray, valid: np.ndarray) -> np.ndarray:
-    """높이 맵을 눈으로 볼 수 있게 바꾼다. 0 mm = 파랑, 가장 높은 곳 = 빨강, 측정 못 한 점 = 검정."""
+    """높이 맵을 눈으로 볼 수 있게 바꾼다. 0 mm = 파랑, 가장 높은 곳 = 빨강, 빈 픽셀 = 검정."""
     top = max(float(height.max()), 1.0)
     scaled = (np.clip(height, 0, top) / top * 255).astype(np.uint8)
     vis = cv2.applyColorMap(scaled, cv2.COLORMAP_JET)
     vis[~valid] = 0
     return vis
+
+
+def floor_heights(height: np.ndarray, valid: np.ndarray) -> dict[str, float | None]:
+    """바닥 다섯 곳의 높이(mm). 한 곳은 21 x 21 칸 중 잰 픽셀의 중앙값이고, 잰 픽셀이 없으면 None이다."""
+    h, w = height.shape
+    out = {}
+    for key, (_, fv, fu) in FLOOR_POINTS.items():
+        v, u = int(fv * (h - 1)), int(fu * (w - 1))
+        rows, cols = slice(max(v - 10, 0), v + 11), slice(max(u - 10, 0), u + 11)
+        patch = height[rows, cols][valid[rows, cols]]
+        out[f"{key}_mm"] = float(np.median(patch)) if patch.size else None
+    return out
+
+
+def log_click(u: int, v: int, mm: float) -> None:
+    """클릭한 점의 높이를 clicks.csv 끝에 덧붙인다."""
+    new = not CLICKS_PATH.exists()
+    with CLICKS_PATH.open("a", newline="") as f:
+        writer = csv.writer(f)
+        if new:
+            writer.writerow(["u_px", "v_px", "height_mm"])
+        writer.writerow([u, v, round(mm, 2)])
 
 
 def main() -> None:
@@ -41,6 +71,11 @@ def main() -> None:
 
     height, valid = make_height(floor, depth)
     print(f"가장 높은 점: {height.max():.1f} mm")
+    floors = floor_heights(height, valid)
+    print("바닥 높이 (mm, 0에 가까울수록 좋다)")
+    for (name, _, _), mm in zip(FLOOR_POINTS.values(), floors.values()):
+        print(f"  {name}: {'빈 픽셀' if mm is None else f'{mm:.1f}'}")
+    Path("captures/height_summary.json").write_text(json.dumps({"max_height_mm": float(height.max()), "floor_height_mm": floors}, indent=2))
     vis = height_to_color(height, valid)
     cv2.imwrite("captures/height_vis.png", vis)
 
@@ -48,9 +83,10 @@ def main() -> None:
         if event != cv2.EVENT_LBUTTONDOWN:
             return
         if not valid[v, u]:
-            print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀")
+            print(f"u={u}, v={v}: 빈 픽셀")
             return
         print(f"u={u}, v={v}, 높이={height[v, u]:.1f} mm")
+        log_click(u, v, float(height[v, u]))
         cv2.circle(vis, (u, v), 5, (255, 255, 255), -1)
         cv2.putText(vis, f"{height[v, u]:.0f}mm", (u + 8, v - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 

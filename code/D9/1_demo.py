@@ -32,7 +32,7 @@ def read_rows(path: Path) -> list[list[str]]:
 
 
 def check_d8() -> None:
-    """D8이 시작하지 못할 상태면 시연 전에 멈춘다. 시연 중에 같은 이유로 N번 멈추지 않게 한다."""
+    """D8의 2_run_all.py가 없거나 1_pick_place.py에 빈칸이 남았으면 시연 전에 멈춘다. 시연 중에 같은 이유로 N번 멈추지 않게 한다."""
     if not (D8_DIR / "2_run_all.py").exists():
         raise SystemExit("../D8/2_run_all.py가 없습니다. code/D9를 code/D8 옆에 두세요.")
     with (D8_DIR / "1_pick_place.py").open("rb") as f:  # 문자열·주석 안의 ____는 빈칸이 아니다. 코드 이름으로 쓴 것만 센다

@@ -4,6 +4,7 @@ Project ⑦ 1단계(vision 검출). D6 좌표변환이 target.json을 읽는다.
 실행: python 2_pick_target.py   (1_capture_scene.py 또는 0_make_sample.py를 먼저 실행한다)
 준비: 조에서 고른 model.pt를 code/D5 폴더에 복사한다. TARGET을 목표 물체의 클래스 번호로 고친다.
 결과: 화면에 물체 표(점수 높은 순), captures/target.png, target.json
+      objects.csv(물체 표, 실행할 때마다 덮어쓴다), runs.csv(실행마다 한 줄씩 덧붙인다. 제출 파일)
 - u, v: 마스크를 감싼 가장 작은 회전 사각형(minAreaRect)의 중심 (px)
 - Z: 마스크 안에서 depth 값이 있는 픽셀의 depth 중앙값 (mm, 카메라에서 물체 윗면까지 거리)
 - 각도: 사각형 긴 변 방향, −90°~90° (화면에서 +는 시계 방향). D2와 같은 기준이다
@@ -11,6 +12,7 @@ target.png: 물체마다 마스크 외곽선(검정)과 사각형·중심(회색
 목표 물체를 못 찾으면 target.json을 만들지 않는다. 지난번 target.json도 지운다(옛 결과로 로봇이 움직이지 않게).
 """
 
+import csv
 import importlib
 import json
 import sys
@@ -30,6 +32,8 @@ COLOR_PATH = Path("captures/scene_color.png")
 DEPTH_PATH = Path("captures/scene_depth.tiff")
 RESULT_PATH = Path("captures/target.png")
 TARGET_PATH = Path("target.json")
+OBJECTS_PATH = Path("objects.csv")
+RUNS_PATH = Path("runs.csv")
 GRAY, ORANGE = (90, 90, 90), (0, 120, 255)  # BGR
 
 
@@ -43,7 +47,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
     (u, v), (w, h), angle = rect
     region = np.zeros(mask.shape, np.uint8)
     cv2.drawContours(region, [contour], -1, 1, cv2.FILLED)
-    valid = np.isfinite(depth) & (depth > 0)  # depth 결측 픽셀(NaN, 0)은 False
+    valid = np.isfinite(depth) & (depth > 0)  # 빈 픽셀(NaN, 0)은 False
     # TODO(빈칸 1): 조각 안이면서 depth 값이 있는 픽셀만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
     inside = ____
     if not inside.any():
@@ -96,6 +100,28 @@ def draw(color: np.ndarray, objects: list[dict], target: dict | None) -> np.ndar
     return out
 
 
+def save_objects(objects: list[dict]) -> None:
+    """물체 표를 objects.csv로 저장한다 (제출 파일)."""
+    with open(OBJECTS_PATH, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["no", "class", "score", "u", "v", "z_mm", "angle_deg", "area_px"])
+        for i, o in enumerate(objects):
+            w.writerow([i, o["label"], round(o["score"], 2), round(o["u"], 1), round(o["v"], 1), round(o["z"], 1), round(o["angle"], 1), int(o["area"])])
+
+
+def log_run(objects: list[dict], target: dict | None) -> None:
+    """실행 한 번의 결과를 runs.csv 끝에 한 줄 덧붙인다 (제출 파일). 목표 물체가 없으면 뒤 칸을 비운다."""
+    new = not RUNS_PATH.exists()
+    with open(RUNS_PATH, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["score_min", "found", "target_found", "class", "score", "u", "v", "z_mm", "angle_deg"])
+        row = [SCORE_MIN, len(objects), int(target is not None)]
+        if target is not None:
+            row += [target["label"], round(target["score"], 2), round(target["u"], 1), round(target["v"], 1), round(target["z"], 1), round(target["angle"], 1)]
+        w.writerow(row)
+
+
 def main() -> None:
     color = cv2.imread(str(COLOR_PATH))
     depth = cv2.imread(str(DEPTH_PATH), cv2.IMREAD_UNCHANGED)
@@ -115,7 +141,7 @@ def main() -> None:
     for mask, label, score in zip(masks, labels, scores):
         o = measure(mask, depth)
         if o is None:
-            print(f"제외: 클래스 {label} 점수 {score:.2f} (마스크 안 depth가 모두 결측)")
+            print(f"제외: 클래스 {label} 점수 {score:.2f} (마스크 안이 모두 빈 픽셀)")
             continue
         o["label"], o["score"] = int(label), float(score)
         objects.append(o)
@@ -125,7 +151,9 @@ def main() -> None:
     for i, o in enumerate(objects):
         print(f"{i:2d} {o['label']:6d} {o['score']:5.2f} {o['u']:7.1f} {o['v']:7.1f} {o['z']:7.1f} {o['angle']:8.1f} {o['area']:9.0f}")
 
+    save_objects(objects)
     target = choose(objects)
+    log_run(objects, target)
     cv2.imwrite(str(RESULT_PATH), draw(color, objects, target))
     print("저장:", RESULT_PATH.as_posix())
     if target is None:

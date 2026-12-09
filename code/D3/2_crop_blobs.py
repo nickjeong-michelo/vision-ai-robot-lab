@@ -6,7 +6,7 @@
 
 npz 파일 안에 든 것 (D3 3_label_blobs.py·4_review_labels.py와 D4 1_export_dataset.py가 읽는다):
   color       잘라 낸 컬러 (BGR, uint8)
-  height      잘라 낸 높이 맵 (mm, float32, 측정 못 한 점은 0)
+  height      잘라 낸 높이 맵 (mm, float32, 빈 픽셀은 0)
   mask        잘라 낸 덩어리 영역 (덩어리 255, 나머지 0)
   shot        사진 번호
   u, v, z, height_mm, angle, area   find_objects가 구한 값 (D2 물체 표와 같다)

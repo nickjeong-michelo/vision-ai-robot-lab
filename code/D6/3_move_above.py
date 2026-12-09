@@ -5,6 +5,7 @@
 - 이동은 robot_io.move_to 한 곳을 거친다. 안전 검사 5가지 중 하나라도 걸리면 움직이지 않는다
 - 연습 파일(0_make_sample.py가 만든 것)로 계산한 base_target.json으로는 실습실 로봇을 움직이지 않는다
 필요: base_target.json (2_to_base.py), robot.json
+결과: 도착하면 captures/move_log.csv에 목표를 한 줄 덧붙인다. 제출 파일이다
 """
 
 import json
@@ -16,6 +17,17 @@ import robot_io
 BASE_PATH = Path("base_target.json")
 CLEARANCE_MM = 100.0  # 물체 윗면에서 끝단(TCP)까지 높이. 끝단 길이와 TCP 설정은 강사가 확인한다
 SPEED_MM_S = 50.0  # robot.json의 speed_max_mm_s 이하
+LOG_PATH = Path("captures") / "move_log.csv"
+
+
+def append_log(real: bool, name: str, pose: robot_io.Pose) -> None:
+    """도착한 이동의 목표 좌표를 move_log.csv 끝에 한 줄 덧붙인다."""
+    LOG_PATH.parent.mkdir(exist_ok=True)
+    new_file = not LOG_PATH.exists()
+    with LOG_PATH.open("a", encoding="utf-8", newline="") as f:
+        if new_file:
+            f.write("mode,name,x_mm,y_mm,z_mm,clearance_mm\n")
+        f.write(f"{'real' if real else 'practice'},{name},{pose.x_mm:.1f},{pose.y_mm:.1f},{pose.z_mm:.1f},{CLEARANCE_MM:.1f}\n")
 
 
 def main() -> None:
@@ -38,6 +50,7 @@ def main() -> None:
         raise SystemExit(f"안전 검사: {e}") from None
     finally:
         robot.close()
+    append_log(real, base["name"], pose)
     print("도착. 끝단 바로 아래와 물체 중심 표시 사이를 자로 잰다(실습 4).")
 
 

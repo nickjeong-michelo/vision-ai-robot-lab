@@ -6,6 +6,7 @@
 필요: ../D5/target.json, intrinsics.json, T_base_cam.json
       연습이면 0_make_sample.py가 두 JSON을 만든다. 실습실 카메라면 1_save_intrinsics.py와 앞 단원 extrinsic 결과를 쓴다.
 결과: base_target.json  (z_mm는 물체 윗면 중심의 베이스 Z. 끝단은 이보다 위에 세운다)
+      captures/base_log.csv  (실행할 때마다 한 줄씩 덧붙는다. 제출 파일이다)
 target.json이 없으면 지난 base_target.json을 지우고 종료 코드 1로 멈춘다.
 """
 
@@ -18,6 +19,7 @@ TARGET_PATH = Path("../D5/target.json")
 INTRINSICS_PATH = Path("intrinsics.json")
 EXTRINSIC_PATH = Path("T_base_cam.json")
 BASE_PATH = Path("base_target.json")
+LOG_PATH = Path("captures") / "base_log.csv"
 
 
 def read_json(path: Path, how: str) -> dict:
@@ -68,6 +70,16 @@ def camera_to_base(t_base_cam: np.ndarray, p_cam: np.ndarray) -> np.ndarray:
     return p_base
 
 
+def append_log(result: dict) -> None:
+    """계산한 베이스 좌표를 base_log.csv 끝에 한 줄 덧붙인다."""
+    LOG_PATH.parent.mkdir(exist_ok=True)
+    new_file = not LOG_PATH.exists()
+    with LOG_PATH.open("a", encoding="utf-8", newline="") as f:
+        if new_file:
+            f.write("name,x_mm,y_mm,z_mm,practice\n")
+        f.write(f"{result['name']},{result['x_mm']},{result['y_mm']},{result['z_mm']},{result['practice']}\n")
+
+
 def main() -> None:
     BASE_PATH.unlink(missing_ok=True)  # 이번에 못 바꾸면 지난 결과가 남지 않게 먼저 지운다
     target = read_json(TARGET_PATH, "D5 2_pick_target.py를 먼저 실행하세요. 목표 물체가 없으면 만들어지지 않습니다.")
@@ -93,6 +105,7 @@ def main() -> None:
         "practice": practice,
     }
     BASE_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    append_log(result)
     print("저장:", BASE_PATH.as_posix())
 
 

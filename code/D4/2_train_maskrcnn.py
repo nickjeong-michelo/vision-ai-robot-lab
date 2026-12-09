@@ -2,9 +2,11 @@
 
 실행: python 2_train_maskrcnn.py   (1_export_dataset.py를 먼저 실행한다)
 화면: 한 바퀴(epoch)마다 평균 손실과 걸린 시간. 손실이 바퀴마다 대체로 줄어들면 학습이 되고 있는 것이다.
+결과: model.pt, train_log.csv (바퀴 번호, 평균 손실, 걸린 초. 바퀴마다 다시 쓴다). 제출 파일
 아래 값은 고치지 않고 그대로 쓴다. 다만 GPU 메모리가 모자라 CUDA out of memory가 나면 강사에게 알린 뒤, 강사가 허락할 때만 BATCH를 바꾼다.
 """
 
+import csv
 import time
 
 import numpy as np
@@ -17,6 +19,7 @@ EPOCHS = 10  # 학습용 사진 전체를 몇 바퀴 보나
 BATCH = 2  # 한 번에 보는 사진 수
 LR = 0.005  # 학습률
 SEED = 0
+LOG_PATH = "train_log.csv"
 
 
 def target(masks: np.ndarray, labels: np.ndarray, dev: torch.device) -> dict[str, torch.Tensor]:
@@ -26,6 +29,14 @@ def target(masks: np.ndarray, labels: np.ndarray, dev: torch.device) -> dict[str
         "labels": torch.from_numpy(labels).to(dev),
         "masks": torch.from_numpy(masks).to(dev),
     }
+
+
+def write_log(rows: list[tuple[int, float, float]]) -> None:
+    """바퀴마다 (바퀴 번호, 평균 손실, 걸린 초)를 train_log.csv에 다시 쓴다."""
+    with open(LOG_PATH, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["epoch", "loss", "seconds"])
+        writer.writerows(rows)
 
 
 def main() -> None:
@@ -41,6 +52,7 @@ def main() -> None:
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.SGD(params, lr=LR, momentum=0.9, weight_decay=0.0005)
 
+    log = []
     for epoch in range(1, EPOCHS + 1):
         start, losses = time.time(), []
         order = rng.permutation(len(photos))
@@ -53,7 +65,10 @@ def main() -> None:
             loss.backward()
             optimizer.step()
             losses.append(loss.item())
-        print(f"{epoch}/{EPOCHS}바퀴  손실 {np.mean(losses):.3f}  {time.time() - start:.0f}초")
+        mean_loss, seconds = float(np.mean(losses)), time.time() - start
+        print(f"{epoch}/{EPOCHS}바퀴  손실 {mean_loss:.3f}  {seconds:.0f}초")
+        log.append((epoch, round(mean_loss, 4), round(seconds, 1)))
+        write_log(log)
 
     save_model(model, classes)
     print("저장: model.pt")

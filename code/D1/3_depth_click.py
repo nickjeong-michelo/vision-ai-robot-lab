@@ -1,9 +1,14 @@
 """D1 3_depth_click — 컬러 영상에서 클릭한 점의 depth와, 드래그한 네모 영역의 depth 중앙값을 출력한다.
 
 실행: python 3_depth_click.py   (2_capture.py를 먼저 실행해 captures 폴더를 만든다)
-조작: 클릭 = 그 점의 Z, 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
+조작: 오른쪽 클릭 = 바닥 점의 Z, 왼쪽 클릭 = 그 점의 Z, 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
+결과: 잰 값을 captures/clicks.csv에 한 줄씩 덧붙인다. 물체 이름은 2_capture.py에 준 이름이다.
 - 빈칸 1은 t09_pick.py, 빈칸 2는 t11_roi.py와 같은 내용이다.
 """
+
+import csv
+import json
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -16,18 +21,36 @@ if color.shape[:2] != depth.shape:
     raise SystemExit(f"컬러 {color.shape[:2]}와 depth {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
 
 RED = (0, 0, 255)
+GREEN = (0, 255, 0)
+LOG = Path("captures/clicks.csv")
+LOG_FIELDS = ["name", "kind", "u0", "v0", "u1", "v1", "z_mm", "valid_pct"]
+info = Path("captures/capture.json")
+NAME = json.loads(info.read_text(encoding="utf-8"))["name"] if info.exists() else "noname"
 start = None  # 마우스를 누른 자리
 
 
-def show_point(u, v):
+def save_row(kind, u0, v0, u1, v1, z, valid_pct):
+    """잰 값 한 줄을 clicks.csv에 덧붙인다."""
+    new = not LOG.exists()
+    with LOG.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=LOG_FIELDS)
+        if new:
+            writer.writeheader()
+        row = dict(name=NAME, kind=kind, u0=u0, v0=v0, u1=u1, v1=v1, z_mm=round(float(z), 1), valid_pct=valid_pct)
+        writer.writerow(row)
+
+
+def show_point(u, v, kind="point"):
     # TODO(빈칸 1): 클릭한 점 (u, v)의 depth를 꺼낸다. 배열은 [세로, 가로] 순서다.
     z = depth[____]
     if not np.isfinite(z) or z <= 0:
         print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀")
         return
-    print(f"u={u}, v={v}, Z={z:.1f} mm")
-    cv2.circle(color, (u, v), 5, RED, -1)
-    cv2.putText(color, f"{z:.0f}mm", (u + 8, v - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, RED, 2)
+    print(f"{kind} u={u}, v={v}, Z={z:.1f} mm")
+    mark = GREEN if kind == "floor" else RED
+    cv2.circle(color, (u, v), 5, mark, -1)
+    cv2.putText(color, f"{z:.0f}mm", (u + 8, v - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, mark, 2)
+    save_row(kind, u, v, u, v, z, 100)
 
 
 def show_region(u0, v0, u1, v1):
@@ -43,11 +66,14 @@ def show_region(u0, v0, u1, v1):
     print(f"영역 u={u0}~{u1}, v={v0}~{v1}: Z 중앙값 {median:.1f} mm, 잰 픽셀 {valid.mean():.0%}")
     cv2.rectangle(color, (u0, v0), (u1, v1), RED, 2)
     cv2.putText(color, f"{median:.0f}mm", (u0, v0 - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, RED, 2)
+    save_row("region", u0, v0, u1, v1, median, round(float(valid.mean()) * 100))
 
 
 def on_mouse(event, u, v, flags, param):
     global start
-    if event == cv2.EVENT_LBUTTONDOWN:
+    if event == cv2.EVENT_RBUTTONDOWN:
+        show_point(u, v, "floor")
+    elif event == cv2.EVENT_LBUTTONDOWN:
         start = (u, v)
     elif event == cv2.EVENT_LBUTTONUP and start is not None:
         u0, v0 = start
@@ -58,6 +84,7 @@ def on_mouse(event, u, v, flags, param):
             show_region(u0, v0, u, v)
 
 
+print(f"물체 이름: {NAME}. 바닥은 오른쪽 클릭, 윗면은 드래그")
 cv2.namedWindow("color", cv2.WINDOW_NORMAL)
 cv2.setMouseCallback("color", on_mouse)
 while True:

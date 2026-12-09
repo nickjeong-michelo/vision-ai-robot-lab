@@ -2,6 +2,7 @@
 
 실행: python 1_export_dataset.py   (code/D4 폴더에서. D3 폴더는 바로 옆 ../D3)
 결과: dataset/s000.npz ..., dataset/classes.json, dataset/split.json  (photo_dataset.py 참고)
+      dataset/export_report.json  (뺀 사진과 이유, 클래스별 학습·검증용 개수. 제출 파일)
 
 마스크는 D3 덩어리 파일에서 바로 가져오지 않는다. 덩어리 파일은 잘라 낸 조각이라 사진 안 위치가 없다.
 그래서 원본 depth 사진을 D3의 find_objects.py로 다시 찾고, 덩어리 번호(s003_2의 2)로 라벨과 짝을 맞춘다.
@@ -66,7 +67,7 @@ def rebuild(shot: str, floor: np.ndarray, blobs: dict[int, int], classes: dict[i
         return None, "컬러·depth 파일이 없음"
     objects, _ = find_objects(floor, depth)
     if sorted(blobs) != list(range(len(objects))):
-        return None, f"다시 찾은 덩어리 {len(objects)}개, 라벨 {len(blobs)}개 — H_MIN, MIN_AREA를 바꿨는지 확인"
+        return None, f"다시 찾은 덩어리 {len(objects)}개, 라벨 {len(blobs)}개. H_MIN, MIN_AREA를 바꿨는지 확인"
     rows, cols = depth.shape
     masks = np.zeros((len(objects), rows, cols), np.uint8)
     for k, o in enumerate(objects):
@@ -75,7 +76,7 @@ def rebuild(shot: str, floor: np.ndarray, blobs: dict[int, int], classes: dict[i
         x0, y0 = max(x - MARGIN, 0), max(y - MARGIN, 0)
         x1, y1 = min(x + w + MARGIN, cols), min(y + h + MARGIN, rows)
         if not np.array_equal(masks[k, y0:y1, x0:x1] * 255, stored_mask(shot, k, blobs[k], classes)):
-            return None, f"{k}번 덩어리 모양이 덩어리 파일과 다름 — H_MIN, MIN_AREA를 바꿨는지 확인"
+            return None, f"{k}번 덩어리 모양이 덩어리 파일과 다름. H_MIN, MIN_AREA를 바꿨는지 확인"
     labels = np.array([blobs[k] for k in range(len(objects))], np.int64)
     return (color, masks, labels), ""
 
@@ -118,11 +119,22 @@ def main() -> None:
     (DATA_DIR / "classes.json").write_text(json.dumps(classes, ensure_ascii=False, indent=2), encoding="utf-8")
     (DATA_DIR / "split.json").write_text(json.dumps(split, indent=2), encoding="utf-8")
 
+    report = {
+        "kept_photos": len(kept),
+        "train_photos": len(split["train"]),
+        "val_photos": len(split["val"]),
+        "skipped": [{"shot": shot, "reason": reason} for shot, reason in skipped],
+        "classes": {
+            str(k): {"name": name, "train": counts["train"][k], "val": counts["val"][k]} for k, name in classes.items()
+        },
+    }
+    (DATA_DIR / "export_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
     for shot, reason in skipped:
-        print(f"{shot}: 뺌 — {reason}")
-    print(f"내보낸 사진: {len(kept)}장 (학습 {len(split['train'])}, 확인 {len(split['val'])}), 뺀 사진: {len(skipped)}장")
+        print(f"{shot}: 뺌: {reason}")
+    print(f"내보낸 사진: {len(kept)}장 (학습 {len(split['train'])}, 검증용 {len(split['val'])}), 뺀 사진: {len(skipped)}장")
     for k, name in classes.items():
-        print(f"  {k} {name}: 학습 {counts['train'][k]}개, 확인 {counts['val'][k]}개")
+        print(f"  {k} {name}: 학습 {counts['train'][k]}개, 검증용 {counts['val'][k]}개")
     if not split["train"] or not split["val"]:
         raise SystemExit("학습용과 검증용 사진이 모두 있어야 합니다. 사진을 더 찍어 D3를 다시 하세요.")
 

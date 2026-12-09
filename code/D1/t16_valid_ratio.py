@@ -1,4 +1,4 @@
-"""D1 t16 — 장마다 못 잰 픽셀의 비율을 구한다.
+"""D1 t16 — 장마다 빈 픽셀의 비율을 구한다.
 
 실행: python t16_valid_ratio.py
 """
@@ -14,4 +14,4 @@ stack = np.array([
 # TODO(빈칸): 장 번호 축(0)은 남기고, 세로·가로 두 축으로 평균을 낸다.
 ratio = np.isnan(stack).mean(axis=____)
 for i, r in enumerate(ratio):
-    print(f"{i}번 장: 못 잰 픽셀 {r:.0%}")
+    print(f"{i}번 장: 빈 픽셀 {r:.0%}")

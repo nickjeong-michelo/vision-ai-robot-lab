@@ -38,7 +38,7 @@ def main() -> None:
     floor_shot = (floor + rng.normal(0, 0.3, (H, W))).astype(np.float32)
     scene = (floor - height + rng.normal(0, 0.3, (H, W))).astype(np.float32)
 
-    # 측정 못 한 점: 물체 오른쪽 그림자 띠와 흩어진 점
+    # 빈 픽셀: 물체 오른쪽 그림자 띠와 흩어진 점
     on_object = (height > 0).astype(np.uint8)
     shifted = np.roll(on_object, 8, axis=1)
     scene[(shifted > 0) & (on_object == 0)] = np.nan

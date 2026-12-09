@@ -1,4 +1,4 @@
-"""D1 t12 — 못 잰 점을 클릭했을 때를 따로 처리한다.
+"""D1 t12 — 빈 픽셀을 클릭했을 때를 따로 처리한다.
 
 실행: python t12_nan_point.py
 """
@@ -11,7 +11,7 @@ depth = np.array([[412.0, np.nan],
 
 def read_z(u, v):
     z = depth[v, u]
-    # TODO(빈칸): 못 잰 점(NaN이거나 0 이하)이면 None을 돌려준다.
+    # TODO(빈칸): 빈 픽셀(NaN이거나 0 이하)이면 None을 돌려준다.
     if ____:
         return None
     return float(z)

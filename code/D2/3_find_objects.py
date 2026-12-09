@@ -1,10 +1,17 @@
 """D2 실습 3 — 높이 맵에서 물체 덩어리를 찾아 물체마다 중심·depth·높이·각도를 출력한다.
 
 실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
-결과: 터미널에 물체 표, captures/mask.png, captures/objects.png. 아무 키나 누르면 창이 닫힌다
+결과: 터미널에 물체 표, captures/mask.png, captures/objects.png, captures/objects.json. 아무 키나 누르면 창이 닫힌다
+- 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
+- 이름을 붙여 실행하면(python 3_find_objects.py center) 물체 표를 captures/objects_center.json에 저장하고 threshold_log.csv에는 쓰지 않는다.
 - 빈칸 두 줄은 t07_mask.py, t11_min_area.py에서 채운 줄과 같다.
 - D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
 """
+
+import csv
+import json
+import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -77,6 +84,21 @@ def draw(color: np.ndarray, objects: list[dict]) -> np.ndarray:
     return out
 
 
+def save_results(name: str, objects: list[dict]) -> None:
+    """물체 표를 captures/<name>.json에 저장한다. 이름이 objects(실행 인자 없음)일 때만 H_MIN, MIN_AREA, 개수를 threshold_log.csv에 덧붙인다."""
+    rows = [{"u_px": o["u"], "v_px": o["v"], "z_mm": o["z"], "height_mm": o["height"], "angle_deg": o["angle"], "area_px": o["area"]} for o in objects]
+    Path(f"captures/{name}.json").write_text(json.dumps({"h_min_mm": H_MIN, "min_area_px": MIN_AREA, "objects": rows}, indent=2))
+    if name != "objects":
+        return
+    log = Path("captures/threshold_log.csv")
+    new = not log.exists()
+    with log.open("a", newline="") as f:
+        writer = csv.writer(f)
+        if new:
+            writer.writerow(["h_min_mm", "min_area_px", "count"])
+        writer.writerow([H_MIN, MIN_AREA, len(objects)])
+
+
 def main() -> None:
     floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
     depth = cv2.imread(SCENE_DEPTH_PATH, cv2.IMREAD_UNCHANGED)
@@ -95,7 +117,8 @@ def main() -> None:
     result = draw(color, objects)
     cv2.imwrite("captures/mask.png", mask)
     cv2.imwrite("captures/objects.png", result)
-    print("저장: captures/mask.png, captures/objects.png")
+    save_results(f"objects_{sys.argv[1]}" if len(sys.argv) > 1 else "objects", objects)
+    print("저장: captures/mask.png, captures/objects.png, captures/objects.json")
     cv2.namedWindow("objects", cv2.WINDOW_NORMAL)
     cv2.imshow("objects", result)
     cv2.waitKey(0)

@@ -51,7 +51,7 @@ def make_scene(seed: int, names: tuple[str, ...] = tuple(KINDS)) -> tuple[np.nda
     on_object = (height > 0).astype(np.uint8)
     shadow = (np.roll(on_object, 8, axis=1) > 0) & (on_object == 0)  # 물체 오른쪽 그림자 띠: depth 없음
     scene[shadow] = np.nan
-    scene.flat[rng.integers(0, H * W, 3000)] = np.nan  # depth 결측 픽셀
+    scene.flat[rng.integers(0, H * W, 3000)] = np.nan  # 빈 픽셀
     return floor_shot, color, scene
 
 

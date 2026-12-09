@@ -1,0 +1,116 @@
+"""D1 제출 확인 — 오늘 낼 파일이 있는지 보고, 줄자와 자로 잰 값을 넣는다.
+
+실행: python submit.py
+- 아래 세 변수에 직접 잰 값(mm)을 숫자로 넣는다. 나머지 값은 스크립트가 captures 폴더에 저장한 파일에서 읽는다.
+- 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
+"""
+
+import csv
+import json
+from pathlib import Path
+
+# 오전 장면 과제: 줄자로 카메라 앞면에서 작업대 바닥 가운데까지 (mm)
+RULER_FLOOR_MM = None
+# 오전 장면 과제: 손이 depth 창에서 검게 바뀐 높이에서 카메라 앞면까지 (mm)
+RULER_NEAR_MM = None
+# 실습 2: 자로 잰 물체 높이 (mm). 이름은 2_capture.py에 준 이름과 같게. 예: {"box": 52, "cup": 95, "block": 30}
+RULER_HEIGHT_MM = {}
+
+CAP = Path("captures")
+LIVE_NAMES = ["floor", "box", "metal", "black", "clear", "near"]
+missing = []
+
+
+def check(label, ok, detail="", fail="없음"):
+    """항목 하나를 출력하고, 통과가 아니면 남은 항목에 넣는다."""
+    print(f"  {'통과' if ok else fail}  {label}{'  ' + detail if detail else ''}")
+    if not ok:
+        missing.append(label)
+
+
+def check_ruler(label, value, low, high):
+    """자로 잰 값이 숫자로 들어 있고 low~high mm 안인지 본다."""
+    fail = "없음" if value is None else "범위 밖"
+    check(f"{label} ({low}~{high} mm)", in_range(value, low, high), str(value), fail)
+
+
+def in_range(value, low, high):
+    return isinstance(value, (int, float)) and low <= value <= high
+
+
+def read_csv(path):
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def morning():
+    print("오전 실습")
+    for name in LIVE_NAMES:
+        check(f"captures/live_{name}.png", (CAP / f"live_{name}.png").exists())
+    check_ruler("RULER_FLOOR_MM", RULER_FLOOR_MM, 100, 1500)
+    check_ruler("RULER_NEAR_MM", RULER_NEAR_MM, 50, 1000)
+
+
+def lab1():
+    print("실습 1")
+    for name in ["color.png", "depth.tiff", "depth_vis.png"]:
+        check(f"captures/{name}", (CAP / name).exists())
+    rows = {r["name"]: r for r in read_csv(CAP / "capture_log.csv")}
+    for name in ["box", "metal"]:
+        r = rows.get(name)
+        check(f"2_capture.py {name} 촬영", r is not None, f"빈 픽셀 {r['nan_ratio_pct']}%" if r else "")
+    if rows:
+        r = list(rows.values())[-1]
+        same = (r["color_h"], r["color_w"]) == (r["depth_h"], r["depth_w"])
+        check("컬러와 depth 크기가 같다", same, f"컬러 {r['color_h']}x{r['color_w']}, depth {r['depth_h']}x{r['depth_w']}")
+
+
+def lab2():
+    print("실습 2")
+    clicks = read_csv(CAP / "clicks.csv")
+    check("RULER_HEIGHT_MM에 물체 3개", len(RULER_HEIGHT_MM) >= 3, str(RULER_HEIGHT_MM))
+    for name, ruler in RULER_HEIGHT_MM.items():
+        floor = [float(r["z_mm"]) for r in clicks if r["name"] == name and r["kind"] == "floor"]
+        top = [float(r["z_mm"]) for r in clicks if r["name"] == name and r["kind"] == "region"]
+        ok = bool(floor and top) and in_range(ruler, 1, 300)
+        detail = ""
+        if floor and top:
+            height = floor[-1] - top[-1]
+            detail = f"바닥 {floor[-1]:.1f} − 윗면 {top[-1]:.1f} = 높이 {height:.1f} mm, 자 {ruler} mm, 오차 {height - ruler:+.1f} mm"
+        check(f"{name} 높이 (바닥 오른쪽 클릭 + 윗면 드래그)", ok, detail)
+    points = {}
+    for r in clicks:
+        if r["kind"] == "point":
+            points.setdefault(r["name"], []).append(float(r["z_mm"]))
+    five = {name: z for name, z in points.items() if len(z) >= 5}
+    detail = ", ".join(f"{name}: 한 점 {len(z)}번 최대 − 최소 {max(z) - min(z):.1f} mm" for name, z in five.items())
+    check("장면 과제: 한 물체 윗면 한 점 클릭 5번 이상", bool(five), detail)
+
+
+def lab3():
+    print("실습 3")
+    series = {}
+    for folder in ["exp_a", "exp_b", "exp_c"]:
+        d = CAP / folder
+        jitter = read_json(d / "jitter.json")
+        series[folder] = read_json(d / "series.json").get("exposure_ms")
+        ok = (d / "jitter_map.png").exists() and "median_mm" in jitter and series[folder] is not None
+        detail = f"노출 {series[folder]} ms, 잰 픽셀 {jitter.get('valid_all_pct')}%, 노이즈 중앙값 {jitter.get('median_mm')} mm" if ok else ""
+        check(f"captures/{folder} (jitter_map.png, jitter.json, series.json)", ok, detail)
+    a, b, c = series["exp_a"], series["exp_b"], series["exp_c"]
+    check("exp_b는 exp_a와 노출이 다르다", a is not None and b is not None and a != b)
+    check("exp_c는 노출을 처음 값으로 되돌려 찍었다 (exp_a와 같다)", a is not None and a == c)
+
+
+if __name__ == "__main__":
+    morning()
+    lab1()
+    lab2()
+    lab3()
+    print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")

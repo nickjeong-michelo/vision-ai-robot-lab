@@ -6,7 +6,7 @@
 import numpy as np
 
 floor = np.array([[600.0, np.nan, 600.0],
-                  [600.0, 600.0, 0.0]], dtype=np.float32)  # 0도 못 잰 값으로 본다
+                  [600.0, 600.0, 0.0]], dtype=np.float32)  # 0도 빈 픽셀로 본다
 depth = np.array([[600.0, 580.0, np.nan],
                   [575.0, 600.0, 580.0]], dtype=np.float32)
 

@@ -4,6 +4,7 @@ dataset 폴더:
   s000.npz      사진 한 장 — color(BGR, uint8), masks(물체 수 × 세로 × 가로, 물체 1·나머지 0), labels(물체마다 클래스 번호)
   classes.json  클래스 번호와 이름 (D3 labels 폴더 이름에서 읽은 것)
   split.json    학습용(train)·검증용(val) 사진 이름
+  export_report.json  뺀 사진과 이유, 클래스별 개수 (읽지 않는다. 제출 파일)
 """
 
 import json

@@ -6,6 +6,7 @@
 - 움직이기 전에 경유점 6개를 모두 검사한다. 하나라도 걸리면 1번으로도 움직이지 않는다
 - 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다
 필요: ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, place.json (0_make_sample.py 또는 1_save_place.py)
+결과: 검사를 통과해 이동을 시작한 실행마다 captures/path_log.csv에 한 줄 덧붙는다. 제출 파일이다
 """
 
 import importlib
@@ -30,6 +31,7 @@ DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 �
 TRAVEL_MM_S = 80.0  # 안전 높이에서 옮기는 속도
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
+LOG_PATH = Path("captures") / "path_log.csv"
 
 
 def read_json(path: Path, hint: str) -> dict:
@@ -86,6 +88,19 @@ def print_path(path: list[tuple]) -> None:
     print(f"예상 합계 2~6번: {sum(s for s in seconds if s is not None):.1f} s (거리 ÷ 속도. 빨라지고 느려지는 시간은 뺐다)")
 
 
+def append_log(real: bool, target: dict, path: list[tuple], times: list[float]) -> None:
+    """이번 실행을 path_log.csv 끝에 한 줄 덧붙인다. 경유점마다 실제로 걸린 시간(s)도 남긴다."""
+    LOG_PATH.parent.mkdir(exist_ok=True)
+    expected = sum(s for s in segment_seconds(path) if s is not None)
+    cells = [f"{t:.2f}" for t in times] + [""] * (len(path) - len(times))
+    row = ["real" if real else "practice", f"{target['x_mm']:.1f}", f"{target['y_mm']:.1f}", str(len(times)), f"{expected:.1f}", f"{sum(times[1:]):.1f}", *cells]
+    new_file = not LOG_PATH.exists()
+    with LOG_PATH.open("a", encoding="utf-8", newline="") as f:
+        if new_file:
+            f.write("mode,object_x_mm,object_y_mm,reached,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s\n")
+        f.write(",".join(row) + "\n")
+
+
 def main() -> None:
     real = sys.argv[1:] == ["real"]
     target = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
@@ -114,18 +129,21 @@ def main() -> None:
 
     robot = robot_io.connect(real, limits)
     n, name = 0, ""
+    times: list[float] = []
     try:
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
         for n, (name, pose, speed) in enumerate(path, 1):
             start = time.monotonic()
             robot_io.move_to(robot, limits, pose, speed)
+            times.append(time.monotonic() - start)
             if real:
-                print(f"  {n} {name} 도착 {time.monotonic() - start:.1f} s")
+                print(f"  {n} {name} 도착 {times[-1]:.1f} s")
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e}\n경유점 {n}({name})로 가는 중에 멈췄습니다. 다음 경유점으로 가지 않습니다.") from None
     finally:
         robot.close()
+        append_log(real, target, path, times)
     print("완주: 경유점 6개를 모두 지났습니다.")
 
 

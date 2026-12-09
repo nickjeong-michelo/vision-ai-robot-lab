@@ -1,4 +1,4 @@
-"""D5 t07 — depth 결측 칸을 빼고 중앙값을 구한다. 결측이 섞이면 중앙값이 nan이 된다.
+"""D5 t07 — 빈 픽셀 칸을 빼고 중앙값을 구한다. 빈 픽셀이 섞이면 중앙값이 nan이 된다.
 
 실행: python t07_median_nan.py
 """
@@ -9,8 +9,8 @@ import numpy as np
 values = np.array([553.0, 554.0, np.nan, 553.5, 0.0, 555.0, 554.5])
 valid = np.isfinite(values) & (values > 0)  # depth가 있는 칸
 
-print("결측을 안 빼면:", np.median(values))
+print("빈 픽셀을 안 빼면:", np.median(values))
 print("nan을 0으로 바꿔 평균:", round(float(np.mean(np.nan_to_num(values))), 1))
 # TODO(빈칸): values 중 valid인 칸만 골라(values[valid]) 중앙값을 구한다.
 z = ____
-print("결측을 뺀 중앙값:", z, "mm")
+print("빈 픽셀을 뺀 중앙값:", z, "mm")
