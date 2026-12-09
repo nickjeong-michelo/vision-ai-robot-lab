@@ -18,6 +18,9 @@ from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
 from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
 
+if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
+    raise SystemExit("빈칸을 먼저 채우세요. 어느 t파일과 같은 줄인지는 이 파일 맨 위 설명에 있습니다.")
+
 SAVE_DIR = Path("captures")
 LOG_FIELDS = ["name", "shot", "color_h", "color_w", "depth_h", "depth_w", "nan_ratio_pct"]
 

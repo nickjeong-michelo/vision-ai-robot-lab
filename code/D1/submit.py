@@ -81,9 +81,10 @@ def morning():
 
 def lab1():
     print("실습 1")
-    for name in ["color.png", "depth.tiff", "depth_vis.png"]:
-        check(f"captures/{name}", (CAP / name).exists())
     rows = {r["name"]: r for r in read_csv(CAP / "capture_log.csv")}
+    shot = "" if rows else "2_capture.py로 찍은 기록이 없다. 0_make_sample.py 연습용 영상은 세지 않는다"
+    for name in ["color.png", "depth.tiff", "depth_vis.png"]:
+        check(f"captures/{name}", (CAP / name).exists() and bool(rows), shot)
     for name in ["box", "metal"]:
         r = rows.get(name)
         check(f"2_capture.py {name} 촬영", r is not None, f"빈 픽셀 {r['nan_ratio_pct']}%" if r else "")

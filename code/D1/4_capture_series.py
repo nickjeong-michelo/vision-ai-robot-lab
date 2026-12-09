@@ -16,6 +16,9 @@ from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D, Scanning3DExposure
 from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
 
+if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
+    raise SystemExit("빈칸을 먼저 채우세요. 어느 t파일과 같은 줄인지는 이 파일 맨 위 설명에 있습니다.")
+
 
 def read_exposure(camera):
     """지금 3D 노출 순서(ms) 리스트를 읽는다. 못 읽으면 None. t17_exposure_read.py와 같은 방법이다."""

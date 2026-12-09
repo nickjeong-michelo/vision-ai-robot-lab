@@ -15,15 +15,21 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
+    raise SystemExit("빈칸을 먼저 채우세요. 어느 t파일과 같은 줄인지는 이 파일 맨 위 설명에 있습니다.")
+
 JITTER_MAX = 2.0  # 노이즈 사진 색 범위 (mm)
 warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장이 빈 픽셀인 자리는 nanstd가 경고를 낸다
 
 if len(sys.argv) < 2:
-    raise SystemExit("폴더 이름을 적어 주세요. 예: python 5_jitter_map.py exp_a")
+    raise SystemExit("폴더 이름을 적어 주세요. 예: python 5_jitter_map.py exp_a (카메라 없이 연습할 때: python 5_jitter_map.py sample)")
 folder = Path("captures") / sys.argv[1]
+if not folder.is_dir():
+    raise SystemExit(f"{folder} 폴더가 없습니다. 4_capture_series.py에 준 폴더 이름과 같은지, 터미널이 code/D1 폴더인지 확인하세요. "
+                     "카메라 없이 연습하려면 python 0_make_sample.py를 먼저 실행합니다.")
 files = sorted(folder.glob("depth_*.tiff"))
 if len(files) < 2:
-    raise SystemExit(f"depth_*.tiff가 2장 이상 있어야 합니다: {folder}")
+    raise SystemExit(f"{folder}에 depth_*.tiff가 {len(files)}장 있습니다. 2장 이상 있어야 합니다. 4_capture_series.py 촬영이 끝났는지 확인하세요.")
 frames = [cv2.imread(str(f), cv2.IMREAD_UNCHANGED) for f in files]
 
 # TODO(빈칸 1): 여러 장을 한 배열로 쌓는다.

@@ -4,9 +4,11 @@
 결과: captures/color.png, captures/depth.tiff, captures/capture.json (3_depth_click.py 연습용, 물체 이름 sample)
       captures/sample/depth_000.tiff ~ depth_004.tiff (5_jitter_map.py 연습용: python 5_jitter_map.py sample)
 - color.png, depth.tiff, capture.json은 2_capture.py와 같은 이름이다. 2_capture.py로 실제로 찍으면 덮어쓴다.
+  반대로 실제로 찍은 사진이 있으면 이 파일은 덮어쓰지 않고 멈춘다.
 - capture_log.csv에는 쓰지 않는다. submit.py는 연습용 영상을 제출물로 세지 않는다.
 """
 
+import json
 from pathlib import Path
 
 import cv2
@@ -54,6 +56,12 @@ def main() -> None:
         d.flat[rng.integers(0, H * W, 3000)] = np.nan  # 흩어진 빈 픽셀
         return d
 
+    if not Path("0_make_sample.py").exists():
+        raise SystemExit("터미널이 code/D1 폴더가 아닙니다. cd code/D1로 옮긴 뒤 다시 실행하세요.")
+    last = SAVE_DIR / "capture.json"
+    if last.exists() and json.loads(last.read_text(encoding="utf-8")).get("name") != "sample":
+        raise SystemExit("captures/color.png, depth.tiff는 2_capture.py로 실제로 찍은 사진이라 덮어쓰지 않습니다. "
+                         "연습은 지금 사진으로 python 3_depth_click.py를 실행하면 됩니다.")
     SAVE_DIR.mkdir(exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "color.png"), color)
     cv2.imwrite(str(SAVE_DIR / "depth.tiff"), shot())

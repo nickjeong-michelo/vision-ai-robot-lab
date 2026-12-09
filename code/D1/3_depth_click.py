@@ -14,7 +14,10 @@ import cv2
 import numpy as np
 
 if not (Path("captures/color.png").exists() and Path("captures/depth.tiff").exists()):
-    raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요.")
+    raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요. "
+                     "카메라가 없으면 python 0_make_sample.py로 연습용 영상을 만듭니다. 터미널이 code/D1 폴더인지도 확인하세요.")
+if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):  # 빈칸은 클릭할 때 쓰여서, 그냥 두면 창이 뜬 뒤에야 멈춘다
+    raise SystemExit("빈칸 두 곳(점의 Z, 영역의 Z 중앙값)을 먼저 채우세요. 빈칸 1은 t09_pick.py, 빈칸 2는 t11_roi.py와 같습니다.")
 color = cv2.imread("captures/color.png")
 depth = cv2.imread("captures/depth.tiff", cv2.IMREAD_UNCHANGED)  # float32, mm
 if color.shape[:2] != depth.shape:
