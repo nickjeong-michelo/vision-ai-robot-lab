@@ -102,7 +102,7 @@ git clone https://github.com/nickjeong-michelo/vision-ai-robot-lab.git
 cd vision-ai-robot-lab/code/D1
 ```
 
-D2부터는 매일 아침 저장소 폴더에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 빈칸을 채운 파일이 있어도 `git pull`이 멈추지 않는다. 자세한 방법은 저장소 맨 위 README.md에 있다.
+D2부터는 매일 아침 저장소 폴더에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「local changes would be overwritten」을 띄우고 멈추기 때문에 이 순서로 한다. 자세한 방법은 저장소 맨 위 README.md에 있다.
 
 ## 오전 실습. 배열과 depth map 보기 (10:10–11:45)
 
