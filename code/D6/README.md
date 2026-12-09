@@ -8,7 +8,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 
 ## 실습 진행 방식
 
-- `t01`~`t15`: 15~25줄짜리 짧은 파일이다. 한 파일에 빈칸(`____`)이 한 곳이고 개념도 하나다. **실행하기 전에** 표의 「실행 전에 말해 볼 것」 칸의 물음에 조원에게 말로 예상한다. 그다음 빈칸을 채우고 실행해 예상과 비교한 뒤, 출력을 보고 「실행 뒤 볼 것」 칸의 물음에 답해 본다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. 카메라와 로봇이 없어도 된다.
+- `t01`~`t15`: 15~25줄짜리 짧은 파일이다. 한 파일에 빈칸(`____`)이 한 곳이고 개념도 하나다. **실행하기 전에** 표의 「실행 전에 말해 볼 것」 칸의 질문에 조원에게 말로 예상한다. 그다음 빈칸을 채우고 실행해 예상과 비교한 뒤, 출력을 보고 「실행 뒤 볼 것」 칸의 질문에 답해 본다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. 카메라와 로봇이 없어도 된다.
 - 표의 「난이도」 열은 1~5다. 1은 출력 읽기나 값 하나 바꾸기, 2는 식 하나, 3은 함수 호출이나 연쇄 비교 하나, 4는 조건이나 반복이 든 줄, 5는 앞 t파일에서 채운 줄을 `2_to_base.py` 빈칸에 옮기는 것이다.
 - `2_to_base.py`, `3_move_above.py`: 실습에서 실행하는 파일이다. `2_to_base.py`의 빈칸 두 곳은 앞의 t파일에서 채운 줄과 같다. `3_move_above.py`에는 빈칸이 없고 t파일에서 연습한 줄이 들어 있다.
 - **장면 과제**: 실습마다 하나씩 있는 필수 과제다. 우리 조 target.json, intrinsics.json, base_target.json, robot.json 값으로 풀어야 답이 나온다. 조마다 답이 다르다. 로봇이 없어도 풀 수 있게 계산과 이동 전 출력만 쓴다.
@@ -150,7 +150,7 @@ python 2_to_base.py
 
 > 참고: 연습 예: X = (427.7 − 640) × 553.7 / 1200 = -98.0 mm. 손계산과 출력이 0.1 mm 안에서 같으면 맞다.
 
-> 참고: RealSense 예제 [3_click_to_3d.py](https://github.com/portal301/ur-python-tutorial/blob/main/Session2_openCV_and_3D_camera/2_3d_data/3_click_to_3d.py)는 이 계산을 `rs.rs2_deproject_pixel_to_point(intrin, [x, y], depth)` 한 줄로 한다. 함수 안에서 하는 일이 X = (u − cx)·Z / fx와 같은 방식의 계산이다(Y는 세로 방향이라 v, cy, fy를 쓴다). 단위는 m이다(우리 코드는 mm).
+> 참고: RealSense 예제 [3_click_to_3d.py](https://github.com/portal301/ur-python-tutorial/blob/main/Session2_openCV_and_3D_camera/2_3d_data/3_click_to_3d.py)는 이 계산을 `rs.rs2_deproject_pixel_to_point(intrin, [x, y], depth)` 한 줄로 한다. 함수 안에서는 X = (u − cx)·Z / fx와 같은 방식으로 계산한다(Y는 세로 방향이라 v, cy, fy를 쓴다). 단위는 m이다(우리 코드는 mm).
 >
 > 라이브러리 함수가 없는 카메라도 fx, fy, cx, cy만 있으면 이 두 줄로 계산할 수 있다. 그래서 오늘은 이 두 줄을 직접 쓴다.
 
