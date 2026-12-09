@@ -13,7 +13,7 @@ LOG = [  # run_log.csv의 줄: 시각, 모드, 장면, 결과, 멈춘 이유
     ["14:50", "실습실", "-", "3단계 좌표변환", "변환 파일 없음"],
 ]
 
-# TODO(빈칸): 모드 열(번호 1)이 "실습실"인 줄만 리스트로 모은다.
+# TODO(빈칸): 모드 열(번호 1)이 "실습실"인 줄만 리스트로 모은다. 줄 목록의 변수 이름은 LOG다. [r for r in LOG if 조건] 꼴로 쓴다.
 real_rows = ____
 print("실습실 줄:", len(real_rows))
 for result, n in Counter(r[3] for r in real_rows).items():

@@ -74,7 +74,7 @@ class Robot(Protocol):
 def _number(data: dict, key: str) -> float:
     value = data.get(key)
     if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise SystemExit(f"robot.json의 {key}가 비어 있거나 숫자가 아닙니다. 장비에서 확인한 값을 채우세요.")
+        raise SystemExit(f"robot.json의 {key}가 비어 있거나 숫자가 아닙니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
     return float(value)
 
 
@@ -82,19 +82,22 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     """robot.json을 읽는다. 없거나 값이 비어 있으면 멈춘다."""
     if not path.exists():
         raise SystemExit("robot.json이 없습니다. 연습이면 0_make_sample.py를 실행하고, 실습실 로봇이면 강사의 파일을 받으세요.")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실습실이면 강사에게 robot.json을 다시 받으세요.") from None
     box = data.get("workspace_mm") or {}
     workspace = []
     for axis in ("x", "y", "z"):
         pair = box.get(axis)
         if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(a, (int, float)) for a in pair)):
-            raise SystemExit(f"robot.json의 workspace_mm.{axis}가 비어 있습니다. [최소, 최대] mm를 채우세요.")
+            raise SystemExit(f"robot.json의 workspace_mm.{axis}가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
         if pair[0] >= pair[1]:
             raise SystemExit(f"robot.json의 workspace_mm.{axis}는 [최소, 최대] 순서여야 합니다: {pair}")
         workspace.append((float(pair[0]), float(pair[1])))
     rotation = data.get("tool_rotation_deg")
     if not (isinstance(rotation, list) and len(rotation) == 3 and all(isinstance(a, (int, float)) for a in rotation)):
-        raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 끝단이 아래를 보는 자세 [rx, ry, rz]를 채우세요.")
+        raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
     limits = Limits(
         practice=data.get("practice") is True,
         ip=data.get("ip"),
@@ -354,7 +357,7 @@ def connect(real: bool, limits: Limits) -> Robot:
     if limits.practice:
         raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
     if not limits.ip:
-        raise SystemExit("robot.json의 ip가 비어 있습니다.")
+        raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
     robot = RealRobot(limits.ip)
     robot.wait_ready()
     return robot

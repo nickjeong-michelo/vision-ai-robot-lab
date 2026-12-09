@@ -38,19 +38,31 @@ def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[
 
 def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
     """한 단계를 실행한다. 통과하면 "", 멈추면 멈춘 이유 한 줄."""
-    if not (folder / args[0]).exists():
-        return f"{(folder / args[0]).as_posix()}이 없습니다"
+    script = folder / args[0]
+    if not script.exists():
+        return f"{script.as_posix()}이 없습니다"
+    if any("_" * 4 in line.split("#")[0] for line in script.read_text(encoding="utf-8").splitlines()):
+        return f"{script.as_posix()}에 빈칸(밑줄 4개)이 남아 있습니다. 그 파일의 TODO 빈칸을 먼저 채우세요"
     for out in outputs:
         out.unlink(missing_ok=True)
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # 멈춘 이유(stderr)를 한글 그대로 읽는다
     proc = subprocess.run(
         [sys.executable, *args], check=False, cwd=folder, env=env, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace"
     )
-    if proc.stderr:
-        print(proc.stderr, end="", file=sys.stderr)
-    lines = [line for line in proc.stderr.splitlines() if line.strip()]
-    if proc.returncode != 0:
-        return lines[-1] if lines else f"종료 코드 {proc.returncode}"
+    lines = proc.stderr.splitlines()
+    last = max((i for i, line in enumerate(lines) if line.strip()), default=None)
+    if proc.returncode != 0 and last is not None:
+        lines, reason = lines[:last], lines[last]  # 마지막 줄은 main()이 멈춘 이유로 한 번만 보여 준다
+        if "No module named" in reason:
+            reason += " (torch 같은 패키지가 없다. README 0. 준비 4번의 설치 명령을 실행하세요)"
+    elif proc.returncode != 0:
+        reason = f"종료 코드 {proc.returncode}"
+    else:
+        reason = ""
+    if lines:
+        print("\n".join(lines), file=sys.stderr)
+    if reason:
+        return reason
     missing = [out.as_posix() for out in outputs if not out.exists()]
     if missing:
         return f"{', '.join(missing)}이 만들어지지 않았습니다"

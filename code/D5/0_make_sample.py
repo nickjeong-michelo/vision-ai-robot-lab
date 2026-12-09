@@ -57,6 +57,8 @@ def make_scene(seed: int, names: tuple[str, ...] = tuple(KINDS)) -> tuple[np.nda
 
 def main() -> None:
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    if seed < 0:
+        raise SystemExit("연습 장면 번호는 0 이상의 정수다. 예: python 0_make_sample.py 1")
     floor, color, depth = make_scene(seed)
     SAVE_DIR.mkdir(exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "floor_depth.tiff"), floor)

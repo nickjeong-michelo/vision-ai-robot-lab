@@ -36,6 +36,8 @@ PRACTICE = {
 
 
 def main() -> None:
+    if not Path("0_make_sample.py").exists():
+        raise SystemExit("터미널이 code/D6 폴더가 아닙니다. cd code/D6로 옮긴 뒤 다시 실행하세요.")
     for name, data in PRACTICE.items():
         path = Path(name)
         if path.exists() and json.loads(path.read_text(encoding="utf-8")).get("practice") is not True:

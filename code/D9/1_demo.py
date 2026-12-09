@@ -32,13 +32,16 @@ def read_rows(path: Path) -> list[list[str]]:
 
 
 def check_d8() -> None:
-    """D8의 2_run_all.py가 없거나 1_pick_place.py에 빈칸이 남았으면 시연 전에 멈춘다. 시연 중에 같은 이유로 N번 멈추지 않게 한다."""
+    """D8의 2_run_all.py가 없거나 D8 1_pick_place.py, D7 2_move_path.py에 빈칸이 남았으면 시연 전에 멈춘다. 시연 중에 같은 이유로 N번 멈추지 않게 한다."""
     if not (D8_DIR / "2_run_all.py").exists():
         raise SystemExit("../D8/2_run_all.py가 없습니다. code/D9를 code/D8 옆에 두세요.")
-    with (D8_DIR / "1_pick_place.py").open("rb") as f:  # 문자열·주석 안의 ____는 빈칸이 아니다. 코드 이름으로 쓴 것만 센다
-        names = [t.string for t in tokenize.tokenize(f.readline) if t.type == tokenize.NAME]
-    if "____" in names:
-        raise SystemExit("../D8/1_pick_place.py에 빈칸(____)이 남아 있습니다. D8 빈칸을 먼저 채우세요.")
+    for rel in ("../D8/1_pick_place.py", "../D7/2_move_path.py"):  # D8 4단계가 D7 2_move_path.py를 가져다 쓴다
+        if not Path(rel).exists():
+            raise SystemExit(f"{rel}이 없습니다. code/D9를 code/D5~D8 옆에 두세요.")
+        with Path(rel).open("rb") as f:  # 문자열·주석 안의 ____는 빈칸이 아니다. 코드 이름으로 쓴 것만 센다
+            names = [t.string for t in tokenize.tokenize(f.readline) if t.type == tokenize.NAME]
+        if "____" in names:
+            raise SystemExit(f"{rel}에 빈칸(____)이 남아 있습니다. 해당 날의 빈칸을 먼저 채우세요. (code/D9에서 실행 중이면 그 파일을 열어 ____를 찾는다)")
 
 
 def run_once(real: bool, scene: int) -> list[str]:

@@ -10,7 +10,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 
 실습마다 아래 순서로 푼다.
 
-1. t파일 연습 (로봇·카메라 없이): `t01`~`t15`는 15~25줄짜리 짧은 파일이다. 빈칸(`____`)이 한 곳 있고, 그 위 `# TODO(빈칸)` 주석이 무엇을 쓸지 알려 준다. 실행하기 전에 표의 「실행 전에 말해 볼 것」 칸의 질문에 조원에게 말로 예상하고, 빈칸을 채워 실행해 예상과 비교한다. 실행한 뒤에는 「실행 뒤 볼 것」 칸의 질문에 출력을 보고 답해 본다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. `t07`만 `code/D6`의 `robot_io.py`와 `robot.json`을 읽으므로 D6 폴더에서 `python 0_make_sample.py`를 먼저 실행하고 `code/D7`에서 실행한다.
+1. t파일 연습 (로봇·카메라 없이): `t01`~`t15`는 15~25줄짜리 짧은 파일이다. 빈칸(`____`)이 한 곳 있고, 그 위 `# TODO(빈칸)` 주석이 무엇을 쓸지 알려 준다. 실행하기 전에 표의 「실행 전에 말해 볼 것」 칸의 질문에 조원에게 말로 예상하고, 빈칸을 채워 실행해 예상과 비교한다. 실행한 뒤에는 「실행 뒤 볼 것」 칸의 질문에 출력을 보고 답해 본다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. `t07`만 `code/D6`의 `robot_io.py`와 `robot.json`을 읽으므로 D6 폴더에서 `python 0_make_sample.py`를 먼저 실행하고 `cd code/D7`로 옮겨 실행한다. `code/D7` 밖에서 실행하면 「../D6/robot_io.py가 없습니다」가 나온다.
    - 표의 「난이도」는 1~5이고 번호가 커질수록 어렵다. 1은 출력 읽기·값 하나 쓰기, 2는 식 하나, 3은 함수 호출 하나, 4는 조건이나 반복이 든 줄, 5는 앞 파일 둘을 합치거나 `2_move_path.py`에 옮겨 연결하는 것이다.
 2. 실습에서 실행하는 파일: `1_save_place.py`, `2_move_path.py`는 로봇·카메라로 돌린다. `2_move_path.py`의 빈칸 2곳은 앞에서 푼 t파일의 줄과 같다.
 3. 장면 과제: 실습마다 하나씩 있다. 우리 조 장비로 재야 답이 나오므로 조마다 답이 다르다. 로봇을 움직이지 않고 나오는 출력(좌표 계산, 경유점 표, 이동 전 검사)만 쓴다.
@@ -51,7 +51,11 @@ code/
   D7/   0_make_sample.py, 1_save_place.py, 2_move_path.py, submit.py, t01_*.py ~ t15_*.py
 ```
 
-> 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py`는 `../D5/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py` → D6 `python 0_make_sample.py` → D6 `python 2_to_base.py`다.
+> 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py`는 `../D5/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py` → D6 `python 0_make_sample.py` → D6 `python 2_to_base.py`다. D5 `2_pick_target.py`는 `code/D5`에 `model.pt`가 있어야 돈다. model.pt를 못 받았으면 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/target.json`으로 저장하고, 그다음 D6 `python 0_make_sample.py`부터 이어 간다(연습 장면 0번 값이다). 실습실 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다. 이 순서로 할 때 먼저 확인할 것은 셋이다.
+>
+> - D5 `2_pick_target.py`는 torch가 필요하다. `ModuleNotFoundError: No module named 'torch'`가 나면 D4 README 실습 1의 설치 명령을 실행한다: `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`
+> - D5 `2_pick_target.py`는 `code/D5` 폴더의 `model.pt`도 읽는다. D4에서 만든 `model.pt`를 `code/D5`에 복사하고(`copy ..\D4\model.pt .`), 없으면 강사가 나눠 주는 예비 `model.pt`를 `code/D5`에 `model.pt`라는 이름으로 둔다.
+> - D6 `2_to_base.py`에는 빈칸(`____`) 2개가 있다. 채우지 않으면 `NameError: name '____' is not defined`가 난다. D6 파일의 주석 힌트와 D6 README로 채운다. 채우지 않은 채 `1_save_place.py`를 실행하면 `base_target.json`이 없다는 안내가 나온다.
 
 ### 오늘 확인받을 것
 
@@ -112,7 +116,9 @@ code/
    4) cd ../D7 → python 1_save_place.py
    ```
 
-   > 주의: `1_save_place.py`는 이미 있는 `place.json`을 덮어쓴다. 연습 `place.json`(X 400.0, Y -250.0, Z 40.0)의 값을 실습 2에서 다시 쓰려면 실행하기 전에 `copy place.json place_연습.json`으로 복사해 둔다. 되돌릴 때는 `copy place_연습.json place.json`을 실행한다. 실습실 값이 든 `place.json`은 `0_make_sample.py`가 덮어쓰지 않으므로 이 방법으로만 되돌린다.
+   > 주의: `1_save_place.py`는 이미 있는 `place.json`을 덮어쓴다. 다만 실습실 값이 든 `place.json`(`practice`가 false)을 연습 파일(`../D6/base_target.json`이 연습)로는 덮어쓰지 않고 「그대로 둠」으로 멈춘다. 연습 `place.json`(X 400.0, Y -250.0, Z 40.0)의 값을 실습 2에서 다시 쓰려면 실행하기 전에 `copy place.json place_연습.json`으로 복사해 둔다. 되돌릴 때는 `copy place_연습.json place.json`을 실행한다. 실습실 값이 든 `place.json`은 `0_make_sample.py`가 덮어쓰지 않으므로 이 방법으로만 되돌린다. `copy`는 Windows 명령이다. Mac, Linux 노트북은 `cp`를 쓴다.
+   >
+   > 연습으로 `1_save_place.py`를 실행하면 `place.json`이 물체 자리로 바뀐다. 그러면 실습 2에서 `2_move_path.py`가 「물체와 놓을 곳이 같은 자리입니다」로 멈출 수 있다. 연습 `place.json`으로 되돌리려면 `place.json`을 지우고 `python 0_make_sample.py`를 실행한다.
 
 3. 물체를 집을 자리로 옮기고 D5 `1_capture_scene.py`, `2_pick_target.py`, D6 `2_to_base.py`를 다시 실행한다. 이 단계를 빼면 물체와 놓을 곳이 같은 자리라고 거부된다.
 
@@ -295,7 +301,7 @@ code/
 
 목표: 실습실 로봇으로 경유점 6개를 끝까지 지나고, 구간별 시간을 잰다.
 
-시간: 필수 49분 / 전체 55분 (도전 6분 포함)
+시간: 필수 49분 / 전체 55분 (도전 6분 포함). 13:15–14:25 중 15분은 쉬는 시간이다.
 
 예제 코드: `t09_elapsed.py`, `t10_resume_height.py`, `t11_real_guard.py`, `2_move_path.py`
 
@@ -356,7 +362,7 @@ code/
 
 로봇 앞에 서기 전에 `python 2_move_path.py`(`real` 없이)를 실행해 우리 조 값의 이동 전 표를 출력한다. 로봇은 움직이지 않는다. 조마다 답이 다르다. 답은 강사 확인에서 말로 한다.
 
-1. 예상 시간이 가장 긴 구간의 번호와 예상 시간은?
+1. 예상 시간이 가장 긴 구간의 번호와 예상 시간은? (같은 시간이 여러 구간이면 번호를 모두 말한다)
 2. 그 구간의 `timeout_s`와의 여유(`timeout_s` − 예상)는 몇 s인가?
 3. 2~6번 예상 합계는 몇 s인가? 실행한 뒤 `python submit.py`의 예상 합계와 같은지 본다.
 4. 1번 구간에 예상 시간이 없는 까닭은?
@@ -373,7 +379,7 @@ code/
 
 목표: 물체 자리를 바꿔도 경로가 끝까지 가는지 5번 확인한다. 놓을 곳은 그대로 둔다.
 
-시간: 필수 44분 / 전체 50분 (도전 6분 포함)
+시간: 필수 44분 / 전체 50분 (도전 6분 포함). 14:40–15:45 중 15분은 쉬는 시간이다.
 
 예제 코드: `t12_pick_z.py`, `t13_moved.py`, `t14_workspace_edge.py`, `2_move_path.py` (앞 단계 D5 `1_capture_scene.py`, `2_pick_target.py`와 D6 `2_to_base.py`를 매번 다시 실행한다)
 
@@ -453,7 +459,7 @@ code/
 
 목표: 우리 작업대에 맞는 경로 값을 정하고 이유를 말한다. D8은 이 값을 그대로 쓴다.
 
-시간: 필수 53분 / 전체 65분 (도전 12분 포함)
+시간: 필수 53분 / 전체 65분 (도전 12분 포함). 16:00–17:20 중 15분은 쉬는 시간이다.
 
 예제 코드: `t15_safe_z_range.py`, `2_move_path.py` (맨 위 조 설정 값 4개)
 
@@ -526,10 +532,14 @@ code/
 | 증상 | 확인할 것 |
 |---|---|
 | ../D6/robot_io.py가 없습니다 | code/D7을 code/D6 옆에 둔다 |
-| NameError: name '____' is not defined | 빈칸 1을 아직 채우지 않았다 (t파일이면 그 파일의 빈칸) |
+| 2_move_path.py N번째 줄에 빈칸이 남아 있습니다 | 빈칸 1, 2를 채운다 |
+| NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다 (t파일이면 그 파일의 빈칸, D6 `2_to_base.py`이면 D6 파일의 빈칸 2개) |
 | AttributeError: module 'robot_io' has no attribute '____' | 빈칸 2를 아직 채우지 않았다 |
+| 모드는 real만 쓴다 | `python 2_move_path.py real`로 쓴다(소문자 `real`만). 연습은 인자 없이 실행한다 |
+| ../D6 폴더가 없습니다 / ../D6/robot_io.py가 없습니다 | `cd code/D7` 폴더에서 실행한다 |
+| place.json이 깨져 있습니다 | `place.json`을 지우고 연습이면 `python 0_make_sample.py`, 실습실이면 `python 1_save_place.py`를 실행한다 |
 | place.json이 없습니다 | 연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 실행한다 |
-| 물체와 놓을 곳이 같은 자리입니다 | 물체를 집을 자리로 옮기고 D5, D6을 다시 실행한다 |
+| 물체와 놓을 곳이 같은 자리입니다 | 물체를 집을 자리로 옮기고 D5, D6을 다시 실행한다. 연습이면 D5에서 `python 0_make_sample.py 1`처럼 다른 장면 번호로 다시 만든 뒤 D5, D6을 다시 실행한다 |
 | … + DOWN_MM이 SAFE_Z_MM … 이상입니다 | 윗면 Z가 이상하게 높다. D6 base_target.json의 z_mm을 본다 |
 | 안전 검사: 경유점 n …: … 작업 범위 … 밖입니다 | 그 경유점의 물체나 놓을 곳을 작업 범위 안쪽으로 옮긴다 |
 | 안전 검사: … 제한 시간 … 보다 깁니다 | 그 구간 속도를 올리거나 SAFE_Z_MM을 낮출 수 있는지 강사와 상의한다 |

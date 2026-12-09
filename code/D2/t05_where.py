@@ -13,7 +13,7 @@ valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
 
 print("그냥 뺀 값:")
 print(floor - depth)
-# TODO(빈칸): valid인 칸은 floor - depth, 아닌 칸은 0
+# TODO(빈칸): valid인 칸은 floor - depth, 아닌 칸은 0. np.where(조건, 참일 때 값, 거짓일 때 값)를 쓴다.
 height = ____.astype(np.float32)
 print("높이:")
 print(height)

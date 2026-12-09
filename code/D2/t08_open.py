@@ -11,7 +11,7 @@ mask[2:8, 2:9] = 255  # 물체 6 × 7칸
 mask[10, 10] = 255  # 튄 점 1칸
 kernel = np.ones((3, 3), np.uint8)
 
-# TODO(빈칸): 열기 연산(cv2.MORPH_OPEN)을 한다.
+# TODO(빈칸): cv2.morphologyEx 함수로 열기 연산(cv2.MORPH_OPEN)을 한다.
 opened = ____
 print("열기 전 흰 칸:", int((mask > 0).sum()))
 print("열기 후 흰 칸:", int((opened > 0).sum()))

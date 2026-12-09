@@ -23,9 +23,9 @@ FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽
 
 def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """높이 맵(mm)과, 바닥·장면 둘 다 측정된 픽셀 표시(valid)를 돌려준다."""
-    # TODO(빈칸 1): floor와 depth가 둘 다 NaN이 아닌 칸은 True. t04의 두 줄을 합친 것과 같다.
+    # TODO(빈칸 1): floor와 depth가 둘 다 NaN이 아닌 칸은 True. t04의 두 줄을 합친 것과 같다. NaN 검사는 np.isfinite를 쓴다.
     valid = ____ & (floor > 0) & (depth > 0)
-    # TODO(빈칸 2): valid인 칸은 floor - depth(바닥보다 가까운 만큼), 아닌 칸은 0. t05와 같다.
+    # TODO(빈칸 2): valid인 칸은 floor - depth(바닥보다 가까운 만큼), 아닌 칸은 0. t05와 같다. np.where(조건, 참일 때 값, 거짓일 때 값)를 쓴다.
     height = ____.astype(np.float32)
     return height, valid
 
@@ -62,10 +62,13 @@ def log_click(u: int, v: int, mm: float) -> None:
 
 
 def main() -> None:
+    missing = [p for p in (FLOOR_PATH, SCENE_PATH) if not Path(p).exists()]
+    if missing:
+        raise SystemExit(f"{', '.join(missing)}가 없습니다. code/D2 폴더(cd code/D2)에서 실행했는지 보고, 카메라가 있으면 1_capture_pair.py, 없으면 0_make_sample.py를 먼저 실행하세요.")
     floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
     depth = cv2.imread(SCENE_PATH, cv2.IMREAD_UNCHANGED)
     if floor is None or depth is None:
-        raise SystemExit("captures 폴더에 floor_depth.tiff, scene_depth.tiff가 없습니다. 1_capture_pair.py를 먼저 실행하세요.")
+        raise SystemExit("captures 폴더의 floor_depth.tiff, scene_depth.tiff를 읽지 못했습니다. 1_capture_pair.py(카메라) 또는 0_make_sample.py(연습 영상)를 다시 실행하세요.")
     if floor.shape != depth.shape:
         raise SystemExit(f"바닥 {floor.shape}와 장면 {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
 
@@ -74,7 +77,7 @@ def main() -> None:
     floors = floor_heights(height, valid)
     print("바닥 높이 (mm, 0에 가까울수록 좋다)")
     for (name, _, _), mm in zip(FLOOR_POINTS.values(), floors.values()):
-        print(f"  {name}: {'빈 픽셀' if mm is None else f'{mm:.1f}'}")
+        print(f"  {name}: {'빈 픽셀' if mm is None else f'{round(mm, 1) + 0.0:.1f}'}")
     Path("captures/height_summary.json").write_text(json.dumps({"max_height_mm": float(height.max()), "floor_height_mm": floors}, indent=2))
     vis = height_to_color(height, valid)
     cv2.imwrite("captures/height_vis.png", vis)

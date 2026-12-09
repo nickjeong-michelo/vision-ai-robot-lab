@@ -46,6 +46,10 @@ def crop_shot(shot: str, floor: np.ndarray, depth: np.ndarray, color: np.ndarray
         cv2.drawContours(region, [o["contour"]], -1, 255, cv2.FILLED)
         # TODO(빈칸): color에서 x0~x1, y0~y1 사각형만 잘라 낸다. 영상은 [행(y), 열(x)] 순서로 가리킨다.
         color_crop = color[____, ____]
+        if color_crop.shape[:2] != region[y0:y1, x0:x1].shape:
+            for stale in OUT_DIR.glob(f"{shot}_*.npz"):  # 잘못 잘린 파일이 남으면 다음 실행이 이 사진을 이미 자른 것으로 보고 건너뛴다
+                stale.unlink()
+            raise SystemExit(f"{shot}: color 자른 크기가 mask와 다릅니다. color[행(y), 열(x)] 순서(y0:y1, x0:x1)로 썼는지 보고, 고친 뒤 다시 실행하세요. 이 사진의 잘못 잘린 파일은 지웠습니다. 앞 사진 파일이 blobs 폴더에 남아 있으면 blobs 폴더를 지우고 실행하세요.")
         _, (rw, rh), _ = o["rect"]
         np.savez_compressed(
             OUT_DIR / f"{shot}_{k}.npz",
@@ -69,7 +73,7 @@ def crop_shot(shot: str, floor: np.ndarray, depth: np.ndarray, color: np.ndarray
 def main() -> None:
     floor = cv2.imread(str(SHOT_DIR / "floor_depth.tiff"), cv2.IMREAD_UNCHANGED)
     if floor is None:
-        raise SystemExit("captures/floor_depth.tiff가 없습니다. 1_capture_shots.py나 0_make_sample.py를 먼저 실행하세요.")
+        raise SystemExit("captures/floor_depth.tiff가 없습니다. cd code/D3 폴더에서 실행했는지 보고, 1_capture_shots.py나 0_make_sample.py를 먼저 실행하세요.")
     OUT_DIR.mkdir(exist_ok=True)
     done = cropped_shots()
     total = 0
@@ -87,6 +91,8 @@ def main() -> None:
         print(f"{shot}: 덩어리 {n}개")
         total += n
     print(f"새로 자른 덩어리: {total}개 (blobs 폴더)")
+    if total == 0 and done:
+        print("이미 자른 사진은 건너뜁니다. 빈칸이나 H_MIN을 고쳐 다시 자르려면 blobs 폴더를 지우고 다시 실행하세요.")
 
 
 if __name__ == "__main__":

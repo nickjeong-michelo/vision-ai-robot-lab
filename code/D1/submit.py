@@ -115,6 +115,7 @@ def lab2():
             points.setdefault(r["name"], []).append(float(r["z_mm"]))
     five = {name: z for name, z in points.items() if len(z) >= 5}
     detail = ", ".join(f"{name}: 한 점 {len(z)}번 최대 − 최소 {max(z) - min(z):.1f} mm" for name, z in five.items())
+    detail = detail or "2_capture.py로 찍은 물체를 3_depth_click.py에서 한 점 5번 클릭한다. 0_make_sample.py 연습 클릭은 세지 않는다"
     check("장면 과제: 한 물체 윗면 한 점 클릭 5번 이상", bool(five), detail)
 
 
@@ -134,6 +135,8 @@ def lab3():
 
 
 if __name__ == "__main__":
+    if not Path("submit.py").exists():
+        raise SystemExit("터미널이 code/D1 폴더가 아닙니다. cd code/D1로 옮긴 뒤 다시 실행하세요.")
     morning()
     lab1()
     lab2()

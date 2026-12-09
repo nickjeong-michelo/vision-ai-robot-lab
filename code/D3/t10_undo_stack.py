@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
         src.touch()
         src.rename(dst)  # 키를 눌러 labels로 옮겼다
 
-    # TODO(빈칸): 가장 최근에 옮긴 기록 하나를 목록에서 꺼내 (원래 자리, 옮긴 자리)로 받는다.
+    # TODO(빈칸): 가장 최근에 옮긴 기록 하나를 목록에서 꺼내(목록 메서드 .pop(), 꺼낸 것은 목록에서 빠진다) (원래 자리, 옮긴 자리)로 받는다.
     src, dst = ____
     dst.rename(src)  # z: 되돌리기
     print("z 뒤 blobs:", sorted(p.name for p in blobs.glob("*.npz")))

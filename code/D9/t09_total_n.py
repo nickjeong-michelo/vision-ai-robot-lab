@@ -8,7 +8,7 @@ logged_n = 4  # 2_summarize_log.py가 낸 N (demo_log.csv에 남은 회 수)
 stopped = 1  # 비상정지를 누른 회. 줄을 쓰기 전에 끝나 demo_log.csv에 없다
 not_run = 1  # 비상정지로 하지 않은 남은 회. 이것도 demo_log.csv에 없다
 
-# TODO(빈칸): 시연하려던 전체 회 수. 정리가 낸 N에 기록에 없는 회를 더한다.
+# TODO(빈칸): 시연하려던 전체 회 수. 윗줄 변수 logged_n, stopped, not_run을 이름으로 더한다. 숫자를 직접 쓰지 않는다.
 n = ____
 print("demo_log.csv에 남은 회:", logged_n)
 print("기록에 없는 회:", stopped + not_run)

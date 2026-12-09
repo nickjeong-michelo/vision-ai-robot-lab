@@ -22,9 +22,9 @@ import gripper_io
 
 D7_DIR = Path("../D7")
 if not (D7_DIR / "2_move_path.py").exists():
-    raise SystemExit("../D7/2_move_path.py가 없습니다. code/D8을 code/D7 옆에 두세요.")
-if any("____" in line.split("#")[0] for line in (D7_DIR / "2_move_path.py").read_text(encoding="utf-8").splitlines()):
-    raise SystemExit("../D7/2_move_path.py에 빈칸(____)이 남아 있습니다. D7 빈칸을 먼저 채우세요.")
+    raise SystemExit("../D7/2_move_path.py가 없습니다. 먼저 code/D8 폴더로 옮겨(cd code/D8) 실행하세요. 이미 code/D8이면 code/D8을 code/D7 옆에 두세요.")
+if any("_" * 4 in line.split("#")[0] for line in (D7_DIR / "2_move_path.py").read_text(encoding="utf-8").splitlines()):
+    raise SystemExit("../D7/2_move_path.py에 빈칸(밑줄 4개)이 남아 있습니다. D7 빈칸을 먼저 채우세요.")
 sys.path.insert(0, str(D7_DIR))  # D7 2_move_path.py를 고치지 않고 그대로 쓴다
 move_path = importlib.import_module("2_move_path")  # 파일 이름이 숫자로 시작해 import 문으로는 못 가져온다
 robot_io = move_path.robot_io
@@ -48,6 +48,8 @@ def write_pick_log(row: dict) -> None:
 
 
 def main() -> None:
+    if sys.argv[1:] not in ([], ["real"]):
+        raise SystemExit("모드는 real만 쓴다. 연습은 인자 없이 실행하세요: python 1_pick_place.py")
     real = sys.argv[1:] == ["real"]
     target = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
     place = move_path.read_json(PLACE_PATH, "D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실습실)를 먼저 실행하세요.")
@@ -59,7 +61,7 @@ def main() -> None:
             if data.get("practice") is not False:
                 raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실습실 장비로 다시 만드세요.")
     if math.dist((target["x_mm"], target["y_mm"]), (place["x_mm"], place["y_mm"])) < move_path.SAME_SPOT_MM:
-        raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 다시 실행하세요.")
+        raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 다시 실행하세요. 연습 장면에서 멈췄으면 다른 장면 번호로 실행합니다(예: python 2_run_all.py 1).")
     for label, spot in (("물체", target), ("놓을 곳", place)):
         if spot["z_mm"] + move_path.DOWN_MM >= move_path.SAFE_Z_MM:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
@@ -79,6 +81,7 @@ def main() -> None:
     do_on = False
     on_n = off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
     done = False
+    started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(빈칸 등)은 로그에 남기지 않는다
     n, name = 0, ""
     try:
         gripper = gripper_io.connect_gripper(real, limits)
@@ -87,6 +90,7 @@ def main() -> None:
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
         gripper.release()  # 시작 전에 끈다
+        started = True
         for n, (name, pose, speed) in enumerate(path, 1):
             start = time.monotonic()
             robot_io.move_to(robot, limits, pose, speed)
@@ -109,22 +113,23 @@ def main() -> None:
         if gripper is not None:
             gripper.disconnect()
         robot.close()
-        write_pick_log(
-            {
-                "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "mode": "real" if real else "practice",
-                "object_x_mm": target["x_mm"],
-                "object_y_mm": target["y_mm"],
-                "grip_z_mm": path[1][1].z_mm,
-                "place_x_mm": place["x_mm"],
-                "place_y_mm": place["y_mm"],
-                "expected_total_s": round(sum(seconds), 1),
-                "expected_do_on_s": round(sum(seconds[1:4]) + gripper_io.GRIP_WAIT_S, 1),
-                "do_on_waypoint": on_n,
-                "do_off_waypoint": off_n,
-                "completed": str(done).lower(),
-            }
-        )
+        if started:
+            write_pick_log(
+                {
+                    "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "mode": "real" if real else "practice",
+                    "object_x_mm": target["x_mm"],
+                    "object_y_mm": target["y_mm"],
+                    "grip_z_mm": path[1][1].z_mm,
+                    "place_x_mm": place["x_mm"],
+                    "place_y_mm": place["y_mm"],
+                    "expected_total_s": round(sum(seconds), 1),
+                    "expected_do_on_s": round(sum(seconds[1:4]) + gripper_io.GRIP_WAIT_S, 1),
+                    "do_on_waypoint": on_n,
+                    "do_off_waypoint": off_n,
+                    "completed": str(done).lower(),
+                }
+            )
     print(f"완주: 경유점 6개를 모두 지났고, DO를 {GRIP_AT}번에서 켜고 {RELEASE_AT}번에서 껐습니다.")
 
 

@@ -11,7 +11,7 @@ result = {
     "u": 427.7,
     "v": 326.8,
 }
-# TODO(빈칸): result를 JSON 글자로 만든다. 한글이 그대로 보이게 하는 json.dumps의 인자를 준다.
+# TODO(빈칸): result를 JSON 글자로 만든다. 한글이 그대로 보이게 하는 json.dumps의 ensure_ascii 인자를 준다.
 text = ____
 print(text)
 print("다시 읽은 이름:", json.loads(text)["name"])

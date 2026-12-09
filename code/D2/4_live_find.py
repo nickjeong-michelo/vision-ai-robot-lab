@@ -5,7 +5,7 @@
       s = 지금 화면 저장, a~h = 확인 실험 a~h의 화면 저장, q 또는 Esc = 종료
 결과: captures/live_000.png, live_001.png …, captures/live_a.png ~ live_h.png, captures/live_log.csv
 - a~h 키는 화면을 live_<글자>.png로 저장하고, 실험 글자·찾은 개수·H_MIN·각도를 live_log.csv 끝에 덧붙인다.
-- 빈칸 1은 3_find_objects.py의 함수를 부르는 줄이다. 3_find_objects.py의 빈칸을 먼저 채운다.
+- 빈칸 1은 3_find_objects.py의 함수를 부르는 줄이고, 빈칸 2는 ] 키로 H_MIN을 올리는 줄이다. 3_find_objects.py의 빈칸도 먼저 채운다.
 """
 
 import csv
@@ -48,9 +48,12 @@ def log_experiment(letter: str, view, objects: list[dict]) -> None:
 
 
 def main() -> None:
+    for name in ("3_find_objects.py", "4_live_find.py"):
+        if "_" * 4 in (Path(__file__).parent / name).read_text(encoding="utf-8"):
+            raise SystemExit(f"{name}에 빈칸이 남았습니다. 3_find_objects.py의 빈칸 1, 2와 4_live_find.py의 빈칸 1, 2를 모두 채운 뒤 다시 실행하세요.")
     floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
     if floor is None:
-        raise SystemExit("captures/floor_depth.tiff가 없습니다. 1_capture_pair.py를 먼저 실행하세요.")
+        raise SystemExit("captures/floor_depth.tiff가 없습니다. code/D2 폴더(cd code/D2)에서 실행했는지 보고, 1_capture_pair.py를 먼저 실행하세요.")
     camera = Camera()
     if not find_and_connect(camera):
         return

@@ -12,6 +12,6 @@ cases = {  # 물체를 +X로 50 mm 옮긴 뒤의 값
     "X와 Y가 바뀜": [535.7, 148.0],
 }
 for name, after in cases.items():
-    # TODO(빈칸): 옮긴 뒤 값에서 옮기기 전 값을 뺀다.
+    # TODO(빈칸): 옮긴 뒤 값에서 옮기기 전 값을 뺀다. after는 리스트이고 before는 배열이니 np.array()로 배열로 바꿔서 뺀다.
     delta = ____
     print(f"{name}: ΔX {delta[0]:+.1f}  ΔY {delta[1]:+.1f}")

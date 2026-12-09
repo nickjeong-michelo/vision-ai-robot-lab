@@ -35,6 +35,8 @@ D9 시연의 1단계 검출은 오늘 만든 model.pt로 물체를 찾는다.
 
 폴더 배치 1번(`git pull`)은 09:30 실습 1을 시작하기 전에 끝낸다. 2번은 실습 1 표 7번에서 한다.
 
+모든 명령은 터미널이 `code/D4` 폴더일 때 친다. 터미널이 저장소 맨 위 폴더(`vision-ai-robot-lab`)면 `cd code/D4`를 치고, 이미 `code/D4`면 `cd`는 하지 않는다. D1~D3에서 Python 3.11을 따로 깔아 `py -3.11`을 썼다면 이 안내의 `python`을 모두 `py -3.11`로 바꿔 친다(`py -3.11 -m pip install torch …`, `py -3.11 submit.py`).
+
 ### 폴더 배치
 
 1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D4는 code/D3 옆에 이미 있다. D4 스크립트는 ../D3의 labels, captures, blobs, excluded 폴더와 find_objects.py, 2_crop_blobs.py를 읽는다.
@@ -50,6 +52,8 @@ code/
 > 참고: 조의 라벨링이 끝나지 않았으면 강사의 예비 라벨 데이터로 오늘 실습을 한다.
 
 > 예비 라벨 데이터와 예비 model.pt는 강사가 나눠 준다. 받은 `captures`(floor_depth.tiff 포함)와 `labels` 폴더는 code/D3 안에 두고(`1_export_dataset.py`가 ../D3에서 읽는다), `blobs`와 `excluded` 폴더도 받았으면 같은 곳에 둔다. 받은 model.pt는 code/D4 폴더에 둔다(`detector.py`의 MODEL_PATH가 읽는 위치).
+>
+> 예비 model.pt만 받았어도 실습 2의 `python 1_export_dataset.py`는 해야 한다. `3_evaluate.py`는 그 명령이 만드는 `dataset` 폴더(검증용 사진)를 읽는다. 없으면 「dataset/split.json이 없습니다」로 멈춘다. 예비 model.pt를 쓰면 `train_log.csv`가 없어 `python submit.py`의 실습 3 항목이 「없음」으로 나온다. 이 항목을 어떻게 확인받을지는 강사가 정한다.
 
 ### 오늘 확인받을 것
 
@@ -69,7 +73,7 @@ code/
 
 목표: GPU를 쓰는 PyTorch를 설치하고 확인 명령이 True를 출력하게 한다. 설치가 도는 동안 t파일 두 개를 푼다.
 
-시간: 필수 34분 / 전체 45분
+시간: 필수 34분 / 전체 45분. 09:30–10:30 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 빈칸 | 난이도 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -88,7 +92,7 @@ code/
 
 ### 순서
 
-1. Python 버전을 본다. 3.10 또는 3.11이어야 한다(torch 2.9는 3.10 이상, Mech-Eye API는 3.11까지).
+1. Python 버전을 본다. 3.10 또는 3.11이어야 한다(torch 2.9는 3.10 이상, Mech-Eye API는 3.11까지). D1~D3에서 `py -3.11`을 썼다면 `python` 대신 `py -3.11 --version`으로 본다.
 
 ```bash
 python --version
@@ -107,9 +111,11 @@ nvidia-smi > gpu_check.txt
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 ```
 
-> 참고: 설치 파일은 크고 인터넷이 느리면 오래 걸린다. `No matching distribution` 오류가 나면 노트북 Python 버전에 맞는 torch 판이 없는 것이니 강사에게 알린다.
+> 참고: 설치 파일은 크고 인터넷이 느리면 오래 걸린다. `No matching distribution` 오류가 나면 먼저 명령의 `cu128`을 철자 그대로 썼는지 본다(`cu` 뒤 숫자를 잘못 쓰면 같은 오류가 난다). 맞는데도 나면 노트북 Python 버전에 맞는 torch 판이 없는 것이니 강사에게 알린다.
 >
 > 참고: 위 명령을 그대로 쓴다. `--index-url`을 빼면 CPU판(버전 끝이 `+cpu`)이 깔릴 수 있다.
+>
+> 참고: 파워셸 5.1에서 `nvidia-smi > gpu_check.txt`로 저장하면 파일이 UTF-16이 되어 메모장에서 글자가 깨져 보일 수 있다. `python submit.py`는 이 파일도 읽으므로 통과 여부에는 영향이 없다.
 
 설치가 도는 동안 위 표의 3, 4번(t01, t02)을 푼다. t02는 도전의 「사진을 통째로 빼는 경우」와 같은 규칙이다. 설치 창은 닫지 않는다.
 
@@ -127,7 +133,7 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())" >>
 
 1. `gpu_check.txt`에 저장된 GPU 이름과 맨 아래 칸 `Memory-Usage`의 「쓰는 양 / 전체」(MiB)를 본다. `python submit.py`가 같은 값을 보여 준다.
 
-2. 전체 메모리가 8 GB(약 8000 MiB)보다 작은지 확인한다. 제공 코드는 8 GB GPU에서 BATCH 2로 시험했다. 더 작으면 실습 3 전에 강사에게 BATCH를 물어본다. 강사가 답하기 전에는 BATCH를 바꾸지 않는다. 결과는 강사 확인에서 말로 답한다.
+2. 전체 메모리가 8 GB(약 8000 MiB)보다 작은지 확인한다. 제공 코드는 8 GB GPU에서 BATCH 2로 시험했다. 더 작으면 실습 3 전에 강사에게 BATCH를 물어본다. 강사가 답하기 전에는 BATCH를 바꾸지 않는다. 답을 기다리는 동안은 실습 3 표의 t05~t08을 먼저 풀고, `2_train_maskrcnn.py`는 BATCH를 그대로 둔 채 실행해 본다. 「CUDA out of memory」가 나면 멈추고 강사에게 알린다. 결과는 강사 확인에서 말로 답한다.
 
 ### 도전 (11분)
 
@@ -163,7 +169,7 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())" >>
 
 1. t03, t04를 위 표 순서대로 푼다. t03은 `blob_id()`가 파일 이름에서 덩어리 번호를 꺼내는 줄, t04는 `rebuild()`가 마스크를 비교하려고 덩어리를 자르는 줄이다.
 
-2. code/D4 폴더에서 실행한다.
+2. code/D4 폴더에서 실행한다. 터미널이 저장소 맨 위 폴더면 아래 `cd code/D4`를 치고, 이미 code/D4 폴더면 `cd` 줄은 건너뛰고 실행만 한다.
 
 ```bash
 cd code/D4
@@ -213,7 +219,7 @@ s007: 뺌: x로 뺐거나 라벨을 안 붙인 덩어리가 있음
 
 목표: 제공 스크립트로 학습해 model.pt를 저장하고, 바퀴마다 손실을 `train_log.csv`에 남긴다. 학습이 도는 동안 t파일 4개와 장면 과제를 한다.
 
-시간: 필수 53분 / 전체 65분
+시간: 필수 53분 / 전체 65분. 13:00–14:20 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 빈칸 | 난이도 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -293,7 +299,7 @@ python 2_train_maskrcnn.py
 
 목표: 학습에 쓰지 않은 검증용 사진에서 정검출, 오분류, 미검출, 오검출을 센다.
 
-시간: 필수 47분 / 전체 55분
+시간: 필수 47분 / 전체 55분. 14:35–15:45 중 15분은 쉬는 시간이다.
 
 용어: IoU는 두 마스크가 겹친 넓이를 합친 넓이로 나눈 값(0~1)이다. IoU가 IOU_MIN 이상인 모델 검출과 정답 물체를 짝짓는다. 정검출은 짝이 되고 클래스도 같은 검출, 오분류는 짝은 됐지만 클래스가 다른 검출, 미검출은 짝을 못 찾은 정답, 오검출은 정답과 짝이 없는 검출이다.
 
@@ -387,7 +393,7 @@ python 3_evaluate.py
 
 목표: 다시 학습하지 않고 SCORE_MIN만 바꿔, 버리는 점수 문턱이 네 가지 수를 어떻게 바꾸는지 본다.
 
-시간: 필수 53분 / 전체 60분
+시간: 필수 53분 / 전체 60분. 16:00–17:15 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 빈칸 | 난이도 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -411,7 +417,7 @@ python 3_evaluate.py
 
 1. t13, t14를 위 표 순서대로 푼다. t13의 조건이 `detect()`에서 SCORE_MIN으로 검출을 거르는 줄과 같다.
 
-2. 먼저 실습 4가 만든 results 폴더 이름을 `results_0.5`로 바꾼다. `3_evaluate.py`는 results 폴더에 덮어쓰므로, 이름을 바꾸지 않고 다시 실행하면 실습 4의 0.5 결과 그림이 사라진다. 그다음 detector.py 맨 위 SCORE_MIN을 0.3으로 고치고 3_evaluate.py를 다시 실행한다. 실행이 끝나면 results 폴더 이름을 `results_0.3`으로 바꾼다. 0.9로 한 번 더 실행하고 `results_0.9`로 바꾼다. 0.5 결과는 `results_0.5/summary.txt`에 있다.
+2. 먼저 실습 4가 만든 results 폴더 이름을 `results_0.5`로 바꾼다. 터미널(code/D4 폴더)에서 `mv results results_0.5`를 치거나(git bash와 PowerShell 모두 된다) 탐색기에서 이름을 바꾼다. `3_evaluate.py`는 results 폴더에 덮어쓰므로, 이름을 바꾸지 않고 다시 실행하면 실습 4의 0.5 결과 그림이 사라진다(지난 결과가 남아 있으면 실행할 때 「주의」가 나온다). 그다음 detector.py에서 `SCORE_MIN =`으로 시작하는 줄(24번째 줄 근처, 파일 맨 위가 아니다)을 0.3으로 고치고 3_evaluate.py를 다시 실행한다. 실행이 끝나면 `mv results results_0.3`으로 results 폴더 이름을 바꾼다. 0.9로 한 번 더 실행하고 `mv results results_0.9`로 바꾼다. 0.5 결과는 `results_0.5/summary.txt`에 있다.
 
 ```python
 SCORE_MIN = 0.3  # 이 점수보다 낮은 검출은 버린다 (0~1)
@@ -422,6 +428,8 @@ SCORE_MIN = 0.3  # 이 점수보다 낮은 검출은 버린다 (0~1)
 4. 검증용 사진 하나를 골라 `results_0.3`, `results_0.5`, `results_0.9`에서 같은 이름의 그림을 나란히 연다. 0.3에서 새로 생긴 검출과 0.9에서 사라진 검출을 하나씩 찾는다. 가장 문제인 틀린 검출과 원인 추정은 강사 확인에서 말로 답한다.
 
 5. `python submit.py`를 실행해 세 문턱의 네 수와 정밀도, 재현율을 본다.
+
+   > 참고: 연습 데이터(사진 5장)에서는 0.3, 0.5, 0.9의 세 결과가 같을 수 있다. 차이는 실제 조 데이터에서 난다.
 
 ### 저장되는 파일
 
@@ -439,7 +447,7 @@ D5에서 목표가 아닌 물체로 가면 위험하다. 정밀도와 재현율 
 
 ### 도전 (7분)
 
-- SCORE_MIN을 0.7로 한 번 더 실행해(results 폴더가 없는 상태에서 시작한다) `results_0.7`로 바꾸고, 네 수와 정밀도, 재현율을 구한다(`python submit.py`가 `results_0.7`이 있으면 같이 보여 준다). 오검출이 0이 되는 가장 낮은 문턱을 0.3, 0.5, 0.7, 0.9 중에서 말해 본다. 끝나면 SCORE_MIN을 0.5로 되돌린다.
+- SCORE_MIN을 0.7로 한 번 더 실행해(results 폴더가 없는 상태에서 시작한다) `results_0.7`로 바꾸고, 네 수와 정밀도, 재현율을 구한다(`python submit.py`가 `results_0.7`이 있으면 같이 보여 준다). 오검출이 0이 되는 가장 낮은 문턱을 0.3, 0.5, 0.7, 0.9 중에서 말해 본다. 모든 문턱에서 오검출이 처음부터 0이면 답은 가장 낮은 문턱인 0.3이고, 이는 문턱을 바꿔도 이 사진에서는 달라지지 않았다는 뜻이다. 연습 데이터는 이렇게 나온다. 끝나면 SCORE_MIN을 0.5로 되돌린다.
 
 ## 활동 A1. 틀린 검출 나누기 (17:15–17:40)
 
@@ -459,10 +467,13 @@ D5에서 목표가 아닌 물체로 가면 위험하다. 정밀도와 재현율 
 | 2_train_maskrcnn.py가 「GPU 없이는 학습하지 않습니다」로 멈춘다 | 위 줄과 같다. torch를 다시 설치한다. GPU가 없는 노트북이면 강사에게 알린다 |
 | CUDA out of memory | 먼저 강사에게 알린다. 강사가 허락하면 2_train_maskrcnn.py의 BATCH를 1로 바꿔 다시 실행한다 |
 | ../D3에 … labels 폴더가 없습니다 | code/D4가 code/D3 옆에 있는지. D3 라벨링을 끝냈는지 |
+| `python D4/1_export_dataset.py`가 `No module named 'find_objects'`로 멈추거나 「../D3/find_objects.py가 없습니다」가 나온다. 「can't open file」도 같은 원인이다 | 터미널이 code/D4 폴더가 아니다. 저장소 맨 위 폴더에서는 `cd code/D4`, code 폴더에서는 `cd D4`로 옮긴 뒤 다시 실행한다 |
+| 「../D3/… 에 채우지 않은 빈칸이 있습니다」 | D3의 find_objects.py나 2_crop_blobs.py에 빈칸이 남았다. D3에서 그 파일의 빈칸을 채운 뒤 다시 실행한다 |
+| 「dataset/split.json이 없습니다」 | `python 1_export_dataset.py`를 아직 실행하지 않았다. 예비 model.pt를 받았어도 이 명령은 먼저 해야 한다 |
 | 다시 찾은 덩어리 N개, 라벨 M개. … 로 빠진 사진이 많다 | find_objects.py의 H_MIN, MIN_AREA를 D3 라벨링 때 값으로 되돌린다 |
 | NameError: name '____' is not defined | t파일이나 3_evaluate.py 빈칸을 아직 채우지 않았다 |
 | model.pt가 없습니다 | 2_train_maskrcnn.py가 끝까지 돌았는지. code/D4 폴더에서 실행했는지 |
-| 가중치 내려받기 실패 | 인터넷 연결. 강사가 준 maskrcnn_resnet50_fpn_coco-bf2d0c1e.pth를 사용자 폴더(%USERPROFILE%) 아래 .cache → torch → hub → checkpoints 폴더에 넣는다 |
+| 가중치 내려받기 실패 | 인터넷 연결. 강사가 준 maskrcnn_resnet50_fpn_coco-bf2d0c1e.pth를 사용자 폴더(%USERPROFILE%) 아래 .cache → torch → hub → checkpoints 폴더에 넣는다. 폴더가 없으면 명령 프롬프트는 `mkdir %USERPROFILE%\.cache\torch\hub\checkpoints`, 파워셸은 `mkdir $env:USERPROFILE\.cache\torch\hub\checkpoints`로 만든다. `.cache`의 점을 빼지 않는다 |
 
 ## 마무리
 

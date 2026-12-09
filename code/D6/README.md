@@ -48,7 +48,11 @@ code/
         submit.py   제출 확인 (python submit.py)
 ```
 
-> 참고: D5 target.json이 없으면 D5 폴더에서 python 0_make_sample.py, python 2_pick_target.py로 연습 target.json을 먼저 만든다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다.
+> 참고: D5 target.json이 없으면 D5 폴더에서 python 0_make_sample.py, python 2_pick_target.py로 연습 target.json을 먼저 만든다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/target.json`으로 저장하고 `0_make_sample.py`부터 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(−98.0, 535.5 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
+
+> 준비: 오늘 코드는 numpy를 쓴다. `import numpy`에서 멈추면 `python -m pip install numpy`를 실행한다. D1에서 Python 3.11을 따로 깔았다면 `python`을 `py -3.11`로 바꿔 `py -3.11 -m pip install numpy`로 실행한다. D5 연습 target.json을 만들려면 torch도 필요하다. D4에서 쓴 설치 줄은 `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`이다.
+
+> 참고: 오늘 쓰는 조 파일 3개(intrinsics.json, T_base_cam.json, robot.json) 중 연습 파일은 `python 0_make_sample.py`가 만든다. 실습실 값은 intrinsics.json은 `1_save_intrinsics.py`, T_base_cam.json은 앞 단원 extrinsic 결과, robot.json은 강사에게 받는다. 값을 모르면 추측해 넣지 말고 강사에게 묻는다. `robot_template.json`은 빈 양식이라 그대로 `robot.json`으로 쓰면 비어 있다고 멈춘다.
 
 ### 오늘 확인받을 것
 
@@ -60,7 +64,7 @@ code/
 | `captures/first_move.jpg`(실습실 로봇 첫 이동 사진. 끝단이 물체 위에 선 모습), `captures/move_log.csv` | 실습 3 |
 | `captures/move_log.csv`의 5회 이동, `submit.py` 변수(5회 오차, 통과 기준), practice가 false인 조 파일 3개 | 실습 4, 5 |
 
-`python submit.py`가 `모두 통과`를 출력하면 끝이다.
+`python submit.py`가 `모두 통과`를 출력하면 끝이다. 반드시 `cd code/D6`로 이동한 폴더에서 실행한다. 실습 5를 하기 전에는 「남은 항목」이 나오는 것이 정상이다.
 
 ## 실습 1. 내부 파라미터 저장하고 빈칸 1 채우기 (10:00–10:30)
 
@@ -112,7 +116,7 @@ python 1_save_intrinsics.py
 
 ```python
 x = (u - k["cx"]) * z / k["fx"]
-# TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, cy, fy).
+# TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, k["cy"], k["fy"]).
 y = ____
 ```
 
@@ -224,7 +228,7 @@ p_base = ____
 python 2_to_base.py
 ```
 
-4. 실행한다. 실습실 intrinsics.json, T_base_cam.json으로 계산한 우리 값은 `base_target.json`에 저장되고, `captures/base_log.csv`에 한 줄 덧붙는다.
+4. 위 3번의 실행 결과를 확인한다. 실습실 intrinsics.json, T_base_cam.json으로 계산한 우리 값은 `base_target.json`에 저장되고, `captures/base_log.csv`에 한 줄 덧붙는다. 같은 명령을 한 번 더 실행하지 않는다. 한 번 더 하면 같은 줄이 두 개 쌓여 5번 검산의 마지막 세 줄이 어긋난다.
 
 5. 검산: 물체를 작업대의 베이스 +X 화살표 방향으로 50 mm 옮기고 D5부터 다시 실행한다. 이어서 +Y로도 50 mm 옮겨 본다. 옮기기 전 값은 순서 4의 실행이 남긴 줄이고, 옮길 때마다 `2_to_base.py`를 실행해 모두 세 줄(옮기기 전, +X 50 mm, +Y 50 mm)이 쌓이게 한다.
 
@@ -266,11 +270,13 @@ base_target.json 예시:
 }
 ```
 
+> 참고: 연습 T_base_cam은 카메라가 작업대 위 596 mm에서 아래를 보는 배치다. 그래서 베이스 X = −카메라 Y + 450, 베이스 Y = −카메라 X, 베이스 Z = −카메라 Z + 596이다. 슬라이드 19가 행마다 풀어 보여 준다.
+
 > 참고: z_mm는 물체 윗면 중심의 베이스 Z다. practice가 true면 연습 파일로 계산한 것이라 실습실 로봇에 쓰지 않는다.
 
 ### 남는 파일
 
-`2_to_base.py`를 실행할 때마다 `captures/base_log.csv`에 이름, 베이스 X, Y, Z, practice가 한 줄 덧붙는다. 검산은 마지막 세 줄의 차이(옮긴 뒤 − 옮기기 전)로 본다. `python submit.py`가 그 차이를 ΔX, ΔY로 보여 준다. +X로 옮긴 줄은 ΔX가 약 +50이고 ΔY가 거의 0이면 맞다. +Y로 옮긴 줄은 반대다.
+`2_to_base.py`를 실행할 때마다 `captures/base_log.csv`에 이름, 베이스 X, Y, Z, practice가 한 줄 덧붙는다. 검산은 마지막 세 줄의 차이(옮긴 뒤 − 옮기기 전)로 본다. `python submit.py`는 practice가 False인 줄(실습실 값으로 계산한 줄)만 센다. 연습 파일로 계산한 줄은 세지 않는다. `python submit.py`가 그 차이를 ΔX, ΔY로 보여 준다. +X로 옮긴 줄은 ΔX가 약 +50이고 ΔY가 거의 0이면 맞다. +Y로 옮긴 줄은 반대다.
 
 > 참고: 카메라를 어디에 붙이느냐에 따라 좌표를 로봇에 넘기는 방법이 달라진다.
 >
@@ -294,7 +300,7 @@ base_target.json 예시:
 
 목표: 안전 검사가 위험한 명령을 막는 것을 연습 로봇으로 확인한 뒤, 강사와 함께 실습실 로봇을 물체 위 안전 높이로 보낸다.
 
-시간: 필수 45분 / 전체 50분
+시간: 필수 45분 / 전체 50분. 13:20–14:25 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -316,7 +322,7 @@ base_target.json 예시:
 - `main()` (3_move_above.py): base_target.json의 물체 중심 위 CLEARANCE_MM(100 mm) 높이를 목표로 `move_to()`를 부른다. 안전 검사에 걸리면 `안전 검사: …` 메시지를 내고 멈춘다. 내려가서 집지 않는다.
 - `load_limits()` (robot_io.py): robot.json에서 안전 높이 하한, 작업 범위, 속도 상한, 제한 시간을 읽는다. 값이 하나라도 비었거나 숫자가 아니면 멈춘다.
 - `check_pose()` (robot_io.py): 목표 Z가 안전 높이 하한 이상인지, 목표가 작업 범위 안인지, 속도가 0보다 크고 상한 이하인지 검사한다.
-- `move_to()` (robot_io.py): 비상정지 상태와 `check_pose()`를 통과하면 직선 이동을 시작하고, 도착을 기다리며 비상정지와 제한 시간을 계속 본다. 제한 시간을 넘으면 로봇을 세운다.
+- `move_to()` (robot_io.py): 비상정지 상태와 `check_pose()`를 통과하면 직선 이동을 시작하고, 도착을 기다리며 비상정지와 제한 시간을 계속 본다. 제한 시간을 넘으면 정지 명령을 보내고 멈춘다. 연습 로봇은 이 정지가 듣지만, 실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다.
 - `connect()` (robot_io.py): 연습 로봇(`FakeRobot`)이나 실습실 로봇(`RealRobot`)에 연결한다. practice가 true인 robot.json으로는 실습실 로봇에 연결하지 않는다.
 - `FakeRobot` (robot_io.py): 이동 명령을 화면에 출력만 하는 연습 로봇이다.
 - `RealRobot` (robot_io.py): 실습실 HCR-3A 로봇이다. 실제 로봇 API를 부르는 곳은 이 클래스뿐이고 강사가 채운다. 비어 있으면 `HCR-3A API 호출 자리가 비어 있습니다`로 멈춘다.
@@ -339,9 +345,11 @@ python 3_move_above.py
 python 3_move_above.py real
 ```
 
+> 참고: 모드 인자는 소문자 `real` 하나만 쓴다. `Real`, `--real`처럼 다른 인자를 쓰면 연습 모드로 돌지 않고 「모드는 소문자 real만 쓴다」로 멈춘다. 연습은 인자 없이 실행한다.
+
 4. 강사가 나눠 주는 실습실 robot.json을 `code/D6/robot.json`으로 둔다. 값이 하나라도 비어 있으면 실행하지 않고 멈춘다.
 
-> 참고: 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py:22`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다.
+> 참고: 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py:24`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다.
 
 5. 실습실 로봇 첫 이동. 아래를 모두 확인한 뒤 실행하고 Enter를 누른다.
 
@@ -408,7 +416,7 @@ base_target.json을 연습 파일로 계산했습니다. 실습실 intrinsics.js
 
 목표: 끝단이 물체 중심에서 X, Y로 얼마나 벗어났는지 자로 5번 잰다.
 
-시간: 필수 40분 / 전체 50분
+시간: 필수 40분 / 전체 50분. 14:40–15:45 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -484,7 +492,7 @@ python 3_move_above.py real
 
 목표: 5회 결과에서 오차의 방향과 크기를 보고 원인을 추정한다. 오늘은 extrinsic을 다시 구하지 않는다.
 
-시간: 필수 55분 / 전체 65분
+시간: 필수 55분 / 전체 65분. 16:00–17:20 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -565,6 +573,9 @@ python 3_move_above.py real
 | 안전 검사: 비상정지가 눌려 있습니다 | 주변을 확인하고 강사와 함께 비상정지를 푼다 |
 | robot.json이 연습 파일입니다 | 강사에게 실습실 robot.json을 받는다 |
 | HCR-3A API 호출 자리가 비어 있습니다 | 강사에게 알린다 |
+| 모드는 소문자 real만 쓴다 | `3_move_above.py`에 `real` 말고 다른 인자를 줬다. 연습은 인자 없이, 실습실은 `real`(소문자)로 실행한다 |
+| code/D6 폴더에서 실행하세요 | `submit.py`를 다른 폴더에서 실행했다. `cd code/D6` 다음에 다시 실행한다 |
+| submit.py에 「base_log.csv에 실습실 값으로 계산한 세 줄 이상」이 없음으로 나온다 | 연습 파일로 계산한 줄은 세지 않는다. 실습실 intrinsics.json, T_base_cam.json으로 `2_to_base.py`를 실행한 줄이 세 줄 필요하다 |
 | t12를 실행하면 captures 폴더가 생긴다 | 정상이다. `2_to_base.py`, `3_move_above.py`도 제출 파일을 이 폴더에 쓴다. t12는 연습용 파일을 한 개 쓰고 지운다 |
 
 ## 마무리

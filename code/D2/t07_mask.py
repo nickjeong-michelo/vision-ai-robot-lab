@@ -10,7 +10,7 @@ height = np.array([[0.3, 0.8, 0.2, 0.1, 0.4],
                    [0.1, 24.9, 25.2, 0.6, 0.3]], dtype=np.float32)
 H_MIN = 5.0  # mm
 
-# TODO(빈칸): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다.
+# TODO(빈칸): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. 끝에 .astype(np.uint8)을 붙인다. 안 붙여도 여기서는 같은 출력이 나오지만, 3_find_objects.py에서 cv2.error가 난다.
 mask = ____
 print(mask)
 print("흰 칸:", int((mask > 0).sum()))

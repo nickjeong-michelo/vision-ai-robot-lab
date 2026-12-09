@@ -60,6 +60,8 @@ def main() -> None:
     names = {**classes, 0: "미검출"}  # 표의 0번 열 = 모델이 못 찾은 것
     table = np.zeros((max(classes) + 1, max(classes) + 1), int)  # [정답, 예측], 0번 행 = 오검출
     ious = []
+    if (OUT_DIR / "summary.txt").exists():
+        print("주의: results 폴더에 지난 결과가 있고, 이번 실행이 덮어씁니다. 남기려면 지금 멈추고 `ren results results_0.5`처럼 폴더 이름을 바꾼 뒤 다시 실행하세요.")
     OUT_DIR.mkdir(exist_ok=True)
     for shot in load_split()["val"]:
         color, true_masks, true_labels = load_photo(shot)

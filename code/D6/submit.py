@@ -80,10 +80,11 @@ def check_practice_false(path: str) -> None:
 
 def show_check_moves(rows: list[dict]) -> None:
     """검산: base_log.csv에서 이어진 두 줄의 차이 (옮긴 뒤 − 옮기기 전)."""
+    rows = [r for r in rows if r["practice"] == "False"]  # 연습 파일로 계산한 줄은 세지 않는다
     if len(rows) < 3:
-        report("없음", f"base_log.csv에 세 줄 이상 (지금 {len(rows)}줄. 옮기기 전, +X 50 mm, +Y 50 mm)")
+        report("없음", f"base_log.csv에 실습실 값으로 계산한 세 줄 이상 (지금 {len(rows)}줄. 옮기기 전, +X 50 mm, +Y 50 mm. 연습 파일 줄은 세지 않는다)")
         return
-    report("통과", "base_log.csv에 세 줄 이상 (옮기기 전, +X 50 mm, +Y 50 mm)")
+    report("통과", "base_log.csv에 실습실 값으로 계산한 세 줄 이상 (옮기기 전, +X 50 mm, +Y 50 mm)")
     for name, a, b in (("+X로 옮김", rows[-3], rows[-2]), ("+Y로 옮김", rows[-2], rows[-1])):
         dx, dy = float(b["x_mm"]) - float(a["x_mm"]), float(b["y_mm"]) - float(a["y_mm"])
         print(f"        {name}: ΔX {dx:+.1f} mm  ΔY {dy:+.1f} mm")
@@ -164,6 +165,9 @@ def check_group_files() -> None:
 
 
 def main() -> None:
+    if not Path("2_to_base.py").exists():
+        raise SystemExit("code/D6 폴더에서 실행하세요. cd code/D6 다음에 python submit.py")
+    print("실습 5 전에는 「남은 항목」이 나오는 것이 정상이다.")
     print("실습 1")
     check_json_numbers("intrinsics.json의 fx, fy, cx, cy", "intrinsics.json", ["fx", "fy", "cx", "cy"], 1e-6, 1e5)
     check_base_target()

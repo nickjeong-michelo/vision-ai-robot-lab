@@ -59,5 +59,6 @@ cv2.namedWindow("jitter | missing", cv2.WINDOW_NORMAL)
 s = min(1000 / both.shape[1], 640 / both.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
 cv2.resizeWindow("jitter | missing", int(both.shape[1] * s), int(both.shape[0] * s))
 cv2.imshow("jitter | missing", both)
+print("창이 뜨면 아무 키나 누르면 끝납니다. 창이 뜨지 않는 환경이면 Ctrl+C로 끝내세요.")
 cv2.waitKey(0)
 cv2.destroyAllWindows()

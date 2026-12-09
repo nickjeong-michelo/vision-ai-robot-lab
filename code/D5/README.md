@@ -4,7 +4,7 @@ D4에서 만든 model.pt로 물체를 섞어 놓은 장면에서 목표 물체 �
 
 Project ⑦은 물체 하나를 찾아 옮기는 4단계(1 검출, 2 좌표, 3 모션, 4 그리퍼)다. 오늘은 1단계 검출을 한다. D9 시연에서는 오늘 고친 2_pick_target.py가 target.json을 만든다.
 
-용어: (u, v)는 사진에서 물체 중심의 위치(px), Z는 카메라에서 물체 윗면까지의 거리(mm)다. 빈 픽셀은 depth를 재지 못한 픽셀(값이 NaN 또는 0)이다.
+용어: (u, v)는 사진에서 물체 중심의 위치(px), Z는 카메라에서 물체 윗면까지의 거리(mm)다. 빈 픽셀은 depth를 재지 못한 픽셀(값이 NaN 또는 0)이다. IoU는 두 마스크가 겹친 정도(0~1), SCORE_MIN은 이 점수보다 낮은 검출을 버리는 기준이다. 정검출, 오분류, 미검출, 오검출은 D4에서 센 것과 같다.
 
 2부 · 비전알고리즘 기반 로봇 어플리케이션 · 12/17(목)
 
@@ -52,6 +52,17 @@ code/
 
 > 참고: D4 model.pt가 없으면 강사가 나눠 주는 예비 model.pt를 쓴다. 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. 코드는 code/D5에서 실행할 때 그 폴더의 model.pt를 읽는다(detector.py의 `MODEL_PATH`).
 
+> 준비: 오늘 쓰는 패키지(MechEyeAPI, opencv-python, numpy, torch, torchvision)는 D1과 D4에서 깔았다. 새 노트북이면 아래 두 줄로 깐다. D1에서 Python 3.11을 새로 깔았으면 `python`을 `py -3.11`로 바꿔 친다. `cu128` 자리는 D4 README 실습 1의 3번을 따른다. GPU가 없으면 2_pick_target.py와 3_check_with_depth.py가 CPU로 돌아가 느릴 수 있다. 오래 걸리면 강사에게 알린다.
+
+```bash
+python -m pip install MechEyeAPI opencv-python numpy
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+```
+
+> 참고: 저장소에는 예비 model.pt가 없다. model.pt가 code/D5에 없으면 2_pick_target.py와 3_check_with_depth.py가 멈추므로, 실습 2~5는 model.pt를 둔 뒤에 한다. D4를 못 했으면 강사에게 model.pt를 받는다.
+
+> 참고: 이 README의 `text` 코드 블록 명령(`cp`, `rm`)은 git bash와 PowerShell에서 모두 된다. cmd(명령 프롬프트)에서는 `cp`를 `copy`로, `rm`을 `del`로 바꿔 친다.
+
 ### 오늘 확인받을 것
 
 오늘 18시 전에 아래 파일을 조별로 확인받는다. `python submit.py`가 `모두 통과`를 출력하면 끝이다.
@@ -80,7 +91,9 @@ code/
 | 6 | 장면 과제 | — | 아래 「장면 과제: 우리 장면의 빈 픽셀」 | — | — | 5 |
 | 7 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
-카메라 차례를 기다리는 조원은 표의 1~3행을 먼저 하고, 연습 장면(`python 0_make_sample.py`)으로 6행(장면 과제)의 명령을 해 본다.
+카메라 차례를 기다리는 조원은 표의 1~3행을 먼저 하고, 연습 장면(`python 0_make_sample.py`)으로 6행(장면 과제)의 명령을 해 본다. 2_pick_target.py와 3_check_with_depth.py는 code/D5에 `model.pt`가 있어야 실행된다(0. 준비의 참고).
+
+t03은 captures/t03_floor.tiff를 남긴다. 장면 파일과 이름이 달라 섞이지 않는다. t03을 처음 상태로 다시 돌리려면 이 파일을 지운다. t10은 captures/t10_target.json을 만들었다가 지운다.
 
 예제 코드: `1_capture_scene.py`, `0_make_sample.py`
 
@@ -101,7 +114,7 @@ code/
 
 ```text
 cd code/D5
-copy ..\D4\model.pt .
+cp ../D4/model.pt .
 ```
 
 4. 조에서 카메라를 연결한 노트북 한 대로 찍는다. 처음 실행하면 빈 작업대를 먼저 찍고, 물체를 놓으라는 안내가 나오면 섞어 놓는다.
@@ -215,7 +228,7 @@ python 2_pick_target.py
 python 3_check_with_depth.py
 ```
 
-> 참고: Δu, Δv가 몇 px, ΔZ가 몇 mm 안이면 마스크에서 값을 맞게 구한 것이다. 원통처럼 둥근 물체는 Δ각도가 ±90이어도 오류가 아니다(생각해보기 2).
+> 참고: Δu, Δv가 몇 px, ΔZ가 몇 mm 안이면 마스크에서 값을 맞게 구한 것이다. 원통처럼 둥근 물체는 Δ각도가 0이든 ±90이든 오류가 아니다(OpenCV 버전에 따라 −90 대신 0이 나오기도 한다. 생각해보기 2).
 
 ### 실행 결과
 
@@ -263,14 +276,14 @@ python 3_check_with_depth.py
 
 목표: 클래스가 TARGET인 물체 중 점수가 가장 높은 것을 골라 target.json에 저장한다.
 
-시간: 필수 48분 / 전체 55분
+시간: 필수 48분 / 전체 55분. 13:15–14:25 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
 | 1 | `t10_remove_old.py` | 3 | 지난 파일 지우기 (파일이 없어도 오류 없이) | 두 번째 실행에서 오류가 나는가? | 두 번째 줄도 오류 없이 False인 것은 어느 인자 덕분인가 | 3 |
 | 2 | `t11_json_korean.py` | 3 | 한글 그대로 | `"name"` 뒤에 보이는 글자는? | 한글을 그대로 두는 인자를 지우고 실행하면 name이 어떻게 보이나 | 2 |
 | 3 | `t12_json_indent.py` | 3 | 들여쓰기 2칸 | JSON 글자가 몇 줄로 나오는가? | 들여쓰기 인자를 지우고 실행하면 JSON 글자가 몇 줄로 바뀌나 | 2 |
-| 4 | `t13_choose_target.py` | 4 | 클래스가 TARGET인 물체만 남기는 리스트 | 후보 수는? | 점수 0.98인 물체는 왜 후보에 없나 | 3 |
+| 4 | `t13_choose_target.py` | 4 | 클래스가 TARGET인 물체만 남기는 조건 (`if` 뒤) | 후보 수는? | 점수 0.98인 물체는 왜 후보에 없나 | 3 |
 | 5 | `t14_best_score.py` | 4 | 점수가 가장 높은 후보를 고르는 key | 후보 둘일 때 고르는 u는? | 「후보 없음」에서 None이 나온 것은 어느 줄 때문인가 | 3 |
 | 6 | `2_pick_target.py` | 5 | 빈칸 2 (t13과 같은 줄), TARGET 고치기 | — | — | 6 |
 | 7 | 예상 | — | 순서 3의 예상을 찍기 전에 조원에게 말로 하기 | — | — | 4 |
@@ -316,13 +329,13 @@ python 2_pick_target.py
 4. target.json을 열어 값을 본다. 그 파일을 `target_before.json`으로 복사해 둔다.
 
 ```text
-copy target.json target_before.json
+cp target.json target_before.json
 ```
 
 5. 장면 과제: 목표 물체를 제자리에서 손으로 약 90° 돌리고 다시 찍어 실행한다. 실행한 뒤 target.json을 `target_rot90.json`으로 복사한다. `python submit.py`가 u, v와 angle_deg가 각각 얼마나 바뀌었는지 보여 준다. 긴 변 방향이 바뀌었으니 angle_deg도 크게 바뀌어야 한다. 단 목표 물체가 원통(TARGET = 2)이면 각도가 거의 안 바뀌는 것이 정상이다(아래 도전). 거의 그대로면 target.png의 주황 사각형을 본다.
 
 ```text
-copy target.json target_rot90.json
+cp target.json target_rot90.json
 ```
 
 6. 목표 물체를 모두 치우고 다시 찍어 실행한다. 아래 줄이 나오고 target.json이 없어야 한다. 폴더에 파일이 없는 것을 강사 확인에서 보여 준다.
@@ -372,7 +385,7 @@ target.json 예시:
 
 목표: 물체 자리와 각도를 바꿔 가며 10번 실행하고, 1단계 성공 횟수와 실패 유형을 센다. 실행 결과는 runs.csv에 한 줄씩 쌓인다.
 
-시간: 필수 47분 / 전체 50분
+시간: 필수 47분 / 전체 50분. 14:40–15:45 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -398,7 +411,7 @@ target.json 예시:
 1. 시작하기 전에 runs.csv를 지운다. 실습 3에서 실행한 줄이 10회에 섞이지 않게 하기 위해서다.
 
 ```text
-del runs.csv
+rm runs.csv
 ```
 
 2. 물체 자리와 각도를 바꾸고, 찍고, 실행한다. 회마다 captures/target.png를 본다. 실행할 때마다 runs.csv에 한 줄(찾은 물체 수, 목표 물체를 찾았는지, class, score, u, v, Z, 각도)이 덧붙는다. `python submit.py`는 앞 10줄을 10회로 읽는다.
@@ -448,7 +461,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 
 목표: 실패한 회의 원인을 찾고, 조가 D6부터 함께 쓸 설정을 정한다. 다시 학습하지 않는다.
 
-시간: 필수 58분 / 전체 65분
+시간: 필수 58분 / 전체 65분. 16:00–17:20 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -494,7 +507,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 
 ### 장면 과제: SCORE_MIN을 올리면
 
-실패한 회와 같은 장면(captures를 바꾸지 않는다)으로, detector.py의 SCORE_MIN을 아래 값으로 바꿔 가며 `python 2_pick_target.py`를 실행한다. 출력에서 「찾은 물체:」로 시작하는 줄의 개수를 본다(그 앞에 「제외: …」 줄이나 GPU 경고 줄이 나올 수 있다). 실행할 때마다 SCORE_MIN과 찾은 물체 수가 runs.csv에 한 줄씩 저장된다. 끝나면 SCORE_MIN을 조 설정값으로 되돌리고, 순서 4의 다시 실행은 그 뒤에 한다.
+실패한 회와 같은 장면(captures를 바꾸지 않는다)으로, detector.py의 SCORE_MIN을 0.3, 0.5, 0.7, 0.9 네 값으로 차례로 바꿔 가며 `python 2_pick_target.py`를 실행한다. 출력에서 「찾은 물체:」로 시작하는 줄의 개수를 본다(그 앞에 「제외: …」 줄이나 GPU 경고 줄이 나올 수 있다). 실행할 때마다 SCORE_MIN과 찾은 물체 수가 runs.csv에 한 줄씩 저장된다. `python submit.py`는 네 값이 모두 있는지 본다. 끝나면 SCORE_MIN을 조 설정값으로 되돌리고, 순서 4의 다시 실행은 그 뒤에 한다.
 
 `python submit.py`의 실습 5 줄이 SCORE_MIN 네 값의 찾은 물체 수를 보여 준다. 찾은 물체 수가 처음 줄어드는 SCORE_MIN과, 점수가 가장 낮은 물체의 클래스와 점수(SCORE_MIN 0.5의 물체 표에서 본다)는 강사 확인에서 말로 답한다.
 
@@ -509,7 +522,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 ## 생각해보기
 
 1. 물체의 Z를 중심 한 점의 depth가 아니라 마스크 안 depth의 중앙값으로 구하는 이유는 무엇일까? 빈 픽셀이 섞이면 어떻게 될까?
-2. 원통의 Δ각도가 ±90이어도 오류가 아닌 이유는 무엇일까?
+2. 원통의 Δ각도가 0이나 ±90이어도 오류가 아닌 이유는 무엇일까?
 3. `2_pick_target.py`는 목표 물체를 못 찾으면 지난번 target.json을 지운다. 지우지 않으면 D6에서 어떤 문제가 생길까?
 
 ## 잘 안 될 때
@@ -525,6 +538,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 | 목표 물체(클래스 …)가 없습니다 | 목표 물체가 장면에 있는지 본다. 있으면 미검출이므로 실습 4에서 실패 유형을 미검출로 센다 |
 | 제외: 클래스 … (마스크 안이 모두 빈 픽셀) | 그 물체 위 depth가 모두 빈 픽셀이다. 강사에게 알린다 |
 | 3_check_with_depth.py에 매칭 없음이 많다 | captures/floor_depth.tiff가 지금 작업대를 찍은 것인지 본다. 아니면 지우고 다시 찍는다 |
+| ModuleNotFoundError: No module named 'mecheye' (1_capture_scene.py) | MechEyeAPI를 깐 Python과 실행한 Python이 같은지 본다. 0. 준비의 설치 명령을 `python -m pip`로 다시 실행한다. D1에서 3.11을 새로 깔았으면 `py -3.11 -m pip install MechEyeAPI opencv-python numpy`, 실행도 `py -3.11 1_capture_scene.py`로 한다 |
 | 카메라 목록이 비어 있다 | D1 README 0-4 카메라 연결 확인. Mech-Eye Viewer가 아직 연결 중이면 끊는다 |
 
 ## 마무리

@@ -10,7 +10,7 @@ dist = np.array([4.1, 2.8, 12.6, 2.2, 3.9])  # 연습 값 (mm). 자로 잰 값�
 for n, d in enumerate(dist, start=1):  # 회 번호는 1부터
     print(f"{n}회: {d:.1f} mm")
 
-# TODO(빈칸): 가장 큰 거리가 몇 번째 회인지 쓴다. np.argmax는 0부터 세므로 1을 더한다.
+# TODO(빈칸): 가장 큰 거리가 몇 번째 회인지 쓴다. np.argmax는 0부터 세므로 1을 더한다. 결과는 int()로 감싸 정수로 만든다.
 worst = ____
 print(f"가장 큰 회: {worst}번, 거리 {dist[worst - 1]:.1f} mm")
 print(f"나머지 4회 중 최대: {np.delete(dist, worst - 1).max():.1f} mm")

@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def todo_list(blob_dir):
-    # TODO(빈칸): blob_dir 안의 npz 파일을 이름 순서로 모은다.
+    # TODO(빈칸): blob_dir 안의 npz 파일을 이름 순서로 모은다. blob_dir.glob("*.npz")가 파일을 찾고, sorted(...)가 순서를 맞춘다.
     return ____
 
 

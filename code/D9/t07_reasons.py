@@ -12,7 +12,7 @@ rows = [
     {"결과": "2단계 검출", "멈춘 이유": "TARGET이 클래스에 없습니다"},
 ]
 
-# TODO(빈칸): 결과가 「완주」가 아닌 줄만 센다. 비교 연산자 하나를 쓴다.
+# TODO(빈칸): 결과가 「완주」가 아닌 줄만 센다. 「완주와 같지 않다」는 연산자 하나를 쓴다.
 reasons = Counter((r["결과"], r["멈춘 이유"]) for r in rows if r["결과"] ____ "완주")
 for (stage, reason), n in reasons.most_common():
     print(f"  {n}회  {stage}: {reason}")

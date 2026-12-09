@@ -8,7 +8,7 @@ from pathlib import Path
 LABEL_DIR = Path("labels")
 CLASSES = {1: "상자", 2: "원통", 3: "판"}
 
-# TODO(빈칸): 폴더 이름에서 번호와 이름 사이에 들어가는 글자 하나. 예: labels/1_상자
+# TODO(빈칸): 폴더 이름에서 번호와 이름 사이에 들어가는 글자 하나를 따옴표 안에 적는다. 예: labels/1_상자
 SEP = ____
 
 for k, name in CLASSES.items():

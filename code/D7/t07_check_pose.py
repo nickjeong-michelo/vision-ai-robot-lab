@@ -7,6 +7,8 @@
 import sys
 from pathlib import Path
 
+if not Path("../D6/robot_io.py").exists():
+    raise SystemExit("../D6/robot_io.py가 없습니다. code/D7 폴더에서 실행하세요: cd code/D7")
 sys.path.insert(0, "../D6")  # code/D6 폴더의 robot_io.py를 읽는다
 import robot_io
 
@@ -16,7 +18,7 @@ cases = [("정상", -250, 200, 80), ("낮음", 98, 22.3, 20), ("범위 밖", -40
 for name, y, z, speed in cases:
     pose = robot_io.Pose(400.0, y, z, limits.tool_rotation_deg)
     try:
-        # TODO(빈칸): D6 robot_io에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다.
+        # TODO(빈칸): D6 robot_io에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다. D6 robot_io.py에서 이름이 check_로 시작하는 def 줄을 찾는다.
         robot_io.____(limits, pose, speed)
         print(f"{name}: 통과")
     except robot_io.SafetyError as e:

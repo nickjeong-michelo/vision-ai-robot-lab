@@ -25,7 +25,10 @@ LOG_PATH = Path("captures") / "base_log.csv"
 def read_json(path: Path, how: str) -> dict:
     if not path.exists():
         raise SystemExit(f"{path.as_posix()}이 없습니다. {how}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 이 파일을 만드는 단계를 다시 실행하세요: {how}") from None
 
 
 def load_intrinsics(path: Path = INTRINSICS_PATH) -> dict:
@@ -42,7 +45,7 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
 
     앞 단원 extrinsic 결과 파일의 모양이 다르면 이 함수만 고친다.
     """
-    data = read_json(path, "연습이면 0_make_sample.py를 실행하고, 실습실이면 앞 단원 extrinsic 결과를 이 형식으로 옮기세요.")
+    data = read_json(path, "code/D6 폴더에서, 연습이면 python 0_make_sample.py를 실행하세요. 실습실이면 앞 단원 extrinsic 결과(없으면 강사에게 받으세요)를 README 실습 2 순서 1의 형식(이동 성분 mm)으로 T_base_cam.json에 옮기세요.")
     t = np.array(data.get("T_base_cam"), dtype=float)
     if t.shape != (4, 4) or not np.allclose(t[3], [0, 0, 0, 1]):
         raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")
@@ -57,7 +60,7 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
 def pixel_to_camera(u: float, v: float, z: float, k: dict) -> np.ndarray:
     """픽셀 (u, v)와 depth Z(mm) → 카메라 좌표 (X, Y, Z) mm."""
     x = (u - k["cx"]) * z / k["fx"]
-    # TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, cy, fy).
+    # TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, k["cy"], k["fy"]).
     y = ____
     return np.array([x, y, z])
 
@@ -65,7 +68,7 @@ def pixel_to_camera(u: float, v: float, z: float, k: dict) -> np.ndarray:
 def camera_to_base(t_base_cam: np.ndarray, p_cam: np.ndarray) -> np.ndarray:
     """카메라 좌표 → 로봇 베이스 좌표. 4×4 행렬에 곱하려고 끝에 1을 붙인다."""
     p = np.append(p_cam, 1.0)  # (X, Y, Z, 1)
-    # TODO(빈칸 2): 4×4 행렬 t_base_cam과 p를 곱한 결과(@)에서 앞 3개만 남긴다.
+    # TODO(빈칸 2): t05와 같은 줄이다(변수 이름만 T에서 t_base_cam으로 다르다). 4×4 행렬 t_base_cam과 p를 곱한 결과(@)에서 앞 3개만 남긴다.
     p_base = ____
     return p_base
 
@@ -82,7 +85,7 @@ def append_log(result: dict) -> None:
 
 def main() -> None:
     BASE_PATH.unlink(missing_ok=True)  # 이번에 못 바꾸면 지난 결과가 남지 않게 먼저 지운다
-    target = read_json(TARGET_PATH, "D5 2_pick_target.py를 먼저 실행하세요. 목표 물체가 없으면 만들어지지 않습니다.")
+    target = read_json(TARGET_PATH, "터미널이 code/D6 폴더인지 먼저 확인하세요(cd code/D6). 폴더가 맞으면 code/D5 폴더에서 python 2_pick_target.py를 먼저 실행하세요. 연습이면 먼저 python 0_make_sample.py를 실행하고, code/D5에 model.pt가 있어야 합니다(없으면 강사에게 받으세요). 목표 물체가 없으면 만들어지지 않습니다.")
     k = load_intrinsics()
     t_base_cam, practice_ext = load_extrinsic()
     practice_files = [name for name, is_practice in (("intrinsics.json", k.get("practice") is True),

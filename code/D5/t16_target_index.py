@@ -11,6 +11,6 @@ objects = [
 ]
 target = max((o for o in objects if o["label"] == 1), key=lambda o: o["score"])
 
-# TODO(빈칸): objects 중 target과 같은 물체(is)의 위치 번호 i를 찾는다. next(… for i, o in enumerate(objects) if …)를 쓴다.
+# TODO(빈칸): objects 중 target과 같은 물체(is)의 위치 번호 i를 찾는다. next(… for i, o in enumerate(objects) if …)를 쓴다. next(식)은 식이 내놓는 첫 값을 꺼낸다.
 k = ____
 print(f"목표 물체: #{k}  점수 {target['score']}")

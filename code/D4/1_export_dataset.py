@@ -25,6 +25,12 @@ import numpy as np
 from photo_dataset import DATA_DIR
 
 D3_DIR = Path("../D3")
+for name in ("find_objects.py", "2_crop_blobs.py"):
+    path = D3_DIR / name
+    if not path.exists():
+        raise SystemExit(f"{path}가 없습니다. 터미널이 code/D4 폴더인지 확인하고 `cd code/D4`로 옮긴 뒤 다시 실행하세요. 폴더가 맞으면 D3 파일이 있는지 본다.")
+    if "_" * 4 in path.read_text(encoding="utf-8"):
+        raise SystemExit(f"{path}에 채우지 않은 빈칸이 있습니다. D3에서 이 파일의 빈칸을 채운 뒤 다시 실행하세요.")
 sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 find_objects = importlib.import_module("find_objects").find_objects  # D3 조 값(H_MIN, MIN_AREA) 그대로
 MARGIN = importlib.import_module("2_crop_blobs").MARGIN  # D3에서 자른 것과 같은 여백으로 비교한다

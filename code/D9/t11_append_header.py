@@ -11,7 +11,7 @@ log = Path(tempfile.mkdtemp()) / "demo_log.csv"
 
 
 def write_demo(row: list[str]) -> None:
-    # TODO(빈칸): 파일이 아직 없는지. 열기 전에 물어야 한다. 열면 파일이 생긴다.
+    # TODO(빈칸): 파일이 아직 없는지(Path의 exists()에 not을 붙인다). 열기 전에 물어야 한다. 열면 파일이 생긴다.
     new = ____
     with log.open("a", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

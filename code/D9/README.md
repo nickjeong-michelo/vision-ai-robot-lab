@@ -46,13 +46,25 @@
      D9/   1_demo.py, 2_summarize_log.py
    ```
 
-2. D8 `1_pick_place.py`의 빈칸 2개가 채워져 있는지 본다. 남아 있으면 `1_demo.py`가 아래 메시지를 내고 멈춘다.
+2. D8 `1_pick_place.py`의 빈칸 2개와 D7 `2_move_path.py`의 빈칸 2개가 채워져 있는지 본다. D8 4단계가 D7 `2_move_path.py`를 가져다 쓰기 때문이다. 어느 한 파일에 남아 있으면 `1_demo.py`가 시연 전에 아래 형식의 메시지를 내고 멈춘다. 메시지의 파일 이름이 빈칸이 남은 파일이다.
 
    ```text
-   ../D8/1_pick_place.py에 빈칸(____)이 남아 있습니다. D8 빈칸을 먼저 채우세요.
+   ../D8/1_pick_place.py에 빈칸(____)이 남아 있습니다. 해당 날의 빈칸을 먼저 채우세요. …
    ```
 
-3. 2단계 검출이 쓰는 `model.pt`가 `code/D5/model.pt`에 있는지 본다. D5~D8에서 쓴 파일이 그대로 있으면 된다. 없으면 강사가 나눠 준다.
+3. 2단계 검출이 쓰는 `model.pt`가 `code/D5/model.pt`에 있는지 본다. D5~D8에서 쓴 파일(D5 `model.pt`, D6 `intrinsics.json`·`T_base_cam.json`·`robot.json`, D7 `place.json`)이 그대로 있으면 된다. `model.pt`가 없으면 강사가 나눠 주는 파일을 `code/D5`에 `model.pt`라는 이름으로 둔다. D6, D7 파일이 없으면 연습 시연 전에 각 폴더에서 연습 파일을 만든다.
+
+   ```bash
+   cd code/D6
+   python 0_make_sample.py
+   cd ../D7
+   python 0_make_sample.py
+   cd ../D9
+   ```
+
+   > 참고: 이 두 명령은 연습 파일을 만든다. 실습실 값으로 만든 파일이 이미 있으면 덮어쓰지 않는다. 실습 3 전에 연습 파일로 바꾼 노트북이면 D6, D7 파일을 실습실 값으로 되돌린다.
+
+4. 연습 시연은 D5 환경(torch, opencv)이 있어야 한다. `ModuleNotFoundError: No module named 'torch'`가 나면 D4 README 실습 1의 설치 명령을 실행한다: `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`. `cv2`가 없다는 오류면 D1 README의 `python -m pip install MechEyeAPI opencv-python numpy`를 실행한다. 3.11을 따로 깔았으면 `python`을 `py -3.11`로 바꿔 쓴다.
 
 ### 오늘 확인받을 것
 
@@ -85,7 +97,7 @@
 | 7 | 장면 과제 | — | 아래 「장면 과제: 우리 조 한 회 시간」 | — | — | 8 |
 | 8 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
-> t01은 `run_once()`의 새 줄 고르기, t02는 `ask_do()`의 y/n 처리, t03은 회마다 장면 번호 늘리기, t04는 `check_d8()`의 빈칸 검사를 미리 연습한다.
+> t01은 `run_once()`의 새 줄 고르기, t02는 `ask_do()`의 y/n 처리, t03은 회마다 장면 번호 늘리기, t04는 `check_d8()`의 빈칸 검사(코드에 남은 이름만 센다)를 미리 연습한다.
 
 **예제 코드:** `1_demo.py`
 
@@ -94,7 +106,7 @@
 | 함수 | 하는 일 |
 |---|---|
 | `read_rows()` | CSV 파일을 줄 목록으로 읽는다 |
-| `check_d8()` | D8의 `2_run_all.py`가 없거나 `1_pick_place.py`에 빈칸이 남았으면 시연 전에 멈춘다. 시연 중에 같은 이유로 N번 멈추지 않게 한다 |
+| `check_d8()` | D8의 `2_run_all.py`가 없거나 D8 `1_pick_place.py`, D7 `2_move_path.py`에 빈칸이 남았으면 시연 전에 멈춘다. 시연 중에 같은 이유로 N번 멈추지 않게 한다 |
 | `run_once()` | D8 `2_run_all.py`를 한 번 실행하고, 그 실행이 `run_log.csv`에 더한 줄을 돌려준다 |
 | `ask_do()` | 실습실에서 완주한 회마다 I/O 화면을 본 사람에게 DO 순서를 y/n으로 묻는다 (예 / 아니오) |
 | `write_demo()` | `demo_log.csv`에 한 줄을 더한다 |
@@ -207,7 +219,7 @@
    python 2_summarize_log.py ../D8/run_log.csv
    ```
 
-   > 참고: 연습 데이터로 실행한 예다. 멈춘 3회는 D8 실습 4에서 일부러 망가뜨린 실행이고, 여러분의 기록에는 D8 실습실 실행도 들어 있다.
+   > 참고: 연습 데이터로 실행한 예다. 멈춘 3회는 D8 실습 4에서 일부러 망가뜨린 실행이고, 여러분의 기록에는 D8 실습실 실행도 들어 있다. D9 연습(`1_demo.py`)도 이 파일에 줄을 더한다(한 번에 5줄, 장면 5~9). 그래서 연습 묶음의 횟수와 완주 수는 D8 연습 줄에 D9 연습 줄을 더한 값이라 아래 예시의 8회보다 많을 수 있다.
 
 5. 여러분의 D8 기록에서 실습실 묶음의 결과가 `captures/summary_run_log.json`에 저장된다. 실습 4와 실습 5의 `real` 줄이 들어 있으면 그 줄은 빼고 몇 회인지 강사 확인에서 말한다.
 
@@ -253,7 +265,7 @@ NameError: name '____' is not defined
 
 목표: 실습실 카메라와 로봇으로 4단계를 연속 5회 실행한다. 강사와 함께 조마다 차례로 한다. 로봇이 조에 1대뿐이라 차례를 기다리는 시간이 길다. 그 시간에는 t09~t12를 풀고 연습 시연을 하고 다른 조 시연을 보고 실패 사례 후보를 찾는다.
 
-시간: 필수 100분 / 전체 110분 (조 4개면 우리 차례 약 27분, 기다리는 동안 약 73분)
+시간: 필수 100분 / 전체 110분. 13:15–15:35 중 30분은 쉬는 시간이다. (조 4개면 우리 차례 약 27분, 기다리는 동안 약 73분)
 
 | 순서 | 구간 | 파일·할 일 | 난이도 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -358,7 +370,7 @@ NameError: name '____' is not defined
 
 목표: t13으로 기록을 시연마다 묶는 줄을 풀고, 실습실 시연 기록을 정리해 완주 k/N을 내고, 실패 사례 하나를 남이 읽을 수 있게 쓴다.
 
-시간: 필수 22분 / 전체 25분
+시간: 필수 22분 / 전체 25분. 15:35–16:15 중 15분은 쉬는 시간이다.
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
@@ -451,10 +463,16 @@ NameError: name '____' is not defined
 |---|---|
 | ../D8/2_run_all.py가 없습니다 | code/D9를 code/D8 옆에 둔다 |
 | ../D8/1_pick_place.py에 빈칸(____)이 남아 있습니다 | D8 빈칸 2개를 먼저 채운다 |
+| ../D7/2_move_path.py에 빈칸(____)이 남아 있습니다 | D7 빈칸 2개를 먼저 채운다 (D8 4단계가 이 파일을 쓴다) |
+| ../D7/2_move_path.py가 없습니다 / place.json이 없습니다 / T_base_cam.json이 없습니다 | 연습이면 D6, D7 폴더에서 `python 0_make_sample.py` (0. 준비 3번) |
+| ModuleNotFoundError: No module named 'torch' | 0. 준비 4번의 설치 명령 |
 | 2_run_all.py가 run_log.csv에 기록을 남기지 않았습니다 | 바로 위 오류를 강사에게 보여 준다 |
-| NameError: name '____' is not defined | 2_summarize_log.py 빈칸을 아직 채우지 않았다 |
-| t파일에서 SyntaxError: invalid syntax | 빈칸(`____`)을 아직 채우지 않았다 |
+| NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다. 오류 줄 위의 파일 이름을 본다. t01~t05, t08~t13이거나 2_summarize_log.py다 |
+| SyntaxError: invalid syntax (t06, t07) | t06, t07의 빈칸(`____`)을 아직 채우지 않았다. 이 두 파일은 빈칸이 연산자 자리라 NameError 대신 SyntaxError가 난다 |
+| NameError: name '완주' is not defined | 2_summarize_log.py 빈칸 1에 글자 값을 따옴표 없이 썼다. `"완주"`처럼 따옴표로 감싼다 |
 | demo_log.csv 파일이 없습니다 | 1_demo.py를 먼저 실행한다 |
+| 2_summarize_log.py ../D8/run_log.csv의 연습 횟수가 예시의 8회보다 많다 (예: 완주 10/13) | D9 연습 줄이 섞인 것이다. 장면 열이 5~9인 연습 줄이 D9 연습이다. 엑셀로 열어 그 줄 수를 세어 빼고 읽는다 |
+| 연습을 잘못 돌려 run_log.csv에 쓸모없는 줄이 쌓였다 | ../D8/run_log.csv는 통째로 지우지 않는다(D8 submit.py가 읽는다). 엑셀로 열어 장면 열이 5~9인 연습 줄만 지우고 저장한다. D9의 demo_log.csv는 지우거나 `demo_log_옛것.csv`로 이름을 바꾼다. 다음 실행에서 새로 만든다 |
 | n단계 …에서 멈췄습니다 | 다음 회로 간다. 고치는 것은 시연이 끝난 뒤 |
 | 경유점 n(이름)로 가는 중에 … 멈췄습니다 | 실습 3의 멈춘 곳 표대로 한 뒤 다음 회 |
 

@@ -13,9 +13,18 @@ PLACE_PATH = Path("place.json")
 
 
 def main() -> None:
+    if not BASE_PATH.parent.exists():
+        raise SystemExit("../D6 폴더가 없습니다. code/D7 폴더에서 실행하세요: cd code/D7")
     if not BASE_PATH.exists():
         raise SystemExit("../D6/base_target.json이 없습니다. 물체를 놓을 곳에 두고 D5, D6을 먼저 실행하세요.")
     base = json.loads(BASE_PATH.read_text(encoding="utf-8"))
+    if PLACE_PATH.exists() and base.get("practice") is not False:
+        try:
+            old_practice = json.loads(PLACE_PATH.read_text(encoding="utf-8")).get("practice")
+        except ValueError:
+            old_practice = True
+        if old_practice is False:
+            raise SystemExit("그대로 둠: place.json은 실습실 값인데 ../D6/base_target.json은 연습 파일입니다. 덮어쓰려면 place.json을 지우고 다시 실행하세요.")
     place = {
         "practice": base.get("practice") is not False,
         "name": "놓을 곳",

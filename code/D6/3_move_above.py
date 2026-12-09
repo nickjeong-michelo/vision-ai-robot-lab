@@ -31,10 +31,16 @@ def append_log(real: bool, name: str, pose: robot_io.Pose) -> None:
 
 
 def main() -> None:
-    real = sys.argv[1:] == ["real"]
+    args = sys.argv[1:]
+    if args not in ([], ["real"]):
+        raise SystemExit(f"모드는 소문자 real만 쓴다. '{' '.join(args)}'는 쓸 수 없다. 연습은 인자 없이 python 3_move_above.py, 실습실은 python 3_move_above.py real")
+    real = args == ["real"]
     if not BASE_PATH.exists():
         raise SystemExit("base_target.json이 없습니다. 2_to_base.py를 먼저 실행하세요.")
-    base = json.loads(BASE_PATH.read_text(encoding="utf-8"))
+    try:
+        base = json.loads(BASE_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise SystemExit("base_target.json이 깨져 있습니다. 2_to_base.py를 다시 실행해 새로 만드세요.") from None
     limits = robot_io.load_limits()
     if real and base.get("practice") is not False:
         raise SystemExit("base_target.json을 연습 파일로 계산했습니다. 실습실 intrinsics.json, T_base_cam.json으로 다시 계산하세요.")

@@ -15,15 +15,25 @@ import numpy as np
 DATA_DIR = Path("dataset")
 
 
+def read_json(name: str):
+    """dataset 폴더의 json 파일을 읽는다. 없으면 어떻게 만드는지 알려 주고 멈춘다."""
+    path = DATA_DIR / name
+    if not path.exists():
+        raise SystemExit(
+            f"{path}가 없습니다. code/D4 폴더에서 python 1_export_dataset.py를 먼저 실행하세요. "
+            "예비 model.pt를 받았어도 이 단계는 필요합니다."
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def load_classes() -> dict[int, str]:
     """클래스 번호 → 이름."""
-    raw = json.loads((DATA_DIR / "classes.json").read_text(encoding="utf-8"))
-    return {int(k): name for k, name in raw.items()}
+    return {int(k): name for k, name in read_json("classes.json").items()}
 
 
 def load_split() -> dict[str, list[str]]:
     """{"train": [사진 이름...], "val": [사진 이름...]}."""
-    return json.loads((DATA_DIR / "split.json").read_text(encoding="utf-8"))
+    return read_json("split.json")
 
 
 def load_photo(shot: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

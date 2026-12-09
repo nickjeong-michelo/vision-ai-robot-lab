@@ -15,7 +15,7 @@ def long_side_angle(w, h, angle):
 print("돌린 각도 → u, v, 긴 변 각도")
 for deg in (30, 120):  # 120°는 30°에서 90° 더 돌린 것
     pts = cv2.boxPoints(((200, 150), (120, 60), deg))  # 중심 (200, 150), 120 × 60 사각형
-    # TODO(빈칸): pts를 감싸는 가장 작은 회전 사각형을 구한다.
+    # TODO(빈칸): pts를 감싸는 가장 작은 회전 사각형을 구한다. D2·D3에서 쓴 cv2.minAreaRect에 pts를 넘긴다.
     rect = ____
     (u, v), (w, h), angle = rect
     print(f"{deg:3d}° → u {u:.1f}  v {v:.1f}  각도 {long_side_angle(w, h, angle):5.1f}")

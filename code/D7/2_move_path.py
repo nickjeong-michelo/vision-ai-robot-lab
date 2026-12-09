@@ -37,7 +37,10 @@ LOG_PATH = Path("captures") / "path_log.csv"
 def read_json(path: Path, hint: str) -> dict:
     if not path.exists():
         raise SystemExit(f"{path.as_posix()}이 없습니다. {hint}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. {hint}") from None
 
 
 def make_path(target: dict, place: dict, rotation: tuple[float, float, float]) -> list[tuple]:
@@ -70,7 +73,7 @@ def check_path(path: list[tuple], limits) -> None:
     """움직이기 전에 경유점을 모두 검사한다. 하나라도 걸리면 SafetyError."""
     for n, ((name, pose, speed), seconds) in enumerate(zip(path, segment_seconds(path)), 1):
         try:
-            # TODO(빈칸 2): D6 robot_io에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다.
+            # TODO(빈칸 2): D6 robot_io.py에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다. 이름이 check_로 시작하는 def 줄을 찾는다.
             robot_io.____(limits, pose, speed)
         except robot_io.SafetyError as e:
             raise robot_io.SafetyError(f"경유점 {n} {name}: {e}") from None
@@ -102,7 +105,12 @@ def append_log(real: bool, target: dict, path: list[tuple], times: list[float]) 
 
 
 def main() -> None:
+    if sys.argv[1:] not in ([], ["real"]):
+        raise SystemExit(f"모드는 소문자 real만 쓴다. '{' '.join(sys.argv[1:])}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실습실은 python 2_move_path.py real")
     real = sys.argv[1:] == ["real"]
+    for no, line in enumerate(Path(__file__).read_text(encoding="utf-8").splitlines(), 1):
+        if "_" * 4 in line and not line.lstrip().startswith("#"):
+            raise SystemExit(f"2_move_path.py {no}번째 줄에 빈칸이 남아 있습니다. 빈칸 1(make_path), 빈칸 2(check_path)를 채우고 다시 실행하세요.")
     target = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
     place = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
     if not ROBOT_PATH.exists():
@@ -113,7 +121,7 @@ def main() -> None:
             if data.get("practice") is not False:
                 raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실습실 장비로 다시 만드세요.")
     if math.dist((target["x_mm"], target["y_mm"]), (place["x_mm"], place["y_mm"])) < SAME_SPOT_MM:
-        raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 D5, D6을 다시 실행하세요.")
+        raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 D5, D6을 다시 실행하세요. 연습이면 D5에서 python 0_make_sample.py 1처럼 다른 장면 번호로 다시 만든 뒤 D5, D6을 다시 실행합니다.")
     for label, spot in (("물체", target), ("놓을 곳", place)):
         if spot["z_mm"] + DOWN_MM >= SAFE_Z_MM:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {SAFE_Z_MM:.0f} mm 이상입니다.")

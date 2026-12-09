@@ -28,7 +28,7 @@ def load(path: Path) -> list[dict[str, str]]:
 
 def summarize(name: str, rows: list[dict[str, str]]) -> dict:
     print(f"\n[{name}]  {len(rows)}회")
-    # TODO(빈칸 1): 4단계를 끝까지 간 회의 결과 칸 값. run_log.csv의 결과 열을 열어 본다.
+    # TODO(빈칸 1): 4단계를 끝까지 간 회의 결과 칸 값. run_log.csv의 결과 열을 열어 본다. 글자 값이라 따옴표로 감싼다.
     finished = [r for r in rows if r["결과"] == ____]
     done = [r for r in finished if r.get("DO 확인") != "아니오"]
     print(f"완주 {len(done)}/{len(rows)}")

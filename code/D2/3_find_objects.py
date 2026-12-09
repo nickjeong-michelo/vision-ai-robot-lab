@@ -3,7 +3,7 @@
 실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 결과: 터미널에 물체 표, captures/mask.png, captures/objects.png, captures/objects.json. 아무 키나 누르면 창이 닫힌다
 - 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
-- 이름을 붙여 실행하면(python 3_find_objects.py center) 물체 표를 captures/objects_center.json에 저장하고 threshold_log.csv에는 쓰지 않는다.
+- 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에 저장하고 threshold_log.csv에는 쓰지 않는다.
 - 빈칸 두 줄은 t07_mask.py, t11_min_area.py에서 채운 줄과 같다.
 - D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
 """
@@ -55,8 +55,10 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     height = np.where(valid, floor - depth, 0).astype(np.float32)
 
-    # TODO(빈칸 1): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. t07과 같다.
+    # TODO(빈칸 1): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. t07과 같다. 끝에 .astype(np.uint8)이 필요하다.
     mask = ____
+    if mask.dtype != np.uint8:
+        raise SystemExit(f"빈칸 1의 mask가 uint8이 아니라 {mask.dtype}입니다. t07처럼 .astype(np.uint8)를 붙이세요.")
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
@@ -116,11 +118,21 @@ def save_results(name: str, objects: list[dict]) -> None:
 
 
 def main() -> None:
+    name = "objects"
+    if len(sys.argv) > 2:
+        raise SystemExit(f"실행 인자는 하나만 쓴다(입력: {' '.join(sys.argv[1:])}). python 3_find_objects.py center처럼 쓴다.")
+    if len(sys.argv) > 1:
+        if sys.argv[1] not in ("center", "edge"):
+            raise SystemExit(f"실행 인자는 center나 edge만 쓴다(입력: {sys.argv[1]}). 실습 3은 인자 없이 python 3_find_objects.py로 실행한다.")
+        name = f"objects_{sys.argv[1]}"
+    missing = [p for p in (FLOOR_PATH, SCENE_DEPTH_PATH, SCENE_COLOR_PATH) if not Path(p).exists()]
+    if missing:
+        raise SystemExit(f"{', '.join(missing)}가 없습니다. code/D2 폴더(cd code/D2)에서 실행했는지 보고, 카메라가 있으면 1_capture_pair.py, 없으면 0_make_sample.py를 먼저 실행하세요.")
     floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
     depth = cv2.imread(SCENE_DEPTH_PATH, cv2.IMREAD_UNCHANGED)
     color = cv2.imread(SCENE_COLOR_PATH)
     if floor is None or depth is None or color is None:
-        raise SystemExit("captures 폴더에 영상이 없습니다. 1_capture_pair.py를 먼저 실행하세요.")
+        raise SystemExit("captures 폴더의 영상을 읽지 못했습니다. 1_capture_pair.py(카메라) 또는 0_make_sample.py(연습 영상)를 다시 실행하세요.")
     if floor.shape != depth.shape or color.shape[:2] != depth.shape:
         raise SystemExit("영상 크기가 서로 다릅니다. 강사에게 알려 주세요.")
 
@@ -133,8 +145,8 @@ def main() -> None:
     result = draw(color, objects)
     cv2.imwrite("captures/mask.png", mask)
     cv2.imwrite("captures/objects.png", result)
-    save_results(f"objects_{sys.argv[1]}" if len(sys.argv) > 1 else "objects", objects)
-    print("저장: captures/mask.png, captures/objects.png, captures/objects.json")
+    save_results(name, objects)
+    print(f"저장: captures/mask.png, captures/objects.png, captures/{name}.json")
     cv2.namedWindow("objects", cv2.WINDOW_NORMAL)
     s = min(1000 / result.shape[1], 640 / result.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
     cv2.resizeWindow("objects", int(result.shape[1] * s), int(result.shape[0] * s))

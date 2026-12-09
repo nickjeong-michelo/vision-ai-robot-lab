@@ -26,7 +26,7 @@ def show(label: str, value, lo: float, hi: float, unit: str = "") -> None:
         status = "통과"
     if status != "통과":
         MISSING.append(label)
-    shown = f"{value:{'.0f' if unit == '개' else '.1f'}}{unit}" if isinstance(value, (int, float)) else "-"
+    shown = f"{round(value, 0 if unit == '개' else 1) + 0.0:{'.0f' if unit == '개' else '.1f'}}{unit}" if isinstance(value, (int, float)) else "-"
     print(f"  {status:<4} {label}: {shown}")
 
 

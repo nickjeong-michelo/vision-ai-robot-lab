@@ -60,7 +60,7 @@ def check_place() -> None:
     elif not all(is_number(place.get(k), -MAX_ABS_MM, MAX_ABS_MM) for k in ("x_mm", "y_mm", "z_mm")):
         report("범위 밖", "place.json의 x_mm, y_mm, z_mm가 숫자가 아니거나 너무 큽니다")
     elif place.get("practice") is not False:
-        report("범위 밖", "place.json: 연습 파일입니다(practice가 false가 아님)")
+        report("연습", "place.json: 연습 파일입니다(practice가 false가 아님). 실습실 장비로 1_save_place.py를 실행해야 통과합니다")
     else:
         report("통과", "place.json (실습실 값)")
 
@@ -135,6 +135,8 @@ def check_heights() -> None:
 
 
 def main() -> None:
+    if not Path("submit.py").exists():
+        raise SystemExit("터미널이 code/D7 폴더가 아닙니다. cd code/D7로 옮긴 뒤 다시 실행하세요.")
     real, practice = complete_runs("real"), complete_runs("practice")
     print("실습 1")
     check_place()

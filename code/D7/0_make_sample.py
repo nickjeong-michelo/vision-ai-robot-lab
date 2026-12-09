@@ -16,6 +16,8 @@ PRACTICE = {"practice": True, "name": "놓을 곳", "x_mm": 400.0, "y_mm": -250.
 
 
 def main() -> None:
+    if not Path("0_make_sample.py").exists():
+        raise SystemExit("터미널이 code/D7 폴더가 아닙니다. cd code/D7로 옮긴 뒤 다시 실행하세요.")
     if PLACE_PATH.exists() and json.loads(PLACE_PATH.read_text(encoding="utf-8")).get("practice") is not True:
         print("그대로 둠: place.json (실습실 값 파일)")
         return

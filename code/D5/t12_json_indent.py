@@ -11,7 +11,7 @@ result = {
     "u": 427.7,
     "v": 326.8,
 }
-# TODO(빈칸): 한글을 그대로 두고 들여쓰기 2칸을 더해 글자를 만든다. json.dumps의 인자 둘을 쓴다.
+# TODO(빈칸): 한글을 그대로 두고 들여쓰기 2칸을 더해 글자를 만든다. json.dumps의 ensure_ascii와 indent 인자를 쓴다.
 text = ____
 print(text)
 print("다시 읽은 u:", json.loads(text)["u"])

@@ -11,6 +11,7 @@ times = {
 }
 
 # TODO(빈칸): max가 단계마다 부를 함수. 단계 이름 s를 받아 그 단계의 시간 합을 돌려준다.
+# 이름 없는 함수는 `lambda 인자: 식`으로 쓴다. 미리 def로 만든 함수 이름을 써도 된다.
 slow = max(times, key=____)
 print("가장 오래 걸린 단계:", slow)
 print("key 없이 max(times):", max(times))  # 이름 글자를 비교한 결과다. 시간과 상관없다

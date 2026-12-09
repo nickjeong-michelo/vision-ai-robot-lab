@@ -13,11 +13,21 @@ CLASS_COUNT = None  # 개. 칠판의 클래스 수
 TARGET_PER_CLASS = None  # 개. 칠판의 클래스마다 모을 목표 덩어리 수
 OBJECTS_PER_SHOT = None  # 개. 한 장에 놓은 물체 수 (실습 2)
 PLACED_EXCEPTIONS = {}  # {사진 번호: 개수}. 한 장에 놓은 수가 위와 다른 사진만, 예: {6: 8}
-CLASS_HEIGHT_MM = {1: None, 2: None, 3: None, 4: None}  # mm. 자로 잰 클래스별 물체 높이 (실습 1). 클래스 번호 순서
+CLASS_HEIGHT_MM = {1: None, 2: None, 3: None, 4: None}  # mm. 자로 잰 클래스별 물체 높이 (실습 1, D2 실습 2처럼 잰다). 클래스 번호 순서
 WORKSPACE_WIDTH_MM = None  # mm. 줄자로 잰 D5에서 물체를 놓을 범위의 가로 (실습 2)
 WORKSPACE_HEIGHT_MM = None  # mm. 같은 범위의 세로
 
 MISSING: list[str] = []
+
+
+def unset_notice() -> None:
+    unset = [k for k, v in (
+        ("CLASS_COUNT", CLASS_COUNT), ("TARGET_PER_CLASS", TARGET_PER_CLASS), ("OBJECTS_PER_SHOT", OBJECTS_PER_SHOT),
+        ("WORKSPACE_WIDTH_MM", WORKSPACE_WIDTH_MM), ("WORKSPACE_HEIGHT_MM", WORKSPACE_HEIGHT_MM)) if v is None]
+    unset += [f"CLASS_HEIGHT_MM[{n}]" for n, v in CLASS_HEIGHT_MM.items() if v is None]
+    if unset:
+        print("아직 값을 넣지 않은 맨 위 변수:", ", ".join(unset))
+        print("실습에서 값을 정하면 넣는다. 그 전에는 해당 줄이 없음으로 나오는 것이 정상이다.\n")
 
 
 def show(label, value, lo, hi, unit=""):
@@ -72,6 +82,11 @@ def lab2() -> None:
         show(f"놓을 범위 {name}", value, 50, 3000, " mm")
 
 
+def _size_mismatch(path: Path) -> bool:
+    with np.load(path) as data:
+        return data["color"].shape[:2] != data["mask"].shape
+
+
 def lab3() -> None:
     print("실습 3. 덩어리 잘라 저장")
     shots = sorted(p.name[6:9] for p in Path("captures").glob("color_*.png"))
@@ -79,7 +94,12 @@ def lab3() -> None:
     uncut = [s for s in shots if total[f"s{s}"] == 0]
     check("사진마다 덩어리 1개 이상", bool(shots) and not uncut, f"(덩어리 없는 사진 {len(uncut)}장)")
     diff = [s for s in shots if total[f"s{s}"] != PLACED_EXCEPTIONS.get(int(s), OBJECTS_PER_SHOT)]
-    print(f"       덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]}")
+    if OBJECTS_PER_SHOT is None:
+        print("       OBJECTS_PER_SHOT을 넣으면 덩어리 수가 놓은 물체 수와 다른 사진을 센다 (실습 2)")
+    else:
+        print(f"       덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]}")
+    bad = [f.name for d in ("blobs", "labels", "excluded") for f in Path(d).rglob("*.npz") if _size_mismatch(f)]
+    check("덩어리 color·mask 크기 일치", not bad, f"(다른 파일 {len(bad)}개 {bad[:3]}. 2_crop_blobs.py 빈칸을 [행(y), 열(x)] 순서로 고치고 blobs 폴더를 지운 뒤 다시 실행)" if bad else "")
 
 
 def lab4() -> None:
@@ -87,7 +107,7 @@ def lab4() -> None:
     for n, d in sorted(class_dirs().items()):
         check(f"{d.name}에 덩어리 1개 이상", any(d.glob("*.npz")))
     left = sum(shot_counts(Path("blobs")).values())
-    check("blobs에 남은 덩어리 0개", Path("labels").is_dir() and left == 0, f"({left}개 남음)")
+    check("blobs에 남은 덩어리 0개", Path("labels").is_dir() and left == 0, f"({left}개 남음. 3_label_blobs.py로 라벨링)" if left else "")
     out = shot_counts(Path("excluded"))
     shots = {f.name[6:9] for f in Path("captures").glob("color_*.png")}
     print(f"       제외 {sum(out.values())}개, 그 덩어리가 든 사진 {len(out)}장, D4에 쓸 사진 {len(shots) - len(out)}장 / 전체 {len(shots)}장")
@@ -111,6 +131,7 @@ def lab5() -> None:
 def main() -> None:
     if not Path("captures").is_dir():
         raise SystemExit("captures 폴더가 없습니다. code/D3 폴더에서 실행했는지 확인하세요.")
+    unset_notice()
     for lab in (lab1, lab2, lab3, lab4, lab5):
         lab()
     print("모두 통과" if not MISSING else f"남은 항목 {len(MISSING)}개")
