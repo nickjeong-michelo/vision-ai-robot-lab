@@ -16,6 +16,7 @@ D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. 
 - **제출은 파일이다.** 값과 그림은 스크립트가 `captures/` 폴더에 저장한다. 줄자와 자로 잰 값만 `submit.py` 맨 위 변수에 숫자로 넣는다. 실습이 끝날 때마다 `python submit.py`를 실행해 그 실습 항목이 모두 「통과」인지 본다.
 - AI를 써도 된다. 예상은 AI에게 묻기 전에 말하고, 장면 과제의 값은 직접 잰다.
 - 시간은 필수 단계 기준이다. 남는 시간에는 각 실습 끝의 「도전」을 한다.
+- 0-1에서 Python 3.11을 새로 깔았으면 이 안내의 `python`을 모두 `py -3.11`로 바꿔 친다. 그냥 `python`으로 치면 다른 판 Python이 실행되어 `import mecheye`에서 멈춘다.
 
 ## 목차
 
@@ -310,7 +311,7 @@ python 2_capture.py metal
 python 3_depth_click.py
 ```
 
-> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`로 연습용 영상을 만들어 먼저 해 볼 수 있다. 물체 이름은 sample로 나오고, `submit.py`는 이 클릭을 세지 않는다. 확인받을 값은 `2_capture.py`로 실제로 찍은 뒤 다시 잰다.
+> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`로 연습용 영상을 만들어 먼저 해 볼 수 있다. 물체 이름은 sample로 나오고, `submit.py`는 이 클릭을 세지 않는다. 연습용 상자 높이는 60 mm다. 연습용 영상도 바닥이 기울어 있어서, 바닥은 상자 바로 옆을 눌러야 60 mm에 가깝게 나온다. 확인받을 값은 `2_capture.py`로 실제로 찍은 뒤 다시 잰다.
 
 2. 물체 바로 옆 작업대 바닥을 **마우스 오른쪽 버튼으로 클릭**하고, 물체 윗면을 왼쪽 버튼으로 드래그해 네모를 그린다. 바닥이 조금 기울어 있을 수 있어서, 물체에서 먼 바닥을 찍으면 높이가 몇 mm 틀린다. 끝낼 때는 q 또는 Esc를 누른다.
 
@@ -326,7 +327,7 @@ floor u=600, v=450, Z=469.7 mm
 
 ### 높이 재기
 
-1. 높이가 다른 물체 3개를 고른다. 물체마다 아래를 한다.
+1. 높이가 다른 물체 3개를 고른다. 실습 1에서 찍은 box나 metal을 넣어도 된다. `3_depth_click.py`는 마지막으로 찍은 사진만 열기 때문에, 물체마다 `2_capture.py`로 찍고 바로 `3_depth_click.py`로 잰다. 세 물체를 다 찍은 뒤에 한꺼번에 재면 마지막 물체만 잴 수 있다.
 
 ```bash
 python 2_capture.py cup
@@ -407,9 +408,9 @@ python 5_jitter_map.py exp_a
 
 > 위 숫자는 가짜 카메라로 만든 예시다. 95백분위는 픽셀 노이즈를 작은 것부터 줄 세웠을 때 95% 자리에 있는 값이다. 픽셀 95%의 노이즈가 이 값 이하다.
 
-> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`를 실행한 뒤 `python 5_jitter_map.py sample`로 먼저 해 볼 수 있다. sample 폴더는 제출물로 세지 않는다.
+> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`를 실행한 뒤 `python 5_jitter_map.py sample`로 먼저 해 볼 수 있다. sample 폴더는 제출물로 세지 않는다. 연습용 영상은 위 예시와 숫자가 다르다(최댓값이 4~5 mm로 크다). 물체 가장자리 노이즈를 일부러 크게 만들어서다.
 
-창이 뜨면 아무 키나 눌러 닫는다. 닫기 전에는 터미널이 멈춘 것처럼 보인다. 노이즈 사진 파일은 창이 뜨기 전에 이미 저장된다.
+처음 실행할 때는 출력이 나오기까지 10초쯤 걸릴 수 있다. 멈춘 것이 아니니 기다린다. 창이 뜨면 아무 키나 눌러 닫는다. 닫기 전에는 터미널이 멈춘 것처럼 보인다. 노이즈 사진 파일은 창이 뜨기 전에 이미 저장된다.
 
 5. 그림 왼쪽은 노이즈 사진(파랑 0 mm ~ 빨강 2 mm 이상), 오른쪽은 빈 픽셀 사진(픽셀마다 5장 중 빈 픽셀이었던 장의 비율, 검정 0% ~ 흰색 100%)이다. 빨강이 모인 곳이 물체 가장자리인지 윗면인지 본다.
 6. Viewer에서 3D 노출 시간을 바꾸고 Viewer 연결을 끊는다.
@@ -456,7 +457,7 @@ python 5_jitter_map.py exp_c
 | t08 실행 때 `OpenCV TIFF: … 32-bit samples` 경고 | 정상이다. 옵션 없이 TIFF를 읽을 때 나온다 |
 | 「No cameras are available.」만 나오고 프로그램이 끝난다 (카메라 목록이 비어 있다) | 카메라 전원과 랜선, 노트북과 카메라가 같은 네트워크 대역인지, Viewer가 아직 연결 중인지. 기다리는 동안은 `0_make_sample.py`로 연습한다 |
 | depth_vis.png가 거의 다 검다 | 카메라에서 작업대까지 300~600 mm인지 (카메라 측정 거리) |
-| 3_depth_click.py가 「captures 폴더에 … 없습니다」 (바로 위에 OpenCV `can't open/read file` 경고 두 줄이 같이 뜬다) | `2_capture.py`나 `0_make_sample.py`를 먼저 실행했는지, 터미널이 code/D1 폴더에 있는지 |
+| 3_depth_click.py가 「captures 폴더에 … 없습니다」 | `2_capture.py`나 `0_make_sample.py`를 먼저 실행했는지, 터미널이 code/D1 폴더에 있는지 |
 | 5_jitter_map.py가 「2장 이상 있어야 합니다」 | `captures/` 아래 그 폴더가 비어 있으면 `4_capture_series.py`가 촬영에 실패한 것이다(위 「No cameras are available.」 줄). 파일이 있으면 `4_capture_series.py`에 준 폴더 이름과 같은 이름을 적었는지 |
 | 연결할 때 「Failed to obtain the IP address of the computer Ethernet port …」 | 바로 뒤에 「Successfully connected to the camera.」가 나오면 무시한다. 연결이 안 되면 강사에게 알린다 |
 | 종료할 때 「Assertion failed: Successful WSASTARTUP not yet performed」 | 터미널을 닫거나 프로그램을 강제로 끝내 카메라 연결을 못 끊은 것이다. 창에서 q나 Esc, 또는 터미널에서 Ctrl+C로 끝낸다. 다음 실행에는 영향이 없다 |

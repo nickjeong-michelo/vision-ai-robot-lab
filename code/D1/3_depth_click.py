@@ -13,10 +13,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+if not (Path("captures/color.png").exists() and Path("captures/depth.tiff").exists()):
+    raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요.")
 color = cv2.imread("captures/color.png")
 depth = cv2.imread("captures/depth.tiff", cv2.IMREAD_UNCHANGED)  # float32, mm
-if color is None or depth is None:
-    raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요.")
 if color.shape[:2] != depth.shape:
     raise SystemExit(f"컬러 {color.shape[:2]}와 depth {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
 
