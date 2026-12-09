@@ -16,7 +16,7 @@ gray[valid] = (depth[valid] - 300) / 300 * 255  # uint8 배열에 넣으면 소�
 view = cv2.applyColorMap(gray, cv2.COLORMAP_JET)
 print("NaN 자리 색 (칠하기 전):", view[0, 2])
 
-# TODO(빈칸): 빈 픽셀을 검정(0, 0, 0)으로 칠한다. 빈 픽셀만 고르는 조건을 쓴다.
+# TODO(빈칸): 빈 픽셀을 검정(0, 0, 0)으로 칠한다. valid는 잰 픽셀이 True다. ~valid는 valid의 True와 False를 뒤집는다.
 view[____] = 0
 print("NaN 자리 색 (칠한 뒤):", view[0, 2])
 

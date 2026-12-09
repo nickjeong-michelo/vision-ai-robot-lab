@@ -11,7 +11,8 @@ stack = np.array([
     [[499.8, 597.5], [400.1, np.nan]],
 ], dtype=np.float32)  # 3장, 2×2 픽셀
 
-# TODO(빈칸): 픽셀마다 장 방향으로 표준편차를 구한다. NaN은 뺀다.
+# TODO(빈칸): 픽셀마다 장 방향(axis=0)으로 표준편차를 구한다. stack은 (장, 세로, 가로) 순서다.
+# NaN은 빼야 하므로 t11의 np.nanmean처럼 NaN을 빼는 np.nan 함수를 쓴다.
 jitter = ____
 print("노이즈 (mm):")
 print(np.round(jitter, 2))

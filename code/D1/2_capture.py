@@ -3,12 +3,13 @@
 실행: python 2_capture.py box   (box는 찍은 물체 이름. 영어로 짧게)
 결과: captures/color.png, captures/depth.tiff, captures/depth_vis.png (실행할 때마다 덮어쓴다)
       captures/depth_vis_box.png (이름별로 남는다), captures/capture_log.csv (실행마다 한 줄씩 덧붙인다)
-- 빈칸 1은 t08_save_tiff.py와 같은 내용이다. 빈칸 2는 t05_nan.py의 NaN 찾기를 이용해 비율을 구한다.
+- 빈칸 1은 t08_save_tiff.py와 같은 내용이다. 빈칸 2는 t06_colormap.py의 ~valid를 이용해 비율을 구한다.
 """
 
 import csv
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -18,7 +19,7 @@ from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
 
 SAVE_DIR = Path("captures")
-LOG_FIELDS = ["name", "color_h", "color_w", "depth_h", "depth_w", "nan_ratio_pct"]
+LOG_FIELDS = ["name", "shot", "color_h", "color_w", "depth_h", "depth_w", "nan_ratio_pct"]
 
 
 def depth_to_color(depth: np.ndarray) -> np.ndarray:
@@ -37,6 +38,7 @@ def save_log(name: str, color: np.ndarray, depth: np.ndarray, nan_ratio: float) 
     """이번 촬영의 크기와 빈 픽셀 비율을 capture_log.csv에 한 줄 덧붙이고, 3_depth_click.py가 읽을 capture.json을 쓴다."""
     row = {
         "name": name,
+        "shot": datetime.now().isoformat(timespec="seconds"),  # 촬영 시각. 3_depth_click.py가 클릭 기록에 같이 적는다
         "color_h": color.shape[0],
         "color_w": color.shape[1],
         "depth_h": depth.shape[0],
@@ -84,7 +86,8 @@ def main() -> None:
     # TODO(빈칸 1): 저장한 depth를 값 그대로 다시 읽는 옵션을 넣는다.
     back = cv2.imread(str(SAVE_DIR / "depth.tiff"), ____)
     print("다시 읽은 값이 같은가:", np.array_equal(depth, back, equal_nan=True))
-    # TODO(빈칸 2): 빈 픽셀(NaN)의 비율을 구한다.
+    # TODO(빈칸 2): 빈 픽셀의 비율을 구한다. 빈 픽셀은 잰 픽셀(valid)이 아닌 픽셀이다(t06의 ~valid).
+    valid = np.isfinite(depth) & (depth > 0)  # 잰 픽셀. NaN과 0 이하는 빈 픽셀로 본다
     nan_ratio = ____
     print(f"빈 픽셀: {nan_ratio:.1%}")
     save_log(name, color, depth, nan_ratio)

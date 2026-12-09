@@ -4,7 +4,7 @@
 
 | 날 | 폴더 | 오늘 하는 일 |
 |---|---|---|
-| D1 | [code/D1](code/D1/README.md) | 실습 장비 구성, depth map 읽기 |
+| D1 | [code/D1](code/D1/README.md) | 실습 장비 구성, depth map 저장·읽기, 노이즈 재기 |
 | D2 | [code/D2](code/D2/README.md) | 바닥을 빼고 물체 찾기 |
 | D3 | [code/D3](code/D3/README.md) | 라벨링 |
 | D4 | [code/D4](code/D4/README.md) | 전이학습 |

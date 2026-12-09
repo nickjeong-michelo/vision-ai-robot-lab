@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 
 JITTER_MAX = 2.0  # 노이즈 사진 색 범위 (mm)
-warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장에서 빈 픽셀은 nanstd가 경고를 낸다
+warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장이 빈 픽셀인 자리는 nanstd가 경고를 낸다
 
 if len(sys.argv) < 2:
     raise SystemExit("폴더 이름을 적어 주세요. 예: python 5_jitter_map.py exp_a")

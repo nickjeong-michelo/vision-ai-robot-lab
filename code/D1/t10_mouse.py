@@ -17,7 +17,7 @@ def on_click(event, u, v, flags, param):
 
 
 cv2.namedWindow("click")
-# TODO(빈칸): "click" 창에서 마우스를 쓰면 on_click이 불리도록 등록한다.
+# TODO(빈칸): "click" 창에서 마우스를 쓰면 on_click이 불리도록 등록한다. cv2.setMouseCallback(창 이름, 함수)를 쓴다.
 ____
 while True:
     cv2.imshow("click", img)

@@ -23,9 +23,11 @@ if color.shape[:2] != depth.shape:
 RED = (0, 0, 255)
 GREEN = (0, 255, 0)
 LOG = Path("captures/clicks.csv")
-LOG_FIELDS = ["name", "kind", "u0", "v0", "u1", "v1", "z_mm", "valid_pct"]
+LOG_FIELDS = ["name", "shot", "kind", "u0", "v0", "u1", "v1", "z_mm", "valid_pct"]
 info = Path("captures/capture.json")
-NAME = json.loads(info.read_text(encoding="utf-8"))["name"] if info.exists() else "noname"
+shot_info = json.loads(info.read_text(encoding="utf-8")) if info.exists() else {}
+NAME = shot_info.get("name", "noname")
+SHOT = shot_info.get("shot", "")  # 2_capture.py로 찍은 시각. submit.py는 마지막 촬영의 클릭만 쓴다
 start = None  # 마우스를 누른 자리
 
 
@@ -36,7 +38,7 @@ def save_row(kind, u0, v0, u1, v1, z, valid_pct):
         writer = csv.DictWriter(f, fieldnames=LOG_FIELDS)
         if new:
             writer.writeheader()
-        row = dict(name=NAME, kind=kind, u0=u0, v0=v0, u1=u1, v1=v1, z_mm=round(float(z), 1), valid_pct=valid_pct)
+        row = dict(name=NAME, shot=SHOT, kind=kind, u0=u0, v0=v0, u1=u1, v1=v1, z_mm=round(float(z), 1), valid_pct=valid_pct)
         writer.writerow(row)
 
 

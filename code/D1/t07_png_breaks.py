@@ -11,11 +11,11 @@ import numpy as np
 
 depth = np.array([[100.0, 255.0, 412.3, 520.8]], dtype=np.float32)
 Path("captures").mkdir(exist_ok=True)
-# TODO(빈칸): 8비트 정수형(uint8)으로 바꿔 저장한다.
+# TODO(빈칸): 8비트 정수형으로 바꿔 저장한다. numpy의 8비트 정수형 이름은 np.uint8이다.
 cv2.imwrite("captures/t07.png", depth.astype(____))
 back = cv2.imread("captures/t07.png", cv2.IMREAD_UNCHANGED)
 print("저장 전:", depth)
 
 print("다시 읽은 자료형:", back.dtype)
 print("다시 읽은 값:", back)
-print("차이 (mm):", depth - back)  # 255를 넘는 값은 크게 틀린다
+print("차이 (mm):", depth - back)  # 255를 넘는 값은 크게 틀린다. 틀린 값은 컴퓨터마다 다를 수 있다

@@ -65,6 +65,7 @@ def lab1():
     for name in ["box", "metal"]:
         r = rows.get(name)
         check(f"2_capture.py {name} 촬영", r is not None, f"빈 픽셀 {r['nan_ratio_pct']}%" if r else "")
+        check(f"captures/depth_vis_{name}.png", (CAP / f"depth_vis_{name}.png").exists())
     if rows:
         r = list(rows.values())[-1]
         same = (r["color_h"], r["color_w"]) == (r["depth_h"], r["depth_w"])
@@ -74,10 +75,13 @@ def lab1():
 def lab2():
     print("실습 2")
     clicks = read_csv(CAP / "clicks.csv")
+    last_shot = {r["name"]: r.get("shot") for r in read_csv(CAP / "capture_log.csv")}  # 물체마다 마지막 촬영 시각
     check("RULER_HEIGHT_MM에 물체 3개", len(RULER_HEIGHT_MM) >= 3, str(RULER_HEIGHT_MM))
     for name, ruler in RULER_HEIGHT_MM.items():
-        floor = [float(r["z_mm"]) for r in clicks if r["name"] == name and r["kind"] == "floor"]
-        top = [float(r["z_mm"]) for r in clicks if r["name"] == name and r["kind"] == "region"]
+        # 물체를 다시 찍었으면 그 뒤에 잰 클릭만 쓴다. 앞 촬영의 값과 섞이지 않게 한다
+        mine = [r for r in clicks if r["name"] == name and r.get("shot") == last_shot.get(name)]
+        floor = [float(r["z_mm"]) for r in mine if r["kind"] == "floor"]
+        top = [float(r["z_mm"]) for r in mine if r["kind"] == "region"]
         ok = bool(floor and top) and in_range(ruler, 1, 300)
         detail = ""
         if floor and top:

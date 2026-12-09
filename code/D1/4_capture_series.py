@@ -3,7 +3,7 @@
 실행: python 4_capture_series.py 5 exp_a   (5장을 captures/exp_a 폴더에 저장)
 결과: captures/exp_a/color_000.png, depth_000.tiff, ..., depth_004.tiff, series.json(장 수와 찍을 때 3D 노출 순서)
 - 찍는 동안 카메라와 물체를 건드리지 않는다.
-- 같은 폴더 이름으로 다시 실행하면 그 폴더의 파일을 덮어쓴다.
+- 같은 폴더 이름으로 다시 실행하면 그 폴더에 앞서 찍은 color_*.png, depth_*.tiff를 지우고 새로 찍는다.
 - 빈칸은 t13_argv.py와 같은 내용이다.
 """
 
@@ -38,6 +38,11 @@ def main() -> None:
     if not find_and_connect(camera):
         return
     try:
+        old = [*save_dir.glob("color_*.png"), *save_dir.glob("depth_*.tiff")]
+        for f in old:  # 남겨 두면 5_jitter_map.py가 새 장과 함께 읽는다
+            f.unlink()
+        if old:
+            print(f"앞서 찍은 파일 {len(old)}개를 지웠습니다: {save_dir}")
         for i in range(count):
             frame = Frame2DAnd3D()
             status = camera.capture_2d_and_3d(frame)
