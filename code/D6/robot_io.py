@@ -13,6 +13,8 @@
 """
 
 import json
+import socket
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +23,17 @@ from typing import Protocol
 ROBOT_PATH = Path("robot.json")
 POLL_S = 0.05  # 도착·비상정지를 확인하는 간격
 API_TODO = "HCR-3A API 호출 자리가 비어 있습니다. 강사에게 알려 주세요."
+STATUS_PORT = 8001  # HCR 컨트롤러가 상태를 JSON으로 계속 보내는 포트. 이 파일은 받기만 하고 아무것도 보내지 않는다
+STATUS_SEP = b"\x0c"  # 메시지 사이 구분 문자
+STATUS_STALE_S = 1.0  # 이 시간 동안 새 상태가 없으면 연결이 끊긴 것으로 본다 (정상일 때 초당 약 11번 온다)
+# 아래 값일 때만 움직여도 된다고 본다. 서보 OFF·대기 상태에서 본 값이다. 그 밖의 값은 모두 멈춤으로 본다
+SAFE_OPERATION = {
+    "emergencyButtonStatus": "EMER_BUTTON_RELEASED",
+    "emergencySWStatus": "EMER_BUTTON_RELEASED",
+    "isCollision": False,
+    "safeguardEvent": "RESUME",
+    "malfunctionEvent": "NORMAL",
+}
 
 
 class SafetyError(Exception):
@@ -144,13 +157,81 @@ class RealRobot:
 
     채울 때 지킬 것: start_move는 명령만 보내고 바로 돌아온다(도착을 기다리지 않는다).
     도착 판정과 제한 시간은 move_to가 arrived()를 불러 직접 본다. 좌표 단위는 mm, 각도는 °다.
+    상태 읽기(비상정지·충돌·현재 위치)는 STATUS_PORT에서 받기만 한다. 이동·정지 명령은 아직 비어 있다.
     """
 
     def __init__(self, ip: str) -> None:
-        raise NotImplementedError(API_TODO)
+        self._sock = socket.create_connection((ip, STATUS_PORT), timeout=3)
+        self._sock.settimeout(STATUS_STALE_S)
+        self._latest = {}  # 주제 이름 -> (받은 시각, data)
+        self._lock = threading.Lock()
+        self._closed = False
+        self._error = ""
+        self._thread = threading.Thread(target=self._read_loop, daemon=True)
+        self._thread.start()
+
+    def _read_loop(self) -> None:
+        buffer = b""
+        while not self._closed:
+            try:
+                chunk = self._sock.recv(65536)
+            except socket.timeout:
+                continue  # 받은 시각으로 끊김을 판정한다
+            except OSError as e:
+                self._error = str(e)
+                return
+            if not chunk:
+                self._error = "컨트롤러가 연결을 끊었습니다"
+                return
+            buffer += chunk
+            *messages, buffer = buffer.split(STATUS_SEP)  # 마지막 조각은 아직 덜 온 메시지일 수 있다
+            for raw in messages:
+                self._store(raw)
+
+    def _store(self, raw: bytes) -> None:
+        try:
+            message = json.loads(raw)
+            topic = message["type"]
+            data = message["data"]["data"].get("data")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return  # 모르는 모양의 메시지는 버린다
+        with self._lock:
+            self._latest[topic] = (time.monotonic(), data)
+
+    def status(self, topic: str):
+        """topic의 가장 최근 data. 최근 STATUS_STALE_S 안에 받은 것이 없으면 SafetyError."""
+        with self._lock:
+            item = self._latest.get(topic)
+        if item is None or time.monotonic() - item[0] > STATUS_STALE_S:
+            reason = self._error or f"{STATUS_STALE_S:.0f} s 넘게 새 상태가 오지 않았습니다"
+            raise SafetyError(f"로봇 상태({topic})를 읽지 못했습니다: {reason}")
+        return item[1]
+
+    def wait_ready(self, timeout_s: float = 3.0) -> None:
+        """연결 직후 첫 상태가 들어올 때까지 기다린다."""
+        deadline = time.monotonic() + timeout_s
+        while True:
+            try:
+                self.status("status/operation")
+                return
+            except SafetyError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(POLL_S)
 
     def estop_released(self) -> bool:
-        raise NotImplementedError(API_TODO)
+        """비상정지 버튼·스위치가 풀려 있고 충돌·안전 정지·고장이 없을 때만 True."""
+        operation = self.status("status/operation")
+        return all(operation.get(key) == value for key, value in SAFE_OPERATION.items())
+
+    def tool_pose(self) -> Pose:
+        """현재 공구 끝 위치(mm)와 자세(rx, ry, rz °)."""
+        p = self.status("motion/tool/position")
+        return Pose(p["x"], p["y"], p["z"], (p["rx"], p["ry"], p["rz"]))
+
+    def joints_deg(self) -> dict:
+        """현재 관절 각도(°). base, shoulder, elbow, wrist1, wrist2, wrist3."""
+        return dict(self.status("motion/joint/position"))
 
     def start_move(self, pose: Pose, speed_mm_s: float) -> None:
         raise NotImplementedError(API_TODO)
@@ -162,7 +243,8 @@ class RealRobot:
         raise NotImplementedError(API_TODO)
 
     def close(self) -> None:
-        raise NotImplementedError(API_TODO)
+        self._closed = True
+        self._sock.close()
 
 
 def connect(real: bool, limits: Limits) -> Robot:
@@ -174,4 +256,25 @@ def connect(real: bool, limits: Limits) -> Robot:
         raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
     if not limits.ip:
         raise SystemExit("robot.json의 ip가 비어 있습니다.")
-    return RealRobot(limits.ip)
+    robot = RealRobot(limits.ip)
+    robot.wait_ready()
+    return robot
+
+
+if __name__ == "__main__":
+    # 강사용 연결 확인: python robot_io.py 192.168.3.88  (받기만 한다. 로봇은 움직이지 않는다)
+    import sys
+
+    robot = RealRobot(sys.argv[1])
+    try:
+        robot.wait_ready()
+        operation = robot.status("status/operation")
+        print("상태:", operation.get("operationStatus"), operation.get("robotState"))
+        print("움직여도 되는 상태:", robot.estop_released())
+        for key in SAFE_OPERATION:
+            print(f"  {key}: {operation.get(key)}")
+        pose = robot.tool_pose()
+        print(f"공구 끝: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
+        print("관절:", {k: round(v, 1) for k, v in robot.joints_deg().items()})
+    finally:
+        robot.close()

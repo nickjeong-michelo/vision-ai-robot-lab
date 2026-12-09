@@ -65,7 +65,7 @@ code/D1/
 python --version
 ```
 
-Mech-Eye Python API는 64비트 Python 3.7~3.11만 지원한다. 범위 밖이면 강사에게 알린다.
+64비트 Python 3.10~3.11을 쓴다. 실습 코드가 3.10부터 생긴 문법(`itertools.pairwise`, `X | None` 표기)을 쓰고, Mech-Eye Python API는 3.11까지만 지원한다. 범위 밖이면 강사에게 알린다.
 
 ### 0-2. Mech-Eye SDK 설치
 
