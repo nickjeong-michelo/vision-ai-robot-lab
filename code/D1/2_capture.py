@@ -60,7 +60,9 @@ def save_log(name: str, color: np.ndarray, depth: np.ndarray, nan_ratio: float) 
 
 
 def main() -> None:
-    name = sys.argv[1] if len(sys.argv) > 1 else "noname"
+    if len(sys.argv) < 2:
+        raise SystemExit("찍은 물체 이름을 영어로 적어 주세요. 예: python 2_capture.py box")
+    name = sys.argv[1]
     camera = Camera()
     if not find_and_connect(camera):  # 찾은 카메라 목록을 보여 주고 번호를 입력받는다
         return

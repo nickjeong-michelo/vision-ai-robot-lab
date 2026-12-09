@@ -61,7 +61,8 @@ def main() -> None:
     last = SAVE_DIR / "capture.json"
     if last.exists() and json.loads(last.read_text(encoding="utf-8")).get("name") != "sample":
         raise SystemExit("captures/color.png, depth.tiff는 2_capture.py로 실제로 찍은 사진이라 덮어쓰지 않습니다. "
-                         "연습은 지금 사진으로 python 3_depth_click.py를 실행하면 됩니다.")
+                         "실습 2 연습은 지금 사진으로 python 3_depth_click.py, "
+                         "실습 3 연습은 python 4_capture_series.py 5 exp_a로 실제로 찍어 합니다.")
     SAVE_DIR.mkdir(exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "color.png"), color)
     cv2.imwrite(str(SAVE_DIR / "depth.tiff"), shot())

@@ -4,9 +4,14 @@
 - 값을 바꿀 때는 Mech-Eye Viewer를 쓴다. 코드로 바꾸면 다른 조의 촬영에도 영향이 남을 수 있다.
 """
 
+from pathlib import Path
+
 from mecheye.area_scan_3d_camera import Camera, Scanning3DExposureSequence
 from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
+
+if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):  # 카메라에 연결하기 전에 멈춘다
+    raise SystemExit("빈칸을 먼저 채우세요. 카메라에 연결하기 전에 확인합니다.")
 
 camera = Camera()
 if not find_and_connect(camera):

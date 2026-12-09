@@ -467,6 +467,7 @@ python 5_jitter_map.py exp_c
 | ModuleNotFoundError: mecheye | 설치한 Python과 실행한 Python이 같은지. python -m pip로 다시 설치 |
 | `pip show MechEyeAPI`의 Version이 1로 시작한다 | Python이 3.12 이상이다. 0-1대로 3.11을 깔고 `py -3.11 -m pip install MechEyeAPI opencv-python numpy` |
 | `submit.py`가 「없음」을 띄운다 | 그 줄에 적힌 파일이나 값이 아직 없다. 줄 끝 설명에 빠진 것이 적혀 있다 |
+| `NameError: name '____' is not defined` | 빈칸(`____`)을 아직 채우지 않았다. 오류에 적힌 줄 번호의 빈칸을 채운다 |
 | t08 실행 때 `OpenCV TIFF: … 32-bit samples` 경고 | 정상이다. 옵션 없이 TIFF를 읽을 때 나온다 |
 | 「No cameras are available.」만 나오고 프로그램이 끝난다 (카메라 목록이 비어 있다) | 카메라 전원과 랜선, 노트북과 카메라가 같은 네트워크 대역인지, Viewer가 아직 연결 중인지. 기다리는 동안은 `0_make_sample.py`로 연습한다 |
 | depth_vis.png가 거의 다 검다 | 카메라에서 작업대까지 300~600 mm인지 (카메라 측정 거리) |
