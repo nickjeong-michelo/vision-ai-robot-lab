@@ -6,7 +6,7 @@
 SAFE_Z_MM = 200.0
 TRAVEL_MM_S = 80.0
 target = {"x_mm": 535.5, "y_mm": 98.0, "z_mm": 42.3}
-place = {"x_mm": 400.0, "y_mm": -250.0, "z_mm": 40.0}
+place = {"x_mm": 680.0, "y_mm": 260.0, "z_mm": 40.0}
 
 
 def at(spot, z_mm):

@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 PLACE_PATH = Path("place.json")
-PRACTICE = {"practice": True, "name": "놓을 곳", "x_mm": 400.0, "y_mm": -250.0, "z_mm": 40.0}
+PRACTICE = {"practice": True, "name": "놓을 곳", "x_mm": 680.0, "y_mm": 260.0, "z_mm": 40.0}
 
 
 def main() -> None:

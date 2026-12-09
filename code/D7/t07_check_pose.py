@@ -14,9 +14,9 @@ import robot_io
 
 limits = robot_io.load_limits(Path("../D6/robot.json"))
 # (이름, Y, Z, 속도): 연습 robot.json 값(Z 하한 30, Y -350~350, 속도 100)으로 짠 사례
-cases = [("정상", -250, 200, 80), ("낮음", 98, 22.3, 20), ("범위 밖", -400, 200, 80), ("빠름", -250, 200, 150)]
+cases = [("정상", 260, 200, 80), ("낮음", 98, 22.3, 20), ("범위 밖", -400, 200, 80), ("빠름", 260, 200, 150)]
 for name, y, z, speed in cases:
-    pose = robot_io.Pose(400.0, y, z, limits.tool_rotation_deg)
+    pose = robot_io.Pose(680.0, y, z, limits.tool_rotation_deg)
     try:
         # TODO(빈칸): D6 robot_io에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다. D6 robot_io.py에서 이름이 check_로 시작하는 def 줄을 찾는다.
         robot_io.____(limits, pose, speed)
