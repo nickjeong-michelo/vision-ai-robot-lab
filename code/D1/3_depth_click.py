@@ -1,7 +1,7 @@
 """D1 3_depth_click — 컬러 영상에서 클릭한 점의 depth와, 드래그한 네모 영역의 depth 중앙값을 출력한다.
 
 실행: python 3_depth_click.py   (2_capture.py를 먼저 실행해 captures 폴더를 만든다)
-조작: 오른쪽 클릭 = 바닥 점의 Z, 왼쪽 클릭 = 그 점의 Z, 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
+조작: 마우스 오른쪽 버튼 클릭 = 바닥 점의 Z, 왼쪽 버튼 클릭 = 그 점의 Z, 왼쪽 버튼 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
 결과: 잰 값을 captures/clicks.csv에 한 줄씩 덧붙인다. 물체 이름은 2_capture.py에 준 이름이다.
 - 빈칸 1은 t09_pick.py, 빈칸 2는 t11_roi.py와 같은 내용이다.
 """
@@ -86,7 +86,7 @@ def on_mouse(event, u, v, flags, param):
             show_region(u0, v0, u, v)
 
 
-print(f"물체 이름: {NAME}. 바닥은 오른쪽 클릭, 윗면은 드래그")
+print(f"물체 이름: {NAME}. 바닥은 마우스 오른쪽 버튼 클릭, 윗면은 왼쪽 버튼 드래그")
 cv2.namedWindow("color", cv2.WINDOW_NORMAL)
 s = min(1000 / color.shape[1], 640 / color.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
 cv2.resizeWindow("color", int(color.shape[1] * s), int(color.shape[0] * s))

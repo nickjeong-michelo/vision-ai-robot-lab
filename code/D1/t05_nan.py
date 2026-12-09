@@ -12,6 +12,7 @@ print("depth == np.nan:")
 print(depth == np.nan)  # 전부 False. NaN은 ==로 찾을 수 없다
 
 # TODO(빈칸): 잰 픽셀은 True, NaN은 False인 배열을 만든다.
+# np.isnan은 반대로 NaN 자리가 True다. 그 결과를 ~로 뒤집어도 되고, 보통 수(유한한 수)인지 묻는 np.is… 함수를 써도 된다.
 valid = ____
 print(valid)
 print("잰 픽셀 비율:", valid.mean())

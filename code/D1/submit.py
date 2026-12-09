@@ -18,6 +18,7 @@ RULER_HEIGHT_MM = {}
 
 CAP = Path("captures")
 LIVE_NAMES = ["floor", "box", "metal", "black", "clear", "near"]
+HEIGHT_WARN_MM = 5  # 높이 오차가 이보다 크면 다시 재라고 알린다 (통과 여부는 바꾸지 않는다)
 missing = []
 
 
@@ -47,6 +48,24 @@ def read_csv(path):
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def height_detail(name, ruler, floor, top, last_shot):
+    """높이 항목에 붙일 설명. 빠진 값이 무엇인지, 오차가 큰지 알려 준다."""
+    if name not in last_shot:
+        return f"capture_log.csv에 {name} 촬영 기록이 없다. python 2_capture.py {name}부터 한다"
+    if not floor or not top:
+        lack = [label for label, values in (("바닥(마우스 오른쪽 버튼 클릭)", floor), ("윗면(드래그)", top)) if not values]
+        return f"{', '.join(lack)} 값이 없다. 마지막 촬영 뒤에 3_depth_click.py로 잰다"
+    height = floor[-1] - top[-1]
+    detail = f"바닥 {floor[-1]:.1f} − 윗면 {top[-1]:.1f} = 높이 {height:.1f} mm, 자 {ruler} mm"
+    if not isinstance(ruler, (int, float)):
+        return detail
+    error = height - ruler
+    detail += f", 오차 {error:+.1f} mm"
+    if abs(error) > HEIGHT_WARN_MM:
+        detail += f". 오차가 {HEIGHT_WARN_MM} mm보다 크다. 바닥과 윗면을 다시 재거나 자 값을 확인한다"
+    return detail
 
 
 def morning():
@@ -83,11 +102,7 @@ def lab2():
         floor = [float(r["z_mm"]) for r in mine if r["kind"] == "floor"]
         top = [float(r["z_mm"]) for r in mine if r["kind"] == "region"]
         ok = bool(floor and top) and in_range(ruler, 1, 300)
-        detail = ""
-        if floor and top:
-            height = floor[-1] - top[-1]
-            detail = f"바닥 {floor[-1]:.1f} − 윗면 {top[-1]:.1f} = 높이 {height:.1f} mm, 자 {ruler} mm, 오차 {height - ruler:+.1f} mm"
-        check(f"{name} 높이 (바닥 오른쪽 클릭 + 윗면 드래그)", ok, detail)
+        check(f"{name} 높이 (바닥 마우스 오른쪽 버튼 클릭 + 윗면 드래그)", ok, height_detail(name, ruler, floor, top, last_shot))
     points = {}
     for r in clicks:
         if r["kind"] == "point":

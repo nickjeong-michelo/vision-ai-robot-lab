@@ -13,6 +13,7 @@ valid = np.isfinite(depth)
 gray = np.zeros(depth.shape, np.uint8)
 gray[valid] = (depth[valid] - 300) / 300 * 255  # uint8 배열에 넣으면 소수점은 버린다
 
+# colormap: 0~255 값마다 색을 정해 둔 표. COLORMAP_JET은 작은 값을 파랑, 큰 값을 빨강 쪽으로 칠한다
 view = cv2.applyColorMap(gray, cv2.COLORMAP_JET)
 print("NaN 자리 색 (칠하기 전):", view[0, 2])
 

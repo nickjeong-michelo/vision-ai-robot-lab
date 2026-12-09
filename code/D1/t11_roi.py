@@ -8,7 +8,7 @@ import numpy as np
 depth = np.array([[500, 501, 499, 500],
                   [502, np.nan, 500, 380],  # 380: 튄 값
                   [500, 499, np.nan, 501]], dtype=np.float32)
-roi = depth[0:3, 0:4]  # [세로 범위, 가로 범위]
+roi = depth[0:3, 0:4]  # ROI(관심 영역, region of interest): 값을 읽을 네모. [세로 범위, 가로 범위]
 
 print("mean:", np.mean(roi))  # NaN이 하나라도 있으면 nan
 print("nanmean:", np.nanmean(roi))  # NaN은 빼지만 튄 값에 끌려간다
