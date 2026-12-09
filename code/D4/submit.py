@@ -44,7 +44,7 @@ def lab1():
     path = Path("gpu_check.txt")
     text = read_text(path) if path.exists() else ""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    check("gpu_check.txt (nvidia-smi 출력)", "CUDA Version" in text)
+    check("gpu_check.txt (nvidia-smi 출력)", re.search(r"CUDA (UMD )?Version", text) is not None)
     torch_line = lines[-1] if lines else ""
     check("확인 명령 출력이 True로 끝난다", torch_line.endswith("True"), torch_line, "범위 밖" if torch_line else "없음")
     memory = re.search(r"(\d+)\s*MiB\s*/\s*(\d+)\s*MiB", text)

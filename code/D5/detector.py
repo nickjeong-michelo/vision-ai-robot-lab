@@ -5,7 +5,7 @@
 
 설치 (D4 첫 시간, 노트북마다 한 번):
   python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
-  cu128은 드라이버가 CUDA 12.8 이상을 지원할 때 쓴다(nvidia-smi 맨 위 줄의 CUDA Version). 더 낮으면 강사가 알려 주는 판 이름을 쓰고, CUDA Version보다 높은 판은 깔지 않는다.
+  cu128은 드라이버가 CUDA 12.8 이상을 지원할 때 쓴다(nvidia-smi 맨 위 줄의 CUDA Version, 드라이버 595판부터는 CUDA UMD Version). 더 낮으면 강사가 알려 주는 판 이름을 쓰고, CUDA Version보다 높은 판은 깔지 않는다.
   처음 학습할 때 사전학습 가중치(약 170 MB)를 인터넷에서 받는다.
 """
 

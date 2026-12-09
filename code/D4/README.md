@@ -94,7 +94,7 @@ code/
 python --version
 ```
 
-2. 드라이버가 지원하는 CUDA 버전을 본다. 출력 맨 위 줄의 CUDA Version을 확인한다. 같은 출력을 `gpu_check.txt`에도 저장한다.
+2. 드라이버가 지원하는 CUDA 버전을 본다. 출력 맨 위 줄의 CUDA Version을 확인한다. 드라이버 595판부터는 같은 값이 `CUDA UMD Version`이라는 이름으로 나온다. 같은 출력을 `gpu_check.txt`에도 저장한다.
 
 ```bash
 nvidia-smi
