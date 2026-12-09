@@ -5,10 +5,11 @@
   2. 목표 Z가 안전 높이 하한(z_min_mm) 이상인가
   3. 목표 X, Y, Z가 작업 범위(workspace_mm) 안인가
   4. 속도가 0보다 크고 상한(speed_max_mm_s) 이하인가
-  5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 로봇을 세운다
+  5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 SafetyError로 멈춘다
+     (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
 - FakeRobot: 연습 로봇. 이동 명령을 화면에 출력만 하고 바로 도착한 것으로 본다
-- RealRobot: 실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다 (강사가 채운다)
+- RealRobot: 실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다
 연습 robot.json(0_make_sample.py가 만든 것, "practice": true)으로는 RealRobot에 연결하지 않는다.
 """
 
@@ -22,7 +23,10 @@ from typing import Protocol
 
 ROBOT_PATH = Path("robot.json")
 POLL_S = 0.05  # 도착·비상정지를 확인하는 간격
-API_TODO = "HCR-3A API 호출 자리가 비어 있습니다. 강사에게 알려 주세요."
+BRIDGE_PORT = 12345  # 펜던트의 브리지 스크립트(RODI)가 이 PC의 이 포트로 접속한다
+BRIDGE_WAIT_S = 60.0  # 브리지 스크립트 접속을 기다리는 시간
+BRIDGE_REPLY_S = 3.0  # get_state 응답을 기다리는 시간
+ACCEL_MM_S2 = 200.0  # moveLinear 최대 가속도 (RODI 기본값 1000 mm/s²보다 낮게)
 STATUS_PORT = 8001  # HCR 컨트롤러가 상태를 JSON으로 계속 보내는 포트. 이 파일은 받기만 하고 아무것도 보내지 않는다
 STATUS_SEP = b"\x0c"  # 메시지 사이 구분 문자
 STATUS_STALE_S = 1.0  # 이 시간 동안 새 상태가 없으면 연결이 끊긴 것으로 본다 (정상일 때 초당 약 11번 온다)
@@ -153,11 +157,14 @@ class FakeRobot:
 
 
 class RealRobot:
-    """실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 강사가 API에 맞춰 채운다.
+    """실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 좌표 단위는 mm, 각도는 °다.
 
-    채울 때 지킬 것: start_move는 명령만 보내고 바로 돌아온다(도착을 기다리지 않는다).
-    도착 판정과 제한 시간은 move_to가 arrived()를 불러 직접 본다. 좌표 단위는 mm, 각도는 °다.
-    상태 읽기(비상정지·충돌·현재 위치)는 STATUS_PORT에서 받기만 한다. 이동·정지 명령은 아직 비어 있다.
+    상태 읽기(비상정지·충돌·현재 위치)는 컨트롤러 STATUS_PORT에서 받기만 한다.
+    이동 명령은 펜던트에서 실행 중인 브리지 스크립트(강사 저장소 robot/hcr_bridge.script)로 보낸다.
+    이 PC가 BRIDGE_PORT에서 기다리고, 스크립트가 접속해 JSON 한 줄씩 주고받는다.
+    이 컨트롤러의 moveLinear는 끝날 때까지 돌아오지 않는다(opts.async_mode는 「this option is not
+    supported」로 거부됨). 그래서 브리지는 이동 중 다음 명령을 읽지 못하고, stop()도 이동 중에는 듣지 않는다.
+    이동 중 정지는 펜던트 비상정지로 한다.
     """
 
     def __init__(self, ip: str) -> None:
@@ -169,6 +176,75 @@ class RealRobot:
         self._error = ""
         self._thread = threading.Thread(target=self._read_loop, daemon=True)
         self._thread.start()
+        self._bridge = None
+        self._bridge_buffer = b""
+        self._next_id = 1
+        self._moving_id = None
+        try:
+            self._connect_bridge(ip)
+        except BaseException:
+            self.close()
+            raise
+
+    def _connect_bridge(self, ip: str) -> None:
+        """브리지 스크립트가 접속할 때까지 기다린다. 로봇 IP가 아닌 곳의 접속은 끊는다."""
+        server = socket.create_server(("0.0.0.0", BRIDGE_PORT))
+        deadline = time.monotonic() + BRIDGE_WAIT_S
+        print(f"펜던트에서 브리지 스크립트를 실행하세요. 포트 {BRIDGE_PORT}에서 {BRIDGE_WAIT_S:.0f} s 기다립니다.")
+        try:
+            while self._bridge is None:
+                server.settimeout(max(0.1, deadline - time.monotonic()))
+                try:
+                    conn, (peer, _) = server.accept()
+                except TimeoutError:
+                    raise SafetyError("브리지 스크립트가 접속하지 않았습니다. 펜던트에서 실행했는지, 스크립트의 PC_IP가 이 PC인지 확인하세요.") from None
+                if peer != ip:
+                    print(f"로봇이 아닌 곳({peer})의 접속을 끊었습니다.")
+                    conn.close()
+                    continue
+                self._bridge = conn
+        finally:
+            server.close()
+        # hello는 스크립트를 처음 실행할 때만 온다. 이미 돌던 스크립트가 다시 접속하면 오지 않으므로 get_state로 확인한다.
+        request_id = self._bridge_send({"type": "get_state"})
+        self._bridge_read(BRIDGE_REPLY_S, lambda m: m.get("type") == "state" and m.get("reply_to") == request_id)
+        print("브리지 연결됨")
+
+    def _bridge_send(self, message: dict) -> int:
+        message_id = self._next_id
+        self._next_id += 1
+        self._bridge.sendall((json.dumps({"id": message_id, **message}) + "\n").encode())
+        return message_id
+
+    def _bridge_read(self, timeout_s: float, want) -> dict | None:
+        """want(message)가 참인 메시지를 timeout_s 안에 받으면 돌려준다. 0이면 소켓을 한 번만 읽고 본다.
+        브리지가 error를 보내면 SafetyError. timeout_s > 0인데 못 받으면 SafetyError."""
+        deadline = time.monotonic() + timeout_s
+        polled = False
+        while True:
+            while b"\n" in self._bridge_buffer:
+                line, self._bridge_buffer = self._bridge_buffer.split(b"\n", 1)
+                if not line.strip():
+                    continue
+                message = json.loads(line)
+                if message.get("type") == "error":
+                    raise SafetyError(f"브리지가 명령을 거부했습니다: {message.get('message')}")
+                if want(message):
+                    return message
+            left = deadline - time.monotonic()
+            if polled and left <= 0:
+                if timeout_s > 0:
+                    raise SafetyError(f"브리지 응답이 {timeout_s:.0f} s 안에 오지 않았습니다.")
+                return None
+            polled = True
+            self._bridge.settimeout(min(max(left, 0.001), POLL_S))
+            try:
+                chunk = self._bridge.recv(65536)
+            except TimeoutError:
+                continue
+            if not chunk:
+                raise SafetyError("브리지 스크립트가 연결을 끊었습니다.")
+            self._bridge_buffer += chunk
 
     def _read_loop(self) -> None:
         buffer = b""
@@ -233,17 +309,40 @@ class RealRobot:
         """현재 관절 각도(°). base, shoulder, elbow, wrist1, wrist2, wrist3."""
         return dict(self.status("motion/joint/position"))
 
+    def bridge_state(self) -> dict:
+        """브리지 스크립트가 RODI로 읽은 상태(pose, flange_pose, joints). 이동 중에는 응답하지 않는다."""
+        if self._moving_id is not None:
+            raise SafetyError("이동 중에는 브리지 상태를 읽을 수 없습니다.")
+        request_id = self._bridge_send({"type": "get_state"})
+        return self._bridge_read(BRIDGE_REPLY_S, lambda m: m.get("type") == "state" and m.get("reply_to") == request_id)
+
     def start_move(self, pose: Pose, speed_mm_s: float) -> None:
-        raise NotImplementedError(API_TODO)
+        if self._moving_id is not None:
+            raise SafetyError("앞 이동이 끝나지 않았습니다.")
+        rx, ry, rz = pose.rotation_deg
+        target = {"x": pose.x_mm, "y": pose.y_mm, "z": pose.z_mm, "rx": rx, "ry": ry, "rz": rz}
+        self._moving_id = self._bridge_send(
+            {"type": "move_linear", "pose_type": "tcp", "pose": target, "speed": speed_mm_s, "acceleration": ACCEL_MM_S2}
+        )
 
     def arrived(self) -> bool:
-        raise NotImplementedError(API_TODO)
+        if self._moving_id is None:
+            return True
+        moving_id = self._moving_id
+        done = self._bridge_read(0, lambda m: m.get("type") == "completed" and m.get("reply_to") == moving_id)
+        if done is None:
+            return False
+        self._moving_id = None
+        return True
 
     def stop(self) -> None:
-        raise NotImplementedError(API_TODO)
+        """정지 명령을 보낸다. 브리지는 지금 이동이 끝난 뒤에야 읽으므로 이동 중에는 듣지 않는다."""
+        self._bridge_send({"type": "stop", "deceleration": 0.3})
 
     def close(self) -> None:
         self._closed = True
+        if self._bridge is not None:
+            self._bridge.close()
         self._sock.close()
 
 
@@ -262,7 +361,8 @@ def connect(real: bool, limits: Limits) -> Robot:
 
 
 if __name__ == "__main__":
-    # 강사용 연결 확인: python robot_io.py 192.168.3.88  (받기만 한다. 로봇은 움직이지 않는다)
+    # 강사용 연결 확인: python robot_io.py 192.168.3.88  (로봇은 움직이지 않는다)
+    # 상태 포트를 받고, 브리지 스크립트가 접속하면 get_state만 보낸다. 이동 명령은 보내지 않는다
     import sys
 
     robot = RealRobot(sys.argv[1])
@@ -274,7 +374,10 @@ if __name__ == "__main__":
         for key in SAFE_OPERATION:
             print(f"  {key}: {operation.get(key)}")
         pose = robot.tool_pose()
-        print(f"공구 끝: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
-        print("관절:", {k: round(v, 1) for k, v in robot.joints_deg().items()})
+        print(f"공구 끝(상태 포트): X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
+        print("관절(상태 포트):", {k: round(v, 1) for k, v in robot.joints_deg().items()})
+        state = robot.bridge_state()
+        print("공구 끝(브리지):", state.get("pose"))
+        print("관절(브리지):", state.get("joints"))
     finally:
         robot.close()
