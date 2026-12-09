@@ -35,6 +35,7 @@ D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. 
 ```text
 code/D1/
 ├── t01_array.py ~ t17_exposure_read.py   짧은 연습 파일, 빈칸 1곳씩
+├── 0_make_sample.py      카메라 없이 연습용 영상 만들기 (실습 2, 3 연습)
 ├── 1_live_view.py        컬러·depth를 계속 찍어 보기 (오전)
 ├── 2_capture.py          한 장 찍어 저장하고 다시 읽어 확인 (실습 1)
 ├── 3_depth_click.py      클릭한 점·드래그한 영역의 depth (실습 2)
@@ -69,7 +70,7 @@ python --version
 
 64비트 Python 3.10 또는 3.11을 쓴다. 실습 코드가 3.10부터 생긴 문법(`itertools.pairwise`, `X | None` 표기)을 쓰고, Mech-Eye Python API는 3.11까지만 지원한다.
 
-3.12 이상이 나오면 python.org에서 Python 3.11의 Windows installer (64-bit)를 받아 설치한다. 이미 깔린 다른 판은 지우지 않아도 된다. 설치한 뒤 아래 명령이 3.11을 출력하는지 보고, 이 안내의 `python`을 모두 `py -3.11`로 바꿔 쓴다.
+3.12 이상이 나오면 python.org에서 Python 3.11의 Windows installer (64-bit)를 받아 설치한다. 이미 깔린 다른 판은 지우지 않아도 된다. 설치한 뒤 아래 명령이 3.11을 출력하는지 본다. 그 뒤로는 이 안내와 슬라이드에 나오는 `python`을 모두 `py -3.11`로 바꿔 쓴다. `python -m pip install …`은 `py -3.11 -m pip install …`, `python submit.py`는 `py -3.11 submit.py`가 된다.
 
 ```bash
 py -3.11 --version
@@ -85,7 +86,7 @@ py -3.11 --version
 https://downloads.mech-mind.com
 ```
 
-설치할 SDK 버전은 강사가 알려 준다.
+설치할 SDK 버전은 강사가 수업 전에 공지한 판이다. 공지를 못 받았으면 설치하기 전에 강사에게 묻는다.
 
 ### 0-3. 패키지 설치
 
@@ -117,6 +118,8 @@ python -m pip show MechEyeAPI
 git clone https://github.com/nickjeong-michelo/vision-ai-robot-lab.git
 cd vision-ai-robot-lab/code/D1
 ```
+
+저장소 맨 위 README.md를 보고 이미 받았다면 다시 받지 않는다. 지금 터미널이 `vision-ai-robot-lab` 폴더 안이면 `cd code/D1`만 한다.
 
 D2부터는 매일 아침 저장소 폴더에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「local changes would be overwritten」을 띄우고 멈추기 때문에 이 순서로 한다. 자세한 방법은 저장소 맨 위 README.md에 있다.
 
@@ -307,6 +310,8 @@ python 2_capture.py metal
 python 3_depth_click.py
 ```
 
+> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`로 연습용 영상을 만들어 먼저 해 볼 수 있다. 물체 이름은 sample로 나오고, `submit.py`는 이 클릭을 세지 않는다. 확인받을 값은 `2_capture.py`로 실제로 찍은 뒤 다시 잰다.
+
 2. 물체 바로 옆 작업대 바닥을 **마우스 오른쪽 버튼으로 클릭**하고, 물체 윗면을 왼쪽 버튼으로 드래그해 네모를 그린다. 바닥이 조금 기울어 있을 수 있어서, 물체에서 먼 바닥을 찍으면 높이가 몇 mm 틀린다. 끝낼 때는 q 또는 Esc를 누른다.
 
 ```text
@@ -377,6 +382,7 @@ RULER_HEIGHT_MM = {"box": 52, "cup": 95, "block": 30}
 - `np.stack`은 새 축을 만든다. 새 축이 어느 위치에 생기는지는 출력된 shape로 확인한다.
 - 표준편차는 값이 평균에서 흩어진 정도다. 단위는 값과 같은 mm다. 표준편차를 구할 축은 `stack.shape`에서 장 수가 있는 자리다.
 - 노출은 코드로 읽기만 한다. 바꿀 때는 Viewer를 쓴다. 코드로 바꾸고 되돌리기를 빠뜨리면 다음 조 촬영에도 영향이 남는다.
+- t17의 파라미터 이름은 글자로 직접 쓰지 않는다. 파일 위쪽 `import` 줄에서 가져온 파라미터 클래스 이름 뒤에 `.name`을 붙인다.
 
 ### 순서
 
@@ -400,6 +406,8 @@ python 5_jitter_map.py exp_a
 ```
 
 > 위 숫자는 가짜 카메라로 만든 예시다. 95백분위는 픽셀 노이즈를 작은 것부터 줄 세웠을 때 95% 자리에 있는 값이다. 픽셀 95%의 노이즈가 이 값 이하다.
+
+> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`를 실행한 뒤 `python 5_jitter_map.py sample`로 먼저 해 볼 수 있다. sample 폴더는 제출물로 세지 않는다.
 
 창이 뜨면 아무 키나 눌러 닫는다. 닫기 전에는 터미널이 멈춘 것처럼 보인다. 노이즈 사진 파일은 창이 뜨기 전에 이미 저장된다.
 
@@ -446,10 +454,10 @@ python 5_jitter_map.py exp_c
 | `pip show MechEyeAPI`의 Version이 1로 시작한다 | Python이 3.12 이상이다. 0-1대로 3.11을 깔고 `py -3.11 -m pip install MechEyeAPI opencv-python numpy` |
 | `submit.py`가 「없음」을 띄운다 | 그 줄에 적힌 파일이나 값이 아직 없다. 줄 끝 설명에 빠진 것이 적혀 있다 |
 | t08 실행 때 `OpenCV TIFF: … 32-bit samples` 경고 | 정상이다. 옵션 없이 TIFF를 읽을 때 나온다 |
-| 카메라 목록이 비어 있다 | 노트북과 카메라가 같은 네트워크 대역인지, Viewer가 아직 연결 중인지 |
+| 「No cameras are available.」만 나오고 프로그램이 끝난다 (카메라 목록이 비어 있다) | 카메라 전원과 랜선, 노트북과 카메라가 같은 네트워크 대역인지, Viewer가 아직 연결 중인지. 기다리는 동안은 `0_make_sample.py`로 연습한다 |
 | depth_vis.png가 거의 다 검다 | 카메라에서 작업대까지 300~600 mm인지 (카메라 측정 거리) |
-| 3_depth_click.py가 「captures 폴더에 … 없습니다」 | `2_capture.py`를 먼저 실행했는지, 터미널이 code/D1 폴더에 있는지 |
-| 5_jitter_map.py가 「2장 이상 있어야 합니다」 | `4_capture_series.py`에 준 폴더 이름과 같은 이름을 적었는지 |
+| 3_depth_click.py가 「captures 폴더에 … 없습니다」 (바로 위에 OpenCV `can't open/read file` 경고 두 줄이 같이 뜬다) | `2_capture.py`나 `0_make_sample.py`를 먼저 실행했는지, 터미널이 code/D1 폴더에 있는지 |
+| 5_jitter_map.py가 「2장 이상 있어야 합니다」 | `captures/` 아래 그 폴더가 비어 있으면 `4_capture_series.py`가 촬영에 실패한 것이다(위 「No cameras are available.」 줄). 파일이 있으면 `4_capture_series.py`에 준 폴더 이름과 같은 이름을 적었는지 |
 | 연결할 때 「Failed to obtain the IP address of the computer Ethernet port …」 | 바로 뒤에 「Successfully connected to the camera.」가 나오면 무시한다. 연결이 안 되면 강사에게 알린다 |
 | 종료할 때 「Assertion failed: Successful WSASTARTUP not yet performed」 | 터미널을 닫거나 프로그램을 강제로 끝내 카메라 연결을 못 끊은 것이다. 창에서 q나 Esc, 또는 터미널에서 Ctrl+C로 끝낸다. 다음 실행에는 영향이 없다 |
 | 3_depth_click.py가 「depth를 측정하지 못한 픽셀」 | 그 점은 카메라가 depth를 못 쟀다. 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다 |
