@@ -22,9 +22,9 @@ HEIGHT_WARN_MM = 5  # 높이 오차가 이보다 크면 다시 재라고 알린�
 missing = []
 
 
-def check(label, ok, detail="", fail="없음"):
+def check(label, ok, detail="", fail="없음", passed="통과"):
     """항목 하나를 출력하고, 통과가 아니면 남은 항목에 넣는다."""
-    print(f"  {'통과' if ok else fail}  {label}{'  ' + detail if detail else ''}")
+    print(f"  {passed if ok else fail}  {label}{'  ' + detail if detail else ''}")
     if not ok:
         missing.append(label)
 
@@ -51,21 +51,22 @@ def read_json(path):
 
 
 def height_detail(name, ruler, floor, top, last_shot):
-    """높이 항목에 붙일 설명. 빠진 값이 무엇인지, 오차가 큰지 알려 준다."""
+    """높이 항목에 붙일 설명과, 오차가 HEIGHT_WARN_MM보다 큰지를 돌려준다."""
     if name not in last_shot:
-        return f"capture_log.csv에 {name} 촬영 기록이 없다. python 2_capture.py {name}부터 한다"
+        return f"capture_log.csv에 {name} 촬영 기록이 없다. python 2_capture.py {name}부터 한다", False
     if not floor or not top:
         lack = [label for label, values in (("바닥(마우스 오른쪽 버튼 클릭)", floor), ("윗면(드래그)", top)) if not values]
-        return f"{', '.join(lack)} 값이 없다. 마지막 촬영 뒤에 3_depth_click.py로 잰다"
+        return f"{', '.join(lack)} 값이 없다. 마지막 촬영 뒤에 3_depth_click.py로 잰다", False
     height = floor[-1] - top[-1]
     detail = f"바닥 {floor[-1]:.1f} − 윗면 {top[-1]:.1f} = 높이 {height:.1f} mm, 자 {ruler} mm"
     if not isinstance(ruler, (int, float)):
-        return detail
+        return detail, False
     error = height - ruler
     detail += f", 오차 {error:+.1f} mm"
-    if abs(error) > HEIGHT_WARN_MM:
-        detail += f". 오차가 {HEIGHT_WARN_MM} mm보다 크다. 바닥과 윗면을 다시 재거나 자 값을 확인한다"
-    return detail
+    if abs(error) <= HEIGHT_WARN_MM:
+        return detail, False
+    detail += f". {HEIGHT_WARN_MM} mm 안이 정상이다. 물체 바로 옆 바닥과 윗면을 다시 재거나 자 값을 확인한다"
+    return detail, True
 
 
 def morning():
@@ -102,7 +103,9 @@ def lab2():
         floor = [float(r["z_mm"]) for r in mine if r["kind"] == "floor"]
         top = [float(r["z_mm"]) for r in mine if r["kind"] == "region"]
         ok = bool(floor and top) and in_range(ruler, 1, 300)
-        check(f"{name} 높이 (바닥 마우스 오른쪽 버튼 클릭 + 윗면 드래그)", ok, height_detail(name, ruler, floor, top, last_shot))
+        detail, big_error = height_detail(name, ruler, floor, top, last_shot)
+        passed = "통과(오차 큼)" if big_error else "통과"
+        check(f"{name} 높이 (바닥 마우스 오른쪽 버튼 클릭 + 윗면 드래그)", ok, detail, passed=passed)
     points = {}
     for r in clicks:
         if r["kind"] == "point":
