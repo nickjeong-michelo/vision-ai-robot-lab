@@ -56,6 +56,8 @@ def main() -> None:
         return
     saved = 0
     cv2.namedWindow("live", cv2.WINDOW_NORMAL)
+    s = min(1000 / floor.shape[1], 640 / floor.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
+    cv2.resizeWindow("live", int(floor.shape[1] * s), int(floor.shape[0] * s))
     try:
         while True:
             shot = capture(camera)

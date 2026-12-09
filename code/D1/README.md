@@ -86,9 +86,12 @@ python -m pip install MechEyeAPI opencv-python numpy
 ### 0-4. 카메라 연결 확인
 
 1. Mech-Eye Viewer를 실행해 우리 조 카메라(Mech-Eye NANO-GL)가 목록에 보이는지 확인한다.
-2. Viewer에서 카메라 연결을 끊는다. Python 파일을 실행할 때는 Viewer 연결을 끊어 둔다.
+2. Viewer에서 한 장 찍어 depth 화면에 작업대만 들어오는지 본다. 작업대 밖(벽, 방 바닥)이 많이 보이거나 작업대 위 depth가 많이 비어 있으면 강사에게 알린다.
+3. Viewer에서 카메라 연결을 끊는다. Python 파일을 실행할 때는 Viewer 연결을 끊어 둔다.
 
 조별 카메라 IP와 노트북 네트워크 설정은 강사가 알려 준다.
+
+> 참고: 연결할 때 `Failed to obtain the IP address of the computer Ethernet port connected to the device.`가 나와도 이어서 `Successfully connected to the camera.`가 나오면 그대로 쓴다.
 
 ### 0-5. 코드 받기
 
@@ -422,6 +425,9 @@ python 5_jitter_map.py exp_c
 | depth_vis.png가 거의 다 검다 | 카메라에서 작업대까지 300~600 mm인지 (카메라 측정 거리) |
 | 3_depth_click.py가 「captures 폴더에 … 없습니다」 | `2_capture.py`를 먼저 실행했는지, 터미널이 code/D1 폴더에 있는지 |
 | 5_jitter_map.py가 「2장 이상 있어야 합니다」 | `4_capture_series.py`에 준 폴더 이름과 같은 이름을 적었는지 |
+| 연결할 때 「Failed to obtain the IP address of the computer Ethernet port …」 | 바로 뒤에 「Successfully connected to the camera.」가 나오면 무시한다. 연결이 안 되면 강사에게 알린다 |
+| 종료할 때 「Assertion failed: Successful WSASTARTUP not yet performed」 | 터미널을 닫거나 프로그램을 강제로 끝내 카메라 연결을 못 끊은 것이다. 창에서 q나 Esc, 또는 터미널에서 Ctrl+C로 끝낸다. 다음 실행에는 영향이 없다 |
+| 3_depth_click.py가 「depth를 측정하지 못한 픽셀」 | 그 점은 카메라가 depth를 못 쟀다. 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다 |
 
 ## 마무리
 

@@ -58,9 +58,10 @@ def lab1() -> None:
     for key in ("left_top", "right_top", "center", "left_bottom", "right_bottom"):
         show(f"바닥 depth {key}", points.get(f"{key}_mm"), 100, 5000, " mm")
     show("줄자로 잰 가운데 거리 TAPE_CENTER_MM", TAPE_CENTER_MM, 100, 5000, " mm")
-    if points and isinstance(TAPE_CENTER_MM, (int, float)):
-        depths = [v for v in points.values() if isinstance(v, (int, float))]
-        print(f"  가운데 depth − 줄자: {points['center_mm'] - TAPE_CENTER_MM:+.1f} mm, 다섯 곳의 최대 − 최소: {max(depths) - min(depths):.1f} mm")
+    center = points.get("center_mm")
+    depths = [v for v in points.values() if isinstance(v, (int, float))]
+    if depths and isinstance(center, (int, float)) and isinstance(TAPE_CENTER_MM, (int, float)):
+        print(f"  가운데 depth − 줄자: {center - TAPE_CENTER_MM:+.1f} mm, 다섯 곳의 최대 − 최소: {max(depths) - min(depths):.1f} mm")
 
 
 def lab2() -> None:

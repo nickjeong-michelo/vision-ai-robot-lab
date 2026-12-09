@@ -40,15 +40,23 @@ def capture(camera: Camera):
 
 
 def print_floor(floor) -> None:
-    """다섯 곳의 바닥 depth를 출력하고 floor_points.json에 저장한다. 한 곳은 21 x 21 칸의 중앙값(빈 픽셀 제외)."""
+    """다섯 곳의 바닥 depth를 출력하고 floor_points.json에 저장한다. 한 곳은 21 x 21 칸의 중앙값(빈 픽셀 제외).
+
+    21 x 21 칸이 모두 빈 픽셀이면 그곳 값은 null로 저장한다.
+    """
     h, w = floor.shape
     saved = {}
     print("바닥 depth (mm, 작을수록 카메라에 가깝다)")
     for key, (name, (fv, fu)) in zip(POINT_KEYS, POINTS.items()):
         v, u = int(fv * (h - 1)), int(fu * (w - 1))
         patch = floor[max(v - 10, 0):v + 11, max(u - 10, 0):u + 11]
-        saved[f"{key}_mm"] = float(np.nanmedian(patch))
-        print(f"  {name}: {saved[f'{key}_mm']:.1f}")
+        good = patch[np.isfinite(patch) & (patch > 0)]
+        value = float(np.median(good)) if good.size else None
+        saved[f"{key}_mm"] = value
+        print(f"  {name}: {value:.1f}" if value is not None else f"  {name}: 빈 픽셀")
+    if None in saved.values():
+        print("빈 픽셀인 곳이 있습니다. 화면에 작업대만 들어오게 카메라 각도를 맞추거나, 반사가 심한 바닥에는 무광 판을 깔고"
+              f" {FLOOR}를 지운 뒤 다시 실행하세요.")
     (SAVE_DIR / "floor_points.json").write_text(json.dumps(saved, indent=2))
 
 

@@ -140,7 +140,7 @@ python 1_capture_pair.py
 
 5. "물체를 서로 떨어뜨려 놓고 Enter"가 나오면 물체를 놓고 Enter를 누른다.
 
-6. 터미널에 바닥 depth 다섯 곳(네 구석과 가운데)이 나온다. 같은 값이 captures/floor_points.json에 저장된다.
+6. 터미널에 바닥 depth 다섯 곳(네 구석과 가운데)이 나온다. 같은 값이 captures/floor_points.json에 저장된다. 「빈 픽셀」인 곳이 있으면 그 자리는 카메라가 depth를 못 잰 것이다. 화면에 작업대 밖이 들어왔거나 바닥이 빛을 반사하는 곳이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤, captures/floor_depth.tiff를 지우고 다시 실행한다.
 
 7. captures 폴더에 파일 4개가 있는지 확인한다.
 
@@ -270,6 +270,7 @@ python 2_height_map.py
   - 빈칸 2: 면적이 MIN_AREA보다 작은 덩어리를 건너뛰는 조건이다.
 - 열기 연산: 마스크에서 KERNEL보다 작은 점을 지운다. 이 줄은 이미 채워져 있다.
 - `cv2.findContours(...)`: 마스크에서 덩어리의 윤곽선을 찾는다.
+- `inside_larger(obj, objects)`: 더 큰 덩어리를 감싸는 볼록 다각형 안에 들어가는 덩어리는 그 물체의 일부로 보고 뺀다. 윗면에 검은 라벨이 있는 물체는 라벨 부분 depth가 비어 안쪽이 따로 잡히기 때문이다. 이 규칙 때문에 U자 물체의 홈 안에 작은 물체를 놓으면 작은 물체도 빠진다. 물체는 서로 떨어뜨려 놓는다. 이 함수는 이미 채워져 있다.
 - `cv2.minAreaRect(contour)`: 덩어리를 감싸는 가장 작은 회전 사각형을 구한다.
 - `long_side_angle(w, h, angle)`: `minAreaRect`의 각도를 "긴 변 방향, −90°~90°"로 바꾼다. 화면에서 +는 시계 방향이다. OpenCV 버전마다 각도 범위가 달라서 하나로 맞춘다.
 - `draw(color, objects)`: 컬러 영상 위에 윤곽(초록), 사각형(빨강), 중심(빨간 점), 번호와 각도 글자를 그린다.
@@ -477,7 +478,7 @@ python 4_live_find.py
 | `python submit.py`가 `없음`이나 `범위 밖`을 낸다 | 그 줄의 파일을 만드는 스크립트를 실행했는지. 값은 `submit.py` 맨 위 변수에 숫자로 넣었는지 |
 | 물체를 하나도 못 찾는다 | H_MIN이 물체보다 크지 않은지. 바닥을 찍을 때 물체가 놓여 있지 않았는지 |
 | 작업대 넓은 곳이 물체로 잡힌다 | 카메라나 작업대가 움직였는지(바닥 다시 찍기). H_MIN이 바닥 노이즈보다 작지 않은지 |
-| 물체 하나가 여러 조각으로 나온다 | mask.png에서 물체 안에 검은 구멍이 있는지. 반사가 심한 물체인지 |
+| 물체 하나가 여러 조각으로 나온다 | mask.png에서 물체 안에 검은 구멍이 있는지. 반사가 심하거나 반투명한 물체인지. 큰 조각 안쪽에 들어간 조각은 `inside_larger`가 빼지만, 나란히 갈라진 조각은 그대로 남는다 |
 | 물체 두 개가 하나로 나온다 | 물체가 닿아 있는지. 떨어뜨려 놓는다 |
 | `ModuleNotFoundError: No module named '3_find_objects'` | code/D2 폴더 안에서 `python 4_live_find.py`로 실행했는지 |
 | 4_live_find.py가 NameError로 멈춘다 | 3_find_objects.py 빈칸을 먼저 채웠는지 |

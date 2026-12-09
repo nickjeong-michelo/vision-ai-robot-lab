@@ -21,6 +21,21 @@ def long_side_angle(w: float, h: float, angle: float) -> float:
     return (angle + 90) % 180 - 90
 
 
+def inside_larger(obj: dict, objects: list[dict]) -> bool:
+    """obj의 윤곽이 더 큰 덩어리의 볼록 껍질 안에 모두 들어가면 True. 볼록 껍질 = 윤곽을 감싸는 가장 작은 볼록 다각형.
+
+    윗면에 검은 라벨이 붙은 물체는 라벨 부분 depth가 비어, 라벨 안쪽이 따로 덩어리로 잡힌다.
+    이런 조각은 큰 물체의 일부라서 물체 목록에서 뺀다.
+    """
+    for other in objects:
+        if other["area"] <= obj["area"]:
+            continue
+        hull = cv2.convexHull(other["contour"])
+        if all(cv2.pointPolygonTest(hull, (float(x), float(y)), False) >= 0 for x, y in obj["contour"][:, 0]):
+            return True
+    return False
+
+
 def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.ndarray]:
     """바닥 depth와 장면 depth로 물체를 찾는다. (물체 목록, 마스크)를 돌려준다."""
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
@@ -52,5 +67,6 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
             "contour": contour,
             "rect": rect,
         })
+    objects = [o for o in objects if not inside_larger(o, objects)]  # 큰 물체 안쪽 조각은 뺀다
     objects.sort(key=lambda o: (o["v"], o["u"]))  # 위에서 아래 순서로 번호를 붙인다
     return objects, mask

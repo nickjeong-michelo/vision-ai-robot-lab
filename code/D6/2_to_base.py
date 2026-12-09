@@ -85,10 +85,12 @@ def main() -> None:
     target = read_json(TARGET_PATH, "D5 2_pick_target.py를 먼저 실행하세요. 목표 물체가 없으면 만들어지지 않습니다.")
     k = load_intrinsics()
     t_base_cam, practice_ext = load_extrinsic()
-    practice = practice_ext or k.get("practice") is True
+    practice_files = [name for name, is_practice in (("intrinsics.json", k.get("practice") is True),
+                                                     ("T_base_cam.json", practice_ext)) if is_practice]
+    practice = bool(practice_files)
     print(f"목표 물체: {target['name']}  u {target['u']}  v {target['v']}  Z {target['z_mm']} mm  각도 {target['angle_deg']}°")
     if practice:
-        print("연습 파일로 계산합니다(intrinsics.json, T_base_cam.json). 실습실 로봇에는 쓰지 않습니다.")
+        print(f"연습 파일로 계산합니다({', '.join(practice_files)}). 실습실 로봇에는 쓰지 않습니다.")
 
     p_cam = pixel_to_camera(target["u"], target["v"], target["z_mm"], k)
     print(f"카메라 좌표 (mm): X {p_cam[0]:7.1f}  Y {p_cam[1]:7.1f}  Z {p_cam[2]:7.1f}")

@@ -91,6 +91,8 @@ def main() -> None:
         cv2.putText(vis, f"{height[v, u]:.0f}mm", (u + 8, v - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 
     cv2.namedWindow("height", cv2.WINDOW_NORMAL)
+    s = min(1000 / vis.shape[1], 640 / vis.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
+    cv2.resizeWindow("height", int(vis.shape[1] * s), int(vis.shape[0] * s))
     cv2.setMouseCallback("height", on_click)
     while True:
         cv2.imshow("height", vis)

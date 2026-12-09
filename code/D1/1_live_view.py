@@ -66,6 +66,12 @@ def main() -> None:
             color = frame.frame_2d().get_color_image().data()
             depth = frame.frame_3d().get_depth_map().data()
             count += 1
+            if count == 1:  # 첫 장 크기로 두 창을 화면에 맞게 키워 나란히 놓는다
+                h, w = depth.shape
+                s = min(640 / w, 512 / h)
+                for i, name in enumerate(("color", "depth")):
+                    cv2.resizeWindow(name, int(w * s), int(h * s))
+                    cv2.moveWindow(name, i * (int(w * s) + 10), 0)
             view = depth_to_view(depth)
             cv2.imshow("color", color)
             cv2.imshow("depth", view)

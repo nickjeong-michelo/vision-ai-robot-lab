@@ -108,6 +108,8 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 ```
 
 > 참고: 설치 파일은 크고 인터넷이 느리면 오래 걸린다. `No matching distribution` 오류가 나면 노트북 Python 버전에 맞는 torch 판이 없는 것이니 강사에게 알린다.
+>
+> 참고: 위 명령을 그대로 쓴다. `--index-url`을 빼면 CPU판(버전 끝이 `+cpu`)이 깔릴 수 있다.
 
 설치가 도는 동안 위 표의 3, 4번(t01, t02)을 푼다. t02는 도전의 「사진을 통째로 빼는 경우」와 같은 규칙이다. 설치 창은 닫지 않는다.
 
@@ -453,7 +455,8 @@ D5에서 목표가 아닌 물체로 가면 위험하다. 정밀도와 재현율 
 
 | 증상 | 확인할 것 |
 |---|---|
-| 확인 명령이 False | CPU판이 깔렸다. python -m pip uninstall torch torchvision 후 실습 1의 3번 설치 명령으로 다시 설치한다 |
+| 확인 명령이 False | CPU판이 깔렸다. python -m pip uninstall -y torch torchvision 후 실습 1의 3번 설치 명령으로 다시 설치한다 |
+| 2_train_maskrcnn.py가 「GPU 없이는 학습하지 않습니다」로 멈춘다 | 위 줄과 같다. torch를 다시 설치한다. GPU가 없는 노트북이면 강사에게 알린다 |
 | CUDA out of memory | 먼저 강사에게 알린다. 강사가 허락하면 2_train_maskrcnn.py의 BATCH를 1로 바꿔 다시 실행한다 |
 | ../D3에 … labels 폴더가 없습니다 | code/D4가 code/D3 옆에 있는지. D3 라벨링을 끝냈는지 |
 | 다시 찾은 덩어리 N개, 라벨 M개. … 로 빠진 사진이 많다 | find_objects.py의 H_MIN, MIN_AREA를 D3 라벨링 때 값으로 되돌린다 |

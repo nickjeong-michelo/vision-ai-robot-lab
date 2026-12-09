@@ -22,12 +22,17 @@ from torchvision.models.detection.mask_rcnn import MaskRCNNPredictor
 
 MODEL_PATH = Path("model.pt")
 SCORE_MIN = 0.5  # 이 점수보다 낮은 검출은 버린다 (0~1)
+# 두 마스크가 작은 쪽 넓이의 이 비율 이상 겹치면 같은 물체로 보고 점수 낮은 쪽을 버린다 (0~1).
+# 모델은 클래스마다 따로 겹침을 걸러서, 한 물체를 두 클래스로 찾으면 둘 다 남는다. 붙어 놓인 다른 물체끼리는
+# 마스크가 거의 겹치지 않으므로 절반을 경계로 잡았다.
+DUP_OVERLAP = 0.5
 
 
 def device() -> torch.device:
     if torch.cuda.is_available():
         return torch.device("cuda")
-    print("GPU를 쓸 수 없습니다. CPU로 돌리면 매우 느립니다. torch를 CUDA판으로 설치했는지 확인하세요.")
+    print("GPU를 쓸 수 없어 CPU로 돌립니다. 매우 느립니다. torch가 CPU판일 수 있습니다. "
+          "python -m pip uninstall -y torch torchvision 후 D4 README 실습 1의 3번 설치 명령으로 다시 설치하세요.")
     return torch.device("cpu")
 
 
@@ -63,10 +68,24 @@ def load_model(dev: torch.device) -> tuple[torch.nn.Module, dict[int, str]]:
     return model.to(dev).eval(), classes
 
 
+def same_object(a: np.ndarray, b: np.ndarray) -> bool:
+    """두 bool 마스크가 작은 쪽 넓이의 DUP_OVERLAP 이상 겹치면 True."""
+    smaller = min(a.sum(), b.sum())
+    return bool(smaller > 0 and (a & b).sum() >= DUP_OVERLAP * smaller)
+
+
 @torch.no_grad()
 def detect(model: torch.nn.Module, color: np.ndarray, dev: torch.device):
-    """사진 한 장에서 물체를 찾는다. (마스크들 bool 물체 수×세로×가로, 클래스 번호들, 점수들), 점수 높은 순."""
+    """사진 한 장에서 물체를 찾는다. (마스크들 bool 물체 수×세로×가로, 클래스 번호들, 점수들), 점수 높은 순.
+
+    같은 물체를 두 번 찾은 검출은 점수 높은 것 하나만 남긴다(DUP_OVERLAP).
+    """
     out = model([to_tensor(color, dev)])[0]
     keep = out["scores"] >= SCORE_MIN
     masks = (out["masks"][keep, 0] > 0.5).cpu().numpy()  # 모델 마스크는 0~1 값이라 0.5에서 자른다
-    return masks, out["labels"][keep].cpu().numpy(), out["scores"][keep].cpu().numpy()
+    labels, scores = out["labels"][keep].cpu().numpy(), out["scores"][keep].cpu().numpy()
+    kept: list[int] = []  # 점수 높은 순으로 보므로 먼저 남긴 검출이 점수가 더 높다
+    for i in range(len(masks)):
+        if not any(same_object(masks[i], masks[j]) for j in kept):
+            kept.append(i)
+    return masks[kept], labels[kept], scores[kept]

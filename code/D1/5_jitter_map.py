@@ -50,6 +50,8 @@ right = cv2.cvtColor((missing * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
 both = cv2.hconcat([left, right])
 cv2.imwrite(str(folder / "jitter_map.png"), both)
 cv2.namedWindow("jitter | missing", cv2.WINDOW_NORMAL)
+s = min(1000 / both.shape[1], 640 / both.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
+cv2.resizeWindow("jitter | missing", int(both.shape[1] * s), int(both.shape[0] * s))
 cv2.imshow("jitter | missing", both)
 cv2.waitKey(0)
 cv2.destroyAllWindows()

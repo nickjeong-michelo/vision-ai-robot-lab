@@ -1,12 +1,14 @@
 """D4 실습 — dataset 폴더의 학습용 사진으로 Mask R-CNN을 전이학습하고 model.pt로 저장한다.
 
 실행: python 2_train_maskrcnn.py   (1_export_dataset.py를 먼저 실행한다)
+      GPU를 못 쓰면 학습하지 않고 멈춘다. 그래도 CPU로 돌리려면(매우 느리다) python 2_train_maskrcnn.py --cpu
 화면: 한 바퀴(epoch)마다 평균 손실과 걸린 시간. 손실이 바퀴마다 대체로 줄어들면 학습이 되고 있는 것이다.
 결과: model.pt, train_log.csv (바퀴 번호, 평균 손실, 걸린 초. 바퀴마다 다시 쓴다). 제출 파일
 아래 값은 고치지 않고 그대로 쓴다. 다만 GPU 메모리가 모자라 CUDA out of memory가 나면 강사에게 알린 뒤, 강사가 허락할 때만 BATCH를 바꾼다.
 """
 
 import csv
+import sys
 import time
 
 import numpy as np
@@ -43,6 +45,9 @@ def main() -> None:
     torch.manual_seed(SEED)
     rng = np.random.default_rng(SEED)
     dev = device()
+    if dev.type == "cpu" and "--cpu" not in sys.argv:
+        raise SystemExit("GPU 없이는 학습하지 않습니다. 위 안내대로 torch를 다시 설치하세요. "
+                         "그래도 CPU로 돌리려면: python 2_train_maskrcnn.py --cpu")
     classes = load_classes()
     shots = load_split()["train"]
     photos = [load_photo(s) for s in shots]  # 사진이 수십 장이라 메모리에 모두 올린다

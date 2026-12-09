@@ -44,7 +44,7 @@ def show_point(u, v, kind="point"):
     # TODO(빈칸 1): 클릭한 점 (u, v)의 depth를 꺼낸다. 배열은 [세로, 가로] 순서다.
     z = depth[____]
     if not np.isfinite(z) or z <= 0:
-        print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀")
+        print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀. 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다")
         return
     print(f"{kind} u={u}, v={v}, Z={z:.1f} mm")
     mark = GREEN if kind == "floor" else RED
@@ -86,6 +86,8 @@ def on_mouse(event, u, v, flags, param):
 
 print(f"물체 이름: {NAME}. 바닥은 오른쪽 클릭, 윗면은 드래그")
 cv2.namedWindow("color", cv2.WINDOW_NORMAL)
+s = min(1000 / color.shape[1], 640 / color.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
+cv2.resizeWindow("color", int(color.shape[1] * s), int(color.shape[0] * s))
 cv2.setMouseCallback("color", on_mouse)
 while True:
     cv2.imshow("color", color)
