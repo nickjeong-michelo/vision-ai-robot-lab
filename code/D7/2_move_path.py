@@ -140,12 +140,14 @@ def main() -> None:
     robot = None
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     times: list[float] = []
+    started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(Enter를 받지 못함 등)은 로그에 남기지 않는다
     try:
         robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
+        started = True
         for n, (name, pose, speed) in enumerate(path, 1):
             where = f"경유점 {n}({name})로 가는 중"
             start = time.monotonic()
@@ -160,6 +162,7 @@ def main() -> None:
     finally:
         if robot is not None:
             robot.close()
+        if started:
             append_log(real, target, path, times)
     print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
 
