@@ -13,7 +13,7 @@ from pathlib import Path
 RULER_FLOOR_MM = None
 # 오전 장면 과제: 손이 depth 창에서 검게 바뀐 높이에서 카메라 앞면까지 (mm)
 RULER_NEAR_MM = None
-# 실습 2: 자로 잰 물체 높이 (mm). 이름은 2_capture.py에 준 이름과 같게. 예: {"box": 52, "cup": 95, "block": 30}
+# 실습 2: 자로 잰 물체 높이 (mm). 이름은 2_capture.py에 준 이름과 같게. 물체는 50 mm 이하. 예: {"box": 45, "tape": 42, "block": 30}
 RULER_HEIGHT_MM = {}
 
 CAP = Path("captures")
