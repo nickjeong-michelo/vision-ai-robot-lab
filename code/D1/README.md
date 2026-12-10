@@ -490,6 +490,7 @@ python 5_jitter_map.py exp_c
 | 연결할 때 「Failed to obtain the IP address of the computer Ethernet port …」 | 바로 뒤에 「Successfully connected to the camera.」가 나오면 무시한다. 연결이 안 되면 강사에게 알린다 |
 | 종료할 때 「Assertion failed: Successful WSASTARTUP not yet performed」 | 터미널을 닫거나 프로그램을 강제로 끝내 카메라 연결을 못 끊은 것이다. 창에서 q나 Esc, 또는 터미널에서 Ctrl+C로 끝낸다. 다음 실행에는 영향이 없다 |
 | 3_depth_click.py가 「depth를 측정하지 못한 픽셀」 | 그 점은 카메라가 depth를 못 쟀다. 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다 |
+| 빈 작업대인데 `2_capture.py`의 빈 픽셀 비율이 30%가 넘는다 | 알루미늄처럼 반짝이는 작업대는 빛을 반사해 depth가 비는 곳이 많다(실습실 알루미늄 작업대에서 34%). 물체 윗면을 눌러 depth가 나오면 실습은 그대로 해도 된다. 물체 윗면도 비면 강사에게 알린다 |
 
 ## 마무리
 
