@@ -3,7 +3,7 @@
 실행: python t14_count_real.py
 """
 
-from collections import Counter
+from collections import Counter  # Counter: 같은 값이 몇 번 나왔는지 세어 주는 도구
 
 LOG = [  # run_log.csv의 줄: 시각, 모드, 장면, 결과, 멈춘 이유
     ["11:05", "연습", "0", "완주", ""],

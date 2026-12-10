@@ -20,7 +20,7 @@ import numpy as np
 
 H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
 MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
-KERNEL = np.ones((5, 5), np.uint8)  # 열기 연산 크기. 이보다 작은 점이 지워진다
+KERNEL = np.ones((5, 5), np.uint8)  # 작은 점 지우기(열기)에 쓰는 5×5 네모. 이보다 작은 점이 지워진다
 
 
 def long_side_angle(w: float, h: float, angle: float) -> float:
@@ -34,7 +34,7 @@ def long_side_angle(w: float, h: float, angle: float) -> float:
 
 
 def inside_larger(obj: dict, objects: list[dict]) -> bool:
-    """obj의 윤곽이 더 큰 덩어리의 볼록 껍질 안에 모두 들어가면 True. 볼록 껍질 = 윤곽을 감싸는 가장 작은 볼록 다각형.
+    """obj의 윤곽이 더 큰 덩어리의 볼록 껍질 안에 모두 들어가면 True. 볼록 껍질 = 윤곽을 모두 포함하는 가장 작은 다각형.
 
     윗면에 검은 라벨이 붙은 물체는 라벨 부분 depth가 비어, 라벨 안쪽이 따로 덩어리로 잡힌다.
     이런 조각은 큰 물체의 일부라서 물체 목록에서 뺀다.

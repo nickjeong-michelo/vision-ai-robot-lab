@@ -10,7 +10,7 @@
 import csv
 import json
 import sys
-from collections import Counter
+from collections import Counter  # Counter: 같은 값이 몇 번 나왔는지 세어 주는 도구
 from pathlib import Path
 
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")  # D8 2_run_all.py와 같은 순서

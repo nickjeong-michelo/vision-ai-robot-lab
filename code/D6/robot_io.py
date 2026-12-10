@@ -2,7 +2,7 @@
 
 모든 이동은 move_to() 한 곳을 거친다. 아래 5가지 중 하나라도 걸리면 움직이지 않고 SafetyError로 멈춘다.
   1. 비상정지가 풀려 있는가 (이동 중에도 계속 본다)
-  2. 목표 Z가 안전 높이 하한(z_min_mm) 이상인가
+  2. 목표 Z가 최저 허용 높이(z_min_mm) 이상인가
   3. 목표 X, Y, Z가 작업 범위(workspace_mm) 안인가
   4. 속도가 0보다 크고 상한(speed_max_mm_s) 이하인가
   5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 SafetyError로 멈춘다
@@ -151,7 +151,7 @@ def _read_home(data: dict) -> tuple[tuple[float, ...] | None, Pose | None]:
 def check_pose(limits: Limits, pose: Pose, speed_mm_s: float) -> None:
     """검사 2~4. 걸리면 SafetyError. 숫자가 아닌 값(nan)도 작업 범위 검사에서 걸린다."""
     if pose.z_mm < limits.z_min_mm:
-        raise SafetyError(f"Z {pose.z_mm:.1f} mm가 안전 높이 하한 {limits.z_min_mm:.0f} mm보다 낮습니다.")
+        raise SafetyError(f"Z {pose.z_mm:.1f} mm가 최저 허용 높이 {limits.z_min_mm:.0f} mm보다 낮습니다.")
     for axis, value, (low, high) in zip("XYZ", (pose.x_mm, pose.y_mm, pose.z_mm), limits.workspace_mm):
         if not low <= value <= high:
             raise SafetyError(f"{axis} {value:.1f} mm가 작업 범위 {low:.0f}~{high:.0f} mm 밖입니다.")
@@ -191,14 +191,14 @@ def move_home(robot: Robot, limits: Limits) -> None:
 
     관절 이동은 직선이 아니라 작업 범위 검사를 하지 않는다. 작업대 가까이에서 관절 이동하면 끝단·카메라가 물체 쪽으로 쓸릴 수 있어,
     먼저 지금 X, Y 그대로 작업 범위 Z 최대까지 직선으로 올린다(속도는 speed_max_mm_s).
-    지금 X, Y가 작업 범위 밖이거나 Z가 안전 높이 하한보다 낮으면 출발하지 않는다. 이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 먼저 올린다."""
+    지금 X, Y가 작업 범위 밖이거나 Z가 최저 허용 높이보다 낮으면 출발하지 않는다. 이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 먼저 올린다."""
     if at_home(robot, limits):
         return
     if not robot.estop_released():
         raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
     now = robot.tool_pose()
     if now.z_mm < limits.z_min_mm:
-        raise SafetyError(f"끝단 Z {now.z_mm:.1f} mm가 안전 높이 하한 {limits.z_min_mm:.0f} mm보다 낮아 홈으로 가지 않습니다. 강사가 펜던트로 끝단을 올리세요.")
+        raise SafetyError(f"끝단 Z {now.z_mm:.1f} mm가 최저 허용 높이 {limits.z_min_mm:.0f} mm보다 낮아 홈으로 가지 않습니다. 강사가 펜던트로 끝단을 올리세요.")
     z_top = limits.workspace_mm[2][1]
     if now.z_mm < z_top:
         try:

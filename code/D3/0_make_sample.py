@@ -4,7 +4,7 @@
 - 6번 사진: 상자와 판이 맞붙어 있다 (덩어리 하나로 잡힌다)
 - 7번 사진: 상자 하나가 화면 왼쪽 가장자리에 잘려 있다
 - 사진마다 상자·원통 색을 흐리게 칠한 종이 조각 5장이 바닥에 붙어 있다. 높이가 없어 depth로는 덩어리가 안 되지만 컬러로는 물체처럼 보인다
-  (D4 연습에서 모델이 이 종이를 낮은 점수로 찾아, SCORE_MIN을 바꾸면 오검출 수가 달라진다)
+  (D4 연습에서 모델이 이 종이를 낮은 점수로 찾아, SCORE_MIN을 바꾸면 잘못 찾는 수가 달라진다)
 실행: python 0_make_sample.py
 결과: captures/sample/floor_depth.tiff, captures/sample/color_000.png ~ color_007.png, captures/sample/depth_000.tiff ~ depth_007.tiff
 연습: python 2_crop_blobs.py sample → python 3_label_blobs.py sample → python 4_review_labels.py sample (연습 덩어리, 라벨, 점검 그림도 captures/sample 폴더 안에 만든다)

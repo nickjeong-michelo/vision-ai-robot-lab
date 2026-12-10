@@ -50,7 +50,7 @@ def run_once(real: bool, scene: int) -> list[str]:
     before = len(read_rows(RUN_LOG))
     subprocess.run([sys.executable, "2_run_all.py", "real" if real else str(scene)], check=False, cwd=D8_DIR)
     rows = read_rows(RUN_LOG)
-    if len(rows) <= max(before, 1):  # 처음이면 머리줄과 함께 2줄이 생긴다
+    if len(rows) <= max(before, 1):  # 처음이면 열 이름 줄과 함께 2줄이 생긴다
         raise SystemExit("2_run_all.py가 run_log.csv에 기록을 남기지 않았습니다. 바로 위 오류를 강사에게 보여 주세요.")
     return rows[-1]
 

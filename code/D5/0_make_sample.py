@@ -2,8 +2,8 @@
 
 D3 연습 사진과 같은 물체 3종(상자, 원통, 판)을 종류마다 2개씩 떨어뜨려 섞어 놓은 장면 한 장을 만든다.
 D3 0_make_sample.py의 물체 모양·색을 그대로 쓴다(code/D5가 code/D3 옆에 있어야 한다).
-실행: python 0_make_sample.py      배치 0번
-      python 0_make_sample.py 3    배치 3번 (번호마다 물체 자리·각도가 다르다)
+실행: python 0_make_sample.py      연습 장면 0번
+      python 0_make_sample.py 3    연습 장면 3번 (번호마다 물체 자리·각도가 다르다)
 결과: captures/sample/floor_depth.tiff, captures/sample/scene_color.png, captures/sample/scene_depth.tiff
 연습: python 2_pick_target.py sample → python 3_check_with_depth.py sample (연습 결과도 captures/sample 폴더 안에 쓴다. D6 python 2_to_base.py sample, D8 python 2_run_all.py 번호가 이 장면을 읽는다)
 - 연습 장면은 captures/sample 폴더에만 만든다. 1_capture_scene.py로 실제로 찍은 captures의 floor_depth.tiff, scene_color.png, scene_depth.tiff와 target.json, runs.csv는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
@@ -33,7 +33,7 @@ H, W, KINDS, PER_KIND = D3.H, D3.W, D3.KINDS, D3.PER_KIND
 
 def make_scene(seed: int, names: tuple[str, ...] = tuple(KINDS)) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(바닥 depth, 장면 컬러, 장면 depth). names에 있는 종류만 PER_KIND개씩 놓는다."""
-    rng = np.random.default_rng(100 + seed)  # D3 연습 사진(시드 0)과 다른 배치
+    rng = np.random.default_rng(100 + seed)  # D3 연습 사진(시드 0)과 다른 물체 자리
     u = np.arange(W, dtype=np.float32)[None, :]
     v = np.arange(H, dtype=np.float32)[:, None]
     floor = 560.0 + 0.04 * u + 0.02 * v  # D3 연습 사진과 같은 기울어진 바닥

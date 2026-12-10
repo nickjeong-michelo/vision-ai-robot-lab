@@ -1,4 +1,4 @@
-"""D6 실습 3, 4 — base_target.json의 물체 중심 위 안전 높이로 끝단을 보낸다. 내려가서 집지 않는다.
+"""D6 실습 3, 4 — base_target.json의 물체 중심 위 띄우는 높이로 끝단을 보낸다. 내려가서 집지 않는다.
 
 실행: python 3_move_above.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
       python 3_move_above.py real    실습실 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
@@ -17,7 +17,7 @@ from pathlib import Path
 import robot_io
 
 BASE_PATH = Path("base_target.json")
-CLEARANCE_MM = 100.0  # 물체 윗면에서 끝단(TCP)까지 높이. 끝단 길이와 TCP 설정은 강사가 확인한다
+CLEARANCE_MM = 100.0  # 띄우는 높이: 물체 윗면에서 끝단까지 높이(mm). 끝단 길이와 TCP 설정(로봇에 끝단 위치를 알려 주는 설정)은 강사가 확인한다
 SPEED_MM_S = 20.0  # robot.json의 speed_max_mm_s 이하
 LOG_PATH = Path("captures") / "move_log.csv"
 

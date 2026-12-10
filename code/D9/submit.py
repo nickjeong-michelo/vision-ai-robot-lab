@@ -126,7 +126,7 @@ def lesson4() -> None:
     if real:
         g = real[-1]
         case = g.get("failure_case") or {}
-        check("failure_case (실패 사례 1장의 시각·결과·멈춘 이유)", bool(case))
+        check("failure_case (실패 사례 1건의 시각·결과·멈춘 이유)", bool(case))
         stops = " · ".join(f"{k} {v}" for k, v in g["results"].items() if k != "완주")
         print(f"    완주 {g['done']}/{g['runs']}  DO 순서 틀린 회 {g['finished'] - g['done']}  멈춘 단계: {stops or '없음'}  가장 오래 걸린 단계: {g['slowest_stage'] or '없음'}")
         if case:

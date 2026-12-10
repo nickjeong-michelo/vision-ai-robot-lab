@@ -1,11 +1,11 @@
-"""D2 t02 — 빈 작업대 depth에서 지금 depth를 빼면 자리마다 높이가 나온다.
+"""D2 t02 — 바닥 depth(물체를 놓기 전 빈 작업대 표면의 depth)에서 지금 depth를 빼면 자리마다 높이가 나온다.
 
 실행: python t02_subtract.py
 """
 
 import numpy as np
 
-floor = np.array([[586.0, 588.0, 590.0, 592.0],  # 빈 작업대 depth
+floor = np.array([[586.0, 588.0, 590.0, 592.0],  # 바닥 depth
                   [588.0, 590.0, 592.0, 594.0],
                   [590.0, 592.0, 594.0, 596.0]], dtype=np.float32)
 scene = np.array([[586.0, 588.0, 590.0, 592.0],  # 물체를 놓은 장면 (t01과 같다)

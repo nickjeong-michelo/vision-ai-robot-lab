@@ -10,7 +10,7 @@ BLANK = "_" * 4
 SRC = f'# TODO(빈칸): {BLANK}를 채운다\nmsg = "빈칸 {BLANK}가 남았습니다"\nGRIP_AT = {BLANK}\n'
 print(SRC)
 
-# 주석은 COMMENT, 문자열은 STRING 토큰이다. 코드에 쓴 이름은 NAME 토큰이다.
+# 토큰은 코드를 낱말 단위로 쪼갠 조각이다. 주석은 COMMENT, 문자열은 STRING 토큰이다. 코드에 쓴 이름은 NAME 토큰이다.
 # TODO(빈칸): 토큰 종류가 이름인 것만 고른다. 이름 종류를 나타내는 상수는 `tokenize` 모듈 안에 있다(`dir(tokenize)`로 목록을 본다). 모듈 이름 `tokenize.`를 앞에 붙여 쓴다.
 names = [t.string for t in tokenize.generate_tokens(io.StringIO(SRC).readline) if t.type == ____]
 print("글자로 찾은 빈칸:", SRC.count(BLANK))

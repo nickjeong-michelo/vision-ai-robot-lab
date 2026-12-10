@@ -74,7 +74,7 @@ def main() -> None:
         move_path.check_path(path, limits)
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
-    print("경로 검사 통과: 경유점 6개 모두 안전 높이, 작업 범위, 속도, 제한 시간 안")
+    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
 
     seconds = [s for s in move_path.segment_seconds(path) if s is not None]  # 2~6번 예상 시간
     robot = None

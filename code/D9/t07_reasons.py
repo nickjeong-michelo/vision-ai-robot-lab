@@ -3,7 +3,7 @@
 실행: python t07_reasons.py
 """
 
-from collections import Counter
+from collections import Counter  # Counter: 같은 값이 몇 번 나왔는지 세어 주는 도구
 
 rows = [
     {"결과": "완주", "멈춘 이유": ""},

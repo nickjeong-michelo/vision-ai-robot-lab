@@ -53,7 +53,7 @@ def show_point(u, v, kind="point"):
     # TODO(빈칸 1): 클릭한 점 (u, v)의 depth를 꺼낸다. 배열은 [세로, 가로] 순서다.
     z = depth[____]
     if not np.isfinite(z) or z <= 0:
-        print(f"u={u}, v={v}: depth를 측정하지 못한 픽셀. 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다")
+        print(f"u={u}, v={v}: 빈 픽셀(depth를 못 잰 픽셀). 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다")
         return
     print(f"{kind} u={u}, v={v}, Z={z:.1f} mm")
     mark = GREEN if kind == "floor" else RED

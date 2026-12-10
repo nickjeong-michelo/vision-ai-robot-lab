@@ -14,4 +14,4 @@ for CLEARANCE_MM in (100.0, -20.0, 500.0):  # 3_move_above.py 맨 위 값
     # TODO(빈칸): 목표 자세 Pose를 만든다. x, y는 base 값 그대로, Z는 물체 윗면 Z(base["z_mm"]) + CLEARANCE_MM, 마지막은 TOOL.
     pose = ____
     where = "안" if Z_MIN <= pose.z_mm <= Z_MAX else "밖"
-    print(f"띄움 {CLEARANCE_MM:.0f} → 끝단 Z {pose.z_mm:.1f} mm, 작업 범위 {where} ({Z_MIN:.0f}~{Z_MAX:.0f})")
+    print(f"띄우는 높이 {CLEARANCE_MM:.0f} → 끝단 Z {pose.z_mm:.1f} mm, 작업 범위 {where} ({Z_MIN:.0f}~{Z_MAX:.0f})")

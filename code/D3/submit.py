@@ -132,7 +132,7 @@ def lab5() -> None:
         check(f"review/{d.name}.png", Path(f"review/{d.name}.png").exists())
     if any(Path("excluded").glob("*.npz")):
         check("review/excluded.png", Path("review/excluded.png").exists())
-    out = set(shot_counts(Path("excluded")))  # x로 뺀 덩어리가 든 사진은 D4 학습에서 통째로 빠진다
+    out = set(shot_counts(Path("excluded")))  # 제외한 덩어리가 든 사진은 D4 학습에서 통째로 빠진다
     counts = {d.name: sum(1 for f in d.glob("*.npz") if f.name.split("_")[0] not in out) for d in class_dirs().values()}
     if counts and TARGET_PER_CLASS:
         for name, c in counts.items():

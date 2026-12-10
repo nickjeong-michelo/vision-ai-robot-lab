@@ -3,7 +3,7 @@
   홈 포즈 → 1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
       python 2_move_path.py real    실습실 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
-- 움직이기 전에 경유점 6개를 모두 검사한다. 하나라도 걸리면 1번으로도 움직이지 않는다
+- 움직이기 전에 경유점 6개를 모두 검사한다. 하나라도 검사에 실패하면 1번으로도 움직이지 않는다
 - 사진을 홈 포즈에서 찍었으므로 홈 포즈에서 출발한다. 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다(robot_io.require_home)
 - 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다. 홈에서 1번까지는 직선 이동이다
 - 6번 뒤에는 관절 이동으로 홈 포즈에 돌아온다(robot_io.move_home). 홈 복귀 시간은 path_log.csv에 넣지 않는다
@@ -28,9 +28,9 @@ robot_io = importlib.import_module("robot_io")
 BASE_PATH = D6_DIR / "base_target.json"
 ROBOT_PATH = D6_DIR / "robot.json"
 PLACE_PATH = Path("place.json")
-SAFE_Z_MM = 200.0  # 옮길 때 끝단 Z(베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
+SAFE_Z_MM = 200.0  # 옮길 때 높이(끝단 Z, 베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
 DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 그리퍼가 없어 물체에 닿지 않게 둔다
-TRAVEL_MM_S = 20.0  # 안전 높이에서 옮기는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실습실 상한 20 mm/s)
+TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실습실 상한 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
 LOG_PATH = Path("captures") / "path_log.csv"
@@ -72,10 +72,10 @@ def segment_seconds(path: list[tuple]) -> list[float | None]:
 
 
 def check_path(path: list[tuple], limits) -> None:
-    """움직이기 전에 경유점을 모두 검사한다. 하나라도 걸리면 SafetyError."""
+    """움직이기 전에 경유점을 모두 검사한다. 하나라도 검사에 실패하면 SafetyError."""
     for n, ((name, pose, speed), seconds) in enumerate(zip(path, segment_seconds(path)), 1):
         try:
-            # TODO(빈칸 2): D6 robot_io.py에서 검사 2~4(안전 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다. 이름이 check_로 시작하는 def 줄을 찾는다.
+            # TODO(빈칸 2): D6 robot_io.py에서 검사 2~4(최저 허용 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다. 이름이 check_로 시작하는 def 줄을 찾는다.
             robot_io.____(limits, pose, speed)
         except robot_io.SafetyError as e:
             raise robot_io.SafetyError(f"경유점 {n} {name}: {e}") from None
@@ -129,13 +129,13 @@ def main() -> None:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {SAFE_Z_MM:.0f} mm 이상입니다.")
 
     path = make_path(target, place, limits.tool_rotation_deg)
-    print(f"경로: {target['name']} → 놓을 곳  (옮기는 높이 Z {SAFE_Z_MM:.0f} mm, 윗면 위 {DOWN_MM:.0f} mm까지 내려간다)")
+    print(f"경로: {target['name']} → 놓을 곳  (옮길 때 높이 Z {SAFE_Z_MM:.0f} mm, 윗면 위 {DOWN_MM:.0f} mm까지 내려간다)")
     print_path(path)
     try:
         check_path(path, limits)
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
-    print("경로 검사 통과: 경유점 6개 모두 안전 높이, 작업 범위, 속도, 제한 시간 안")
+    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
 
     robot = None
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말

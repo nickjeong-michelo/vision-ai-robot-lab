@@ -67,7 +67,7 @@ def check_place() -> None:
 
 def check_photo() -> None:
     found = [p for p in Path("captures").glob("place_photo.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
-    report("통과" if found else "없음", "captures/place_photo.jpg (끝단이 놓을 곳 위에 선 사진)")
+    report("통과" if found else "없음", "captures/place_photo.jpg (끝단이 놓을 곳 위에 멈춘 사진)")
 
 
 def show_segments(run: dict) -> None:

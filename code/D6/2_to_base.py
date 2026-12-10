@@ -55,7 +55,7 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
         raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")
     r = t[:3, :3]
     if not np.allclose(r @ r.T, np.eye(3), atol=1e-3) or not np.isclose(np.linalg.det(r), 1.0, atol=1e-3):
-        raise SystemExit("T_base_cam의 왼쪽 위 3×3이 회전 행렬이 아닙니다. 행과 열이 바뀌었는지 확인하세요.")
+        raise SystemExit("T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다. 행과 열이 바뀌었는지 확인하세요.")
     if np.abs(t[:3, 3]).max() < 10:
         raise SystemExit("T_base_cam의 이동 성분이 모두 10보다 작습니다. 단위가 m이거나 손으로 고친 파일입니다. 손으로 고치지 말고 python 1_save_home.py를 다시 실행하세요.")
     return t, data.get("practice") is True

@@ -8,7 +8,7 @@
       python 2_run_all.py 3        연습 장면 3번
       python 2_run_all.py real     실습실 카메라와 로봇 HCR-3A (강사와 함께)
 - 단계를 시작하기 전에 그 단계의 출력 파일을 지운다. 지난 결과로 다음 단계가 돌지 않게 한다
-- 단계는 종료 코드가 0이고 출력 파일이 새로 생겨야 통과다
+- 단계는 종료 코드(끝날 때 돌려주는 숫자, 0이면 정상)가 0이고 출력 파일이 새로 생겨야 통과다
 - 로봇은 홈 포즈에서 촬영하고, 4단계가 끝나면 홈 포즈로 돌아와 있다. 4단계가 중간에 멈추면 홈이 아닐 수 있다. 홈으로 돌려놓은 뒤 처음부터 다시 실행한다
 실행마다 run_log.csv에 한 줄을 더한다: 시각, 모드, 장면, 결과(완주 또는 멈춘 단계), 멈춘 이유, 단계별 걸린 시간(s)
 """
@@ -50,7 +50,7 @@ def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
         return f"{script.as_posix()}에 빈칸(밑줄 4개)이 남아 있습니다. 그 파일의 TODO 빈칸을 먼저 채우세요"
     for out in outputs:
         out.unlink(missing_ok=True)
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # 멈춘 이유(stderr)를 한글 그대로 읽는다
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # 멈춘 이유(stderr, 오류 메시지를 내보내는 통로)를 한글 그대로 읽는다
     proc = subprocess.Popen([sys.executable, *args], cwd=folder, env=env, stderr=subprocess.PIPE)
     # input()의 안내 문구(「…Enter >」)는 stderr로 나온다. 모아 두기만 하면 화면에 안 보여 멈춘 것처럼 보이므로, 받는 대로 화면에도 낸다
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")

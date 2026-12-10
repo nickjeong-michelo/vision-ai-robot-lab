@@ -3,7 +3,7 @@
 실행: python t08_stop_counts.py
 """
 
-from collections import Counter
+from collections import Counter  # Counter: 같은 값이 몇 번 나왔는지 세어 주는 도구
 
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 results = ["완주", "2단계 검출", "완주", "4단계 모션+DO", "2단계 검출"]

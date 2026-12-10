@@ -15,4 +15,4 @@ spots = {
 for name, (x, y) in spots.items():
     # TODO(빈칸): X와 Y가 둘 다 범위 안(양 끝 포함)이면 True인 식을 쓴다.
     inside = ____
-    print(f"{name}: X {x:.0f}  Y {y:.0f} mm →", "범위 안" if inside else "범위 밖, 검사에서 걸린다")
+    print(f"{name}: X {x:.0f}  Y {y:.0f} mm →", "범위 안" if inside else "범위 밖, 검사에 실패한다")
