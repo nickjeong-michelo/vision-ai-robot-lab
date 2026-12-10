@@ -154,9 +154,21 @@ def check_trials() -> None:
         show_trials(moves, dist)
 
 
+def check_home_pose() -> None:
+    data = read_json("robot.json")
+    home = data.get("home_joints_deg") if data else None
+    if data is None:
+        report("없음", "robot.json")
+    elif isinstance(home, list) and len(home) == 6 and all(is_number(a, -360, 360) for a in home):
+        report("통과", "robot.json의 홈 포즈(home_joints_deg 6개)")
+    else:
+        report("없음", "robot.json의 홈 포즈(home_joints_deg). python 1_save_home.py real로 저장하세요")
+
+
 def check_group_files() -> None:
-    for path in ("intrinsics.json", "T_base_cam.json", "robot.json"):
+    for path in ("intrinsics.json", "T_tool_cam.json", "T_base_cam.json", "robot.json"):
         check_practice_false(path)
+    check_home_pose()
     rows = read_rows(BASE_LOG)
     moves = real_moves()
     if rows and moves:

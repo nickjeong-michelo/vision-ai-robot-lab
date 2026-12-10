@@ -1,10 +1,11 @@
 """D6 — 로봇과 카메라 없이 연습할 때 쓸 파일 3개를 만든다. 실습실 장비의 값이 아니다.
 
   intrinsics.json   내부 파라미터 (fx, fy, cx, cy)
-  T_base_cam.json   카메라 → 로봇 베이스 4×4 행렬 (mm). 카메라가 작업대 위 596 mm에서 아래를 본다
-  robot.json        안전값 (안전 높이 하한, 작업 범위, 속도 상한, 제한 시간)과 끝단 자세
+  T_tool_cam.json   카메라 → 끝단 4×4 행렬 (mm). 손-눈 보정 결과 자리. 카메라가 끝단보다 70 mm 위, 옆으로 60 mm에 달려 있다
+  robot.json        안전값 (안전 높이 하한, 작업 범위, 속도 상한, 제한 시간)과 끝단 자세. 홈 포즈는 비어 있다
 세 파일 모두 "practice": true가 붙는다. 이 값으로는 실습실 로봇을 움직이지 않는다(3_move_above.py가 거부한다).
-D5 0_make_sample.py 연습 장면에서 나온 target.json과 함께 쓴다.
+다음에 1_save_home.py를 실행하면 연습 로봇의 홈 포즈가 robot.json에 들어가고 T_base_cam.json이 생긴다
+(카메라가 작업대 위 596 mm에서 아래를 본다). D5 0_make_sample.py 연습 장면에서 나온 target.json과 함께 쓴다.
 실행: python 0_make_sample.py
 실습실 값으로 만든 파일("practice"가 없거나 false)이 이미 있으면 덮어쓰지 않는다.
 """
@@ -14,12 +15,12 @@ from pathlib import Path
 
 PRACTICE = {
     "intrinsics.json": {"practice": True, "fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0},
-    "T_base_cam.json": {
+    "T_tool_cam.json": {
         "practice": True,
-        "T_base_cam": [
-            [0.0, -1.0, 0.0, 450.0],
-            [-1.0, 0.0, 0.0, 0.0],
-            [0.0, 0.0, -1.0, 596.0],
+        "T_tool_cam": [
+            [0.0, -1.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 60.0],
+            [0.0, 0.0, 1.0, -70.0],
             [0.0, 0.0, 0.0, 1.0],
         ],
     },
@@ -31,6 +32,8 @@ PRACTICE = {
         "speed_max_mm_s": 100.0,
         "timeout_s": 15.0,
         "tool_rotation_deg": [180.0, 0.0, 0.0],
+        "home_joints_deg": None,
+        "home_tool_pose": None,
     },
 }
 

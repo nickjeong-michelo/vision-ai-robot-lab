@@ -1,10 +1,12 @@
 """D7 실습 2~4 — 경유점 6개를 차례로 지나 물체 위에서 놓을 곳까지 간다. 그리퍼는 쓰지 않는다.
 
-  1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위
+  홈 포즈 → 1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
       python 2_move_path.py real    실습실 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
 - 움직이기 전에 경유점 6개를 모두 검사한다. 하나라도 걸리면 1번으로도 움직이지 않는다
-- 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다
+- 사진을 홈 포즈에서 찍었으므로 홈 포즈에서 출발한다. 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다(robot_io.require_home)
+- 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다. 홈에서 1번까지는 직선 이동이다
+- 6번 뒤에는 관절 이동으로 홈 포즈에 돌아온다(robot_io.move_home). 홈 복귀 시간은 path_log.csv에 넣지 않는다
 필요: ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, place.json (0_make_sample.py 또는 1_save_place.py)
 결과: 검사를 통과해 이동을 시작한 실행마다 captures/path_log.csv에 한 줄 덧붙는다. 제출 파일이다
 """
@@ -28,7 +30,7 @@ ROBOT_PATH = D6_DIR / "robot.json"
 PLACE_PATH = Path("place.json")
 SAFE_Z_MM = 200.0  # 옮길 때 끝단 Z(베이스 기준). 작업대 위 가장 높은 물건보다 높게.
 DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 그리퍼가 없어 물체에 닿지 않게 둔다
-TRAVEL_MM_S = 80.0  # 안전 높이에서 옮기는 속도
+TRAVEL_MM_S = 80.0  # 안전 높이에서 옮기는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실습실은 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
 LOG_PATH = Path("captures") / "path_log.csv"
@@ -136,23 +138,27 @@ def main() -> None:
     print("경로 검사 통과: 경유점 6개 모두 안전 높이, 작업 범위, 속도, 제한 시간 안")
 
     robot = robot_io.connect(real, limits)
-    n, name = 0, ""
+    where = "홈 포즈 확인"  # 멈춘 곳을 알려 주는 말
     times: list[float] = []
     try:
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+        robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
         for n, (name, pose, speed) in enumerate(path, 1):
+            where = f"경유점 {n}({name})로 가는 중"
             start = time.monotonic()
             robot_io.move_to(robot, limits, pose, speed)
             times.append(time.monotonic() - start)
             if real:
                 print(f"  {n} {name} 도착 {times[-1]:.1f} s")
+        where = "홈 포즈로 돌아오는 중"
+        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
     except robot_io.SafetyError as e:
-        raise SystemExit(f"안전 검사: {e}\n경유점 {n}({name})로 가는 중에 멈췄습니다. 다음 경유점으로 가지 않습니다.") from None
+        raise SystemExit(f"안전 검사: {e}\n{where}에 멈췄습니다. 다음 동작으로 가지 않습니다.") from None
     finally:
         robot.close()
         append_log(real, target, path, times)
-    print("완주: 경유점 6개를 모두 지났습니다.")
+    print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
 
 
 if __name__ == "__main__":

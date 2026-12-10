@@ -4,7 +4,8 @@
         내부 파라미터 fx, fy, cx, cy            extrinsic T_base_cam (4×4)
 실행: python 2_to_base.py      (code/D6가 code/D5 옆에 있어야 한다)
 필요: ../D5/target.json, intrinsics.json, T_base_cam.json
-      연습이면 0_make_sample.py가 두 JSON을 만든다. 실습실 카메라면 1_save_intrinsics.py와 앞 단원 extrinsic 결과를 쓴다.
+      연습이면 0_make_sample.py가 intrinsics.json을, 이어서 1_save_home.py가 T_base_cam.json을 만든다.
+      실습실이면 1_save_intrinsics.py와 1_save_home.py real(홈 포즈에서 T_tool_cam으로 계산)이 만든다.
 결과: base_target.json  (z_mm는 물체 윗면 중심의 베이스 Z. 끝단은 이보다 위에 세운다)
       captures/base_log.csv  (실행할 때마다 한 줄씩 덧붙는다. 제출 파일이다)
 target.json이 없으면 지난 base_target.json을 지우고 종료 코드 1로 멈춘다.
@@ -43,9 +44,9 @@ def load_intrinsics(path: Path = INTRINSICS_PATH) -> dict:
 def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
     """카메라 → 로봇 베이스 4×4 행렬(이동 성분 mm)과 연습 파일 여부.
 
-    앞 단원 extrinsic 결과 파일의 모양이 다르면 이 함수만 고친다.
+    T_base_cam.json은 1_save_home.py가 만든다(T_base_tool(홈 포즈) @ T_tool_cam). 파일 모양이 다르면 이 함수만 고친다.
     """
-    data = read_json(path, "code/D6 폴더에서, 연습이면 python 0_make_sample.py를 실행하세요. 실습실이면 앞 단원 extrinsic 결과(없으면 강사에게 받으세요)를 README 실습 2 순서 1의 형식(이동 성분 mm)으로 T_base_cam.json에 옮기세요.")
+    data = read_json(path, "code/D6 폴더에서 python 1_save_home.py를 실행하세요(연습이면 python 0_make_sample.py 다음에, 실습실이면 python 1_save_home.py real).")
     t = np.array(data.get("T_base_cam"), dtype=float)
     if t.shape != (4, 4) or not np.allclose(t[3], [0, 0, 0, 1]):
         raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")

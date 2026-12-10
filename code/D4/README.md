@@ -113,7 +113,13 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 
 > 참고: 설치 파일은 크고 인터넷이 느리면 오래 걸린다. `No matching distribution` 오류가 나면 먼저 명령의 `cu128`을 철자 그대로 썼는지 본다(`cu` 뒤 숫자를 잘못 쓰면 같은 오류가 난다). 맞는데도 나면 노트북 Python 버전에 맞는 torch 판이 없는 것이니 강사에게 알린다.
 >
-> 참고: 위 명령을 그대로 쓴다. `--index-url`을 빼면 CPU판(버전 끝이 `+cpu`)이 깔릴 수 있다.
+> 참고: 위 명령을 그대로 쓴다. `--index-url`을 빼고 그냥 `python -m pip install torch torchvision`만 치면 CPU판(버전 끝이 `+cpu`, 예: `2.x.x+cpu`)이 깔려 확인 명령이 False가 된다.
+>
+> 참고: CUDA Version이 12.4 이상 12.8 미만이면 아래 명령으로 판을 정해 설치한다. RTX 4060 PC에서 이 판을 깔고 10바퀴 학습을 시험했다(손실 2.059 → 0.153).
+>
+> ```bash
+> python -m pip install torch==2.5.1+cu124 torchvision==0.20.1+cu124 --index-url https://download.pytorch.org/whl/cu124
+> ```
 >
 > 참고: 파워셸 5.1에서 `nvidia-smi > gpu_check.txt`로 저장하면 파일이 UTF-16이 되어 메모장에서 글자가 깨져 보일 수 있다. `python submit.py`는 이 파일도 읽으므로 통과 여부에는 영향이 없다.
 

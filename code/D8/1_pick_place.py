@@ -1,9 +1,10 @@
 """D8 실습 1~4 — D7 경유점 6개를 지나며 2번에서 DO를 켜고 5번에서 끈다. 그리퍼가 없어 물체는 옮기지 않는다.
 
-  1 물체 위 → 2 집는 높이 [DO 켬] → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 [DO 끔] → 6 다시 놓을 곳 위
+  홈 포즈 → 1 물체 위 → 2 집는 높이 [DO 켬] → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 [DO 끔] → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 1_pick_place.py         연습 로봇과 연습 그리퍼 (화면 출력만. 아무것도 움직이지 않는다)
       python 1_pick_place.py real    실습실 로봇 HCR-3A와 DO (강사와 함께, 비상정지 버튼 옆에 한 사람)
 - 경로, 검사, 조 설정 4개(SAFE_Z_MM, DOWN_MM, TRAVEL_MM_S, NEAR_MM_S)는 D7 2_move_path.py를 그대로 쓴다
+- 사진을 홈 포즈에서 찍었으므로 홈 포즈에서 출발하고 6번 뒤 홈 포즈로 돌아온다(D7과 같다). 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다
 - 움직이기 전에 DO를 끈다. 지난 실행이 DO를 켠 채 멈췄을 수 있다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
 - 실행마다 captures/pick_place_log.csv에 한 줄을 더한다: 물체·놓을 곳 자리, 예상 시간, DO를 켜고 끈 경유점 번호, 완주 여부 (submit.py가 읽는다)
@@ -82,16 +83,18 @@ def main() -> None:
     on_n = off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
     done = False
     started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(빈칸 등)은 로그에 남기지 않는다
-    n, name = 0, ""
+    where = "홈 포즈 확인"  # 멈춘 곳을 알려 주는 말
     try:
-        gripper = gripper_io.connect_gripper(real, limits)
+        gripper = gripper_io.connect_gripper(real, limits, robot)
         # TODO(빈칸 2): RELEASE_AT에 도착하면 DO를 끄는 gripper 메서드 이름. gripper.grip과 짝이고, 이름은 gripper_io.py에 있다.
         do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.____, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+        robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
         gripper.release()  # 시작 전에 끈다
         started = True
         for n, (name, pose, speed) in enumerate(path, 1):
+            where = f"경유점 {n}({name})로 가는 중"
             start = time.monotonic()
             robot_io.move_to(robot, limits, pose, speed)
             if real:
@@ -102,12 +105,14 @@ def main() -> None:
                 do_on = after
                 on_n, off_n = (n, off_n) if after else (on_n, n)
                 time.sleep(gripper_io.GRIP_WAIT_S)
+        where = "홈 포즈로 돌아오는 중"
+        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
         done = True
     except robot_io.SafetyError as e:
         state = "DO가 켜진 채" if do_on else "DO가 꺼진 채"
         raise SystemExit(
             f"안전 검사: {e}\n강사가 펜던트로 끝단을 SAFE_Z_MM 높이로 올리고, DO가 켜져 있으면 I/O 화면에서 끈 뒤 처음부터 다시 실행합니다.\n"
-            f"경유점 {n}({name})로 가는 중에 {state} 멈췄습니다. 다음 경유점으로 가지 않고 DO도 바꾸지 않습니다."
+            f"{where}에 {state} 멈췄습니다. 다음 동작으로 가지 않고 DO도 바꾸지 않습니다."
         ) from None
     finally:
         if gripper is not None:

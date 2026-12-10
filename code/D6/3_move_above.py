@@ -4,7 +4,9 @@
       python 3_move_above.py real    실습실 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
 - 이동은 robot_io.move_to 한 곳을 거친다. 안전 검사 5가지 중 하나라도 걸리면 움직이지 않는다
 - 연습 파일(0_make_sample.py가 만든 것)로 계산한 base_target.json으로는 실습실 로봇을 움직이지 않는다
-필요: base_target.json (2_to_base.py), robot.json
+필요: base_target.json (2_to_base.py), robot.json(1_save_home.py가 홈 포즈를 저장한 것)
+흐름: 홈 포즈에서 시작(아니면 홈으로 돌려놓고 멈춘다) → 물체 위로 이동 → 자로 잰 뒤 Enter → 홈 포즈로 관절 이동
+      사진을 홈 포즈에서 찍었으므로 시작도 홈이어야 하고, 끝나면 다시 홈에 서 있어야 다음 촬영이 맞는다
 결과: 도착하면 captures/move_log.csv에 목표를 한 줄 덧붙인다. 제출 파일이다
 """
 
@@ -51,13 +53,20 @@ def main() -> None:
     try:
         if real:
             input("비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+        robot_io.require_home(robot, limits)  # 사진을 홈 포즈에서 찍었으니 시작도 홈이어야 한다
         robot_io.move_to(robot, limits, pose, SPEED_MM_S)
+        append_log(real, base["name"], pose)
+        print("도착. 끝단 바로 아래와 물체 중심 표시 사이를 자로 잰다(실습 4).")
+        if real:
+            input("자로 잰 뒤 Enter를 누르면 홈 포즈로 돌아갑니다(관절 이동) > ")
+        else:
+            print("연습: 자로 재는 단계입니다. Enter를 누른 것으로 보고 홈 포즈로 돌아갑니다.")
+        robot_io.move_home(robot, limits)  # 직선 이동은 특이점에 걸릴 수 있어 관절 이동으로 돌아온다
+        print("홈 포즈로 돌아왔습니다.")
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e}") from None
     finally:
         robot.close()
-    append_log(real, base["name"], pose)
-    print("도착. 끝단 바로 아래와 물체 중심 표시 사이를 자로 잰다(실습 4).")
 
 
 if __name__ == "__main__":

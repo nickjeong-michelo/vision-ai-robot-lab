@@ -8,6 +8,9 @@
   5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 SafetyError로 멈춘다
      (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
+홈 포즈: 카메라가 로봇 손목에 달려 있어 사진은 늘 같은 자세(홈 포즈)에서 찍는다. 관절값과 끝단 자세를
+robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). move_home()은 저장한 관절값으로
+관절 이동한다. 직선 이동이 아니라서 작업 범위 검사 대신 관절값 비교로 도착을 확인한다.
 - FakeRobot: 연습 로봇. 이동 명령을 화면에 출력만 하고 바로 도착한 것으로 본다
 - RealRobot: 실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다
 연습 robot.json(0_make_sample.py가 만든 것, "practice": true)으로는 RealRobot에 연결하지 않는다.
@@ -30,6 +33,11 @@ ACCEL_MM_S2 = 200.0  # moveLinear 최대 가속도 (RODI 기본값 1000 mm/s²�
 STATUS_PORT = 8001  # HCR 컨트롤러가 상태를 JSON으로 계속 보내는 포트. 이 파일은 받기만 하고 아무것도 보내지 않는다
 STATUS_SEP = b"\x0c"  # 메시지 사이 구분 문자
 STATUS_STALE_S = 1.0  # 이 시간 동안 새 상태가 없으면 연결이 끊긴 것으로 본다 (정상일 때 초당 약 11번 온다)
+STATUS_WAIT_S = 1.0  # 새 상태가 늦으면 이만큼 더 기다린 뒤 멈춘다 (실습실에서 1 s 넘게 비는 일이 가끔 있었다)
+HOME_SPEED_DEG_S = 5.0  # 홈 포즈로 가는 관절 속도(°/s). 관절이 60° 돌면 약 13 s
+HOME_ACCEL_DEG_S2 = 10.0  # 홈 포즈로 가는 관절 가속도(°/s²)
+HOME_TOL_DEG = 0.5  # 관절 6개가 모두 저장한 홈 관절값과 이 안이면 홈 포즈로 본다
+JOINT_NAMES = ("base", "shoulder", "elbow", "wrist1", "wrist2", "wrist3")
 # 아래 값일 때만 움직여도 된다고 본다. 서보 OFF·대기 상태에서 본 값이다. 그 밖의 값은 모두 멈춤으로 본다
 SAFE_OPERATION = {
     "emergencyButtonStatus": "EMER_BUTTON_RELEASED",
@@ -53,6 +61,8 @@ class Limits:
     speed_max_mm_s: float
     timeout_s: float
     tool_rotation_deg: tuple[float, float, float]  # 끝단이 아래를 보는 자세. 뜻은 RealRobot이 정한다
+    home_joints_deg: tuple[float, ...] | None = None  # 홈 포즈 관절값 6개(°). 아직 저장 전이면 None
+    home_pose: "Pose | None" = None  # 홈 포즈의 끝단 위치·자세. 아직 저장 전이면 None
 
 
 @dataclass(frozen=True)
@@ -65,10 +75,19 @@ class Pose:
 
 class Robot(Protocol):
     def estop_released(self) -> bool: ...
+    def tool_pose(self) -> Pose: ...
+    def joints_deg(self) -> tuple[float, ...]: ...
     def start_move(self, pose: Pose, speed_mm_s: float) -> None: ...
+    def start_joint_move(self, joints_deg: tuple[float, ...], speed_deg_s: float) -> None: ...
     def arrived(self) -> bool: ...
+    def set_do(self, pin: int, value: int) -> None: ...
     def stop(self) -> None: ...
     def close(self) -> None: ...
+
+
+# 연습 로봇이 처음 서 있는 자세. 0_make_sample.py의 연습 T_tool_cam.json과 곱하면 연습 T_base_cam이 나온다
+PRACTICE_HOME_POSE = Pose(450.0, 60.0, 526.0, (180.0, 0.0, 0.0))
+PRACTICE_HOME_JOINTS = (0.0, -90.0, 90.0, -90.0, -90.0, 0.0)
 
 
 def _number(data: dict, key: str) -> float:
@@ -98,6 +117,7 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     rotation = data.get("tool_rotation_deg")
     if not (isinstance(rotation, list) and len(rotation) == 3 and all(isinstance(a, (int, float)) for a in rotation)):
         raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+    home_joints, home_pose = _read_home(data)
     limits = Limits(
         practice=data.get("practice") is True,
         ip=data.get("ip"),
@@ -106,10 +126,26 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
         speed_max_mm_s=_number(data, "speed_max_mm_s"),
         timeout_s=_number(data, "timeout_s"),
         tool_rotation_deg=(float(rotation[0]), float(rotation[1]), float(rotation[2])),
+        home_joints_deg=home_joints,
+        home_pose=home_pose,
     )
     if limits.speed_max_mm_s <= 0 or limits.timeout_s <= 0:
         raise SystemExit("robot.json의 speed_max_mm_s와 timeout_s는 0보다 커야 합니다.")
     return limits
+
+
+def _numbers(value, count: int) -> bool:
+    return isinstance(value, list) and len(value) == count and all(isinstance(a, (int, float)) and not isinstance(a, bool) for a in value)
+
+
+def _read_home(data: dict) -> tuple[tuple[float, ...] | None, Pose | None]:
+    """home_joints_deg(6개)와 home_tool_pose(x, y, z, rx, ry, rz)를 읽는다. 둘 다 비어 있으면 (None, None)."""
+    joints, tool = data.get("home_joints_deg"), data.get("home_tool_pose")
+    if joints is None and tool is None:
+        return None, None
+    if not (_numbers(joints, 6) and _numbers(tool, 6)):
+        raise SystemExit("robot.json의 home_joints_deg(숫자 6개)와 home_tool_pose(x, y, z, rx, ry, rz)는 함께 채우거나 함께 비워야 합니다. D6 1_save_home.py로 다시 저장하세요.")
+    return tuple(float(a) for a in joints), Pose(float(tool[0]), float(tool[1]), float(tool[2]), (float(tool[3]), float(tool[4]), float(tool[5])))
 
 
 def check_pose(limits: Limits, pose: Pose, speed_mm_s: float) -> None:
@@ -129,6 +165,10 @@ def move_to(robot: Robot, limits: Limits, pose: Pose, speed_mm_s: float) -> None
         raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
     check_pose(limits, pose, speed_mm_s)
     robot.start_move(pose, speed_mm_s)
+    _wait_arrived(robot, limits)
+
+
+def _wait_arrived(robot: Robot, limits: Limits) -> None:
     deadline = time.monotonic() + limits.timeout_s
     while not robot.arrived():
         if not robot.estop_released():
@@ -139,18 +179,78 @@ def move_to(robot: Robot, limits: Limits, pose: Pose, speed_mm_s: float) -> None
         time.sleep(POLL_S)
 
 
+def at_home(robot: Robot, limits: Limits) -> bool:
+    """관절 6개가 모두 저장한 홈 관절값과 HOME_TOL_DEG 안이면 True. 홈 포즈를 저장하지 않았으면 SafetyError."""
+    if limits.home_joints_deg is None:
+        raise SafetyError("robot.json에 홈 포즈가 없습니다. D6 폴더에서 python 1_save_home.py(실습실이면 real)로 먼저 저장하세요.")
+    return all(abs(a - b) <= HOME_TOL_DEG for a, b in zip(robot.joints_deg(), limits.home_joints_deg))
+
+
+def move_home(robot: Robot, limits: Limits) -> None:
+    """저장한 홈 관절값으로 관절 이동한다. 이미 홈 포즈면 움직이지 않는다.
+
+    관절 이동은 직선이 아니라 작업 범위 검사를 하지 않는다. 그래서 끝단이 안전 높이 하한(z_min_mm)보다 낮으면 출발하지 않는다.
+    이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 먼저 올린다."""
+    if at_home(robot, limits):
+        return
+    if not robot.estop_released():
+        raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
+    now = robot.tool_pose()
+    if now.z_mm < limits.z_min_mm:
+        raise SafetyError(f"끝단 Z {now.z_mm:.1f} mm가 안전 높이 하한 {limits.z_min_mm:.0f} mm보다 낮아 홈으로 가지 않습니다. 강사가 펜던트로 끝단을 올리세요.")
+    robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
+    _wait_arrived(robot, limits)
+    if not at_home(robot, limits):
+        diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), limits.home_joints_deg))
+        raise SafetyError(f"홈 포즈로 갔지만 관절값이 저장한 값과 {diff:.2f}° 다릅니다(허용 {HOME_TOL_DEG}°).")
+
+
+def require_home(robot: Robot, limits: Limits) -> None:
+    """사진은 홈 포즈에서 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진은 믿을 수 없다)."""
+    if at_home(robot, limits):
+        return
+    move_home(robot, limits)
+    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 사진을 홈 포즈에서 찍어야 T_base_cam이 맞습니다.")
+
+
 class FakeRobot:
-    """연습 로봇. 로봇 없이 끝까지 돌려 보는 용도다. 아무것도 움직이지 않는다."""
+    """연습 로봇. 로봇 없이 끝까지 돌려 보는 용도다. 아무것도 움직이지 않는다.
+
+    처음에는 홈 포즈(robot.json에 없으면 PRACTICE_HOME_POSE)에 서 있다. 직선 이동하면 관절값을 모르는 상태(nan)가 되고,
+    홈으로 관절 이동하면 다시 홈 포즈가 된다."""
+
+    def __init__(self, limits: Limits | None = None) -> None:
+        home_joints = limits.home_joints_deg if limits and limits.home_joints_deg else PRACTICE_HOME_JOINTS
+        self._home_pose = limits.home_pose if limits and limits.home_pose else PRACTICE_HOME_POSE
+        self._home_joints = home_joints
+        self._joints = home_joints
+        self._pose = self._home_pose
 
     def estop_released(self) -> bool:
         return True
 
+    def tool_pose(self) -> Pose:
+        return self._pose
+
+    def joints_deg(self) -> tuple[float, ...]:
+        return self._joints
+
     def start_move(self, pose: Pose, speed_mm_s: float) -> None:
         r = ", ".join(f"{a:.0f}" for a in pose.rotation_deg)
         print(f"연습 로봇: 직선 이동 X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 ({r})°  속도 {speed_mm_s:.0f} mm/s")
+        self._pose, self._joints = pose, (float("nan"),) * 6
+
+    def start_joint_move(self, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
+        print(f"연습 로봇: 홈 포즈로 관절 이동 ({', '.join(f'{a:.1f}' for a in joints_deg)})°  속도 {speed_deg_s:.0f} °/s")
+        self._joints = tuple(joints_deg)
+        if self._joints == tuple(self._home_joints):
+            self._pose = self._home_pose
 
     def arrived(self) -> bool:
         return True
+
+    def set_do(self, pin: int, value: int) -> None:
+        print(f"연습 로봇: DO {pin} {'켬' if value else '끔'}")
 
     def stop(self) -> None:
         print("연습 로봇: 정지")
@@ -170,7 +270,8 @@ class RealRobot:
     이동 중 정지는 펜던트 비상정지로 한다.
     """
 
-    def __init__(self, ip: str) -> None:
+    def __init__(self, ip: str, bridge: bool = True) -> None:
+        """bridge가 False면 상태 포트만 읽는다(펜던트 스크립트 없이 위치만 볼 때). 이동·DO 명령은 보낼 수 없다."""
         self._sock = socket.create_connection((ip, STATUS_PORT), timeout=3)
         self._sock.settimeout(STATUS_STALE_S)
         self._latest = {}  # 주제 이름 -> (받은 시각, data)
@@ -183,6 +284,8 @@ class RealRobot:
         self._bridge_buffer = b""
         self._next_id = 1
         self._moving_id = None
+        if not bridge:
+            return
         try:
             self._connect_bridge(ip)
         except BaseException:
@@ -278,13 +381,17 @@ class RealRobot:
             self._latest[topic] = (time.monotonic(), data)
 
     def status(self, topic: str):
-        """topic의 가장 최근 data. 최근 STATUS_STALE_S 안에 받은 것이 없으면 SafetyError."""
-        with self._lock:
-            item = self._latest.get(topic)
-        if item is None or time.monotonic() - item[0] > STATUS_STALE_S:
-            reason = self._error or f"{STATUS_STALE_S:.0f} s 넘게 새 상태가 오지 않았습니다"
-            raise SafetyError(f"로봇 상태({topic})를 읽지 못했습니다: {reason}")
-        return item[1]
+        """topic의 가장 최근 data. 새 상태가 늦으면 STATUS_WAIT_S 더 기다리고, 그래도 없으면 SafetyError."""
+        deadline = time.monotonic() + STATUS_WAIT_S
+        while True:
+            with self._lock:
+                item = self._latest.get(topic)
+            if item is not None and time.monotonic() - item[0] <= STATUS_STALE_S:
+                return item[1]
+            if self._error or time.monotonic() > deadline:
+                reason = self._error or f"{STATUS_STALE_S + STATUS_WAIT_S:.0f} s 넘게 새 상태가 오지 않았습니다"
+                raise SafetyError(f"로봇 상태({topic})를 읽지 못했습니다: {reason}")
+            time.sleep(POLL_S)
 
     def wait_ready(self, timeout_s: float = 3.0) -> None:
         """연결 직후 첫 상태가 들어올 때까지 기다린다."""
@@ -308,9 +415,14 @@ class RealRobot:
         p = self.status("motion/tool/position")
         return Pose(p["x"], p["y"], p["z"], (p["rx"], p["ry"], p["rz"]))
 
-    def joints_deg(self) -> dict:
-        """현재 관절 각도(°). base, shoulder, elbow, wrist1, wrist2, wrist3."""
-        return dict(self.status("motion/joint/position"))
+    def joints_deg(self) -> tuple[float, ...]:
+        """현재 관절 각도(°). JOINT_NAMES 순서(base, shoulder, elbow, wrist1, wrist2, wrist3)."""
+        joints = self.status("motion/joint/position")
+        return tuple(float(joints[name]) for name in JOINT_NAMES)
+
+    def _require_bridge(self) -> None:
+        if self._bridge is None:
+            raise SafetyError("상태만 읽도록 연결했습니다. 이동과 DO는 robot_io.connect(True, limits)로 연결해야 합니다.")
 
     def bridge_state(self) -> dict:
         """브리지 스크립트가 RODI로 읽은 상태(pose, flange_pose, joints). 이동 중에는 응답하지 않는다."""
@@ -320,12 +432,22 @@ class RealRobot:
         return self._bridge_read(BRIDGE_REPLY_S, lambda m: m.get("type") == "state" and m.get("reply_to") == request_id)
 
     def start_move(self, pose: Pose, speed_mm_s: float) -> None:
+        self._require_bridge()
         if self._moving_id is not None:
             raise SafetyError("앞 이동이 끝나지 않았습니다.")
         rx, ry, rz = pose.rotation_deg
         target = {"x": pose.x_mm, "y": pose.y_mm, "z": pose.z_mm, "rx": rx, "ry": ry, "rz": rz}
         self._moving_id = self._bridge_send(
             {"type": "move_linear", "pose_type": "tcp", "pose": target, "speed": speed_mm_s, "acceleration": ACCEL_MM_S2}
+        )
+
+    def start_joint_move(self, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
+        """관절 이동(브리지 move_joint). speed는 °/s, acceleration은 °/s²로 실습실에서 확인했다."""
+        self._require_bridge()
+        if self._moving_id is not None:
+            raise SafetyError("앞 이동이 끝나지 않았습니다.")
+        self._moving_id = self._bridge_send(
+            {"type": "move_joint", "joint": [float(a) for a in joints_deg], "speed": speed_deg_s, "acceleration": HOME_ACCEL_DEG_S2}
         )
 
     def arrived(self) -> bool:
@@ -338,9 +460,18 @@ class RealRobot:
         self._moving_id = None
         return True
 
+    def set_do(self, pin: int, value: int) -> None:
+        """일반 DO(general) pin을 value(0 또는 1)로 바꾸고 브리지가 끝났다고 답할 때까지 기다린다."""
+        self._require_bridge()
+        if self._moving_id is not None:
+            raise SafetyError("이동 중에는 DO를 바꿀 수 없습니다.")
+        request_id = self._bridge_send({"type": "set_do", "port": "general", "pin": int(pin), "value": int(value)})
+        self._bridge_read(BRIDGE_REPLY_S, lambda m: m.get("type") == "completed" and m.get("reply_to") == request_id)
+
     def stop(self) -> None:
         """정지 명령을 보낸다. 브리지는 지금 이동이 끝난 뒤에야 읽으므로 이동 중에는 듣지 않는다."""
-        self._bridge_send({"type": "stop", "deceleration": 0.3})
+        if self._bridge is not None:
+            self._bridge_send({"type": "stop", "deceleration": 0.3})
 
     def close(self) -> None:
         self._closed = True
@@ -349,18 +480,36 @@ class RealRobot:
         self._sock.close()
 
 
-def connect(real: bool, limits: Limits) -> Robot:
-    """real이 아니면 연습 로봇. 연습 robot.json으로는 실습실 로봇에 연결하지 않는다."""
-    if not real:
-        print("연습 로봇으로 실행합니다. 실습실 로봇은 움직이지 않습니다.")
-        return FakeRobot()
+def _check_real(limits: Limits) -> None:
     if limits.practice:
         raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
     if not limits.ip:
         raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
+
+
+def connect(real: bool, limits: Limits) -> Robot:
+    """real이 아니면 연습 로봇. 연습 robot.json으로는 실습실 로봇에 연결하지 않는다."""
+    if not real:
+        print("연습 로봇으로 실행합니다. 실습실 로봇은 움직이지 않습니다.")
+        return FakeRobot(limits)
+    _check_real(limits)
     robot = RealRobot(limits.ip)
     robot.wait_ready()
     return robot
+
+
+def read_now(real: bool, limits: Limits) -> tuple[Pose, tuple[float, ...]]:
+    """지금 끝단 자세와 관절값을 읽는다. 실습실 로봇은 상태 포트만 읽으므로 펜던트 스크립트가 필요 없고 움직이지 않는다."""
+    if not real:
+        robot = FakeRobot(limits)
+        return robot.tool_pose(), robot.joints_deg()
+    _check_real(limits)
+    robot = RealRobot(limits.ip, bridge=False)
+    try:
+        robot.wait_ready()
+        return robot.tool_pose(), robot.joints_deg()
+    finally:
+        robot.close()
 
 
 if __name__ == "__main__":
@@ -378,7 +527,7 @@ if __name__ == "__main__":
             print(f"  {key}: {operation.get(key)}")
         pose = robot.tool_pose()
         print(f"공구 끝(상태 포트): X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
-        print("관절(상태 포트):", {k: round(v, 1) for k, v in robot.joints_deg().items()})
+        print("관절(상태 포트):", dict(zip(JOINT_NAMES, (round(v, 1) for v in robot.joints_deg()))))
         state = robot.bridge_state()
         print("공구 끝(브리지):", state.get("pose"))
         print("관절(브리지):", state.get("joints"))

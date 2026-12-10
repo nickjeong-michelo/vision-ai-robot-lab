@@ -4,6 +4,7 @@
       python 1_demo.py real    실습실 카메라와 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
 연속 시연 규칙
 - 회 사이에는 물체 자리만 바꾼다. 코드와 설정 파일은 고치지 않는다
+- 로봇은 매 회 홈 포즈로 돌아와 다음 회를 홈 포즈에서 촬영한다. 회 사이에 로봇 자세는 건드리지 않는다
 - 한 회가 멈춰도 다음 회로 간다. 멈춘 단계와 이유는 기록에 남는다
 - 실습실: 4단계를 끝까지 간 회마다 펜던트 I/O 화면을 본 사람이 DO 순서(2번 켬, 5번 끔)를 답한다
 결과: demo_log.csv  시연(시작 시각), 회, 2_run_all.py가 ../D8/run_log.csv에 더한 줄, DO 확인(예 / 아니오 / 연습)
@@ -85,7 +86,7 @@ def main() -> None:
         scene = FIRST_SCENE + k - 1
         print(f"\n===== {k}/{DEMO_RUNS}회 =====", flush=True)
         if real:
-            input("물체 자리를 바꾸세요. 로봇이 시작 자세에 있고 I/O 화면의 DO가 꺼져 있으면 Enter ")
+            input("물체 자리를 바꾸세요. 로봇이 홈 포즈에 있고 I/O 화면의 DO가 꺼져 있으면 Enter ")
         row = run_once(real, scene)
         finished = row[3] == "완주"
         do = (ask_do() if real else "연습") if finished else ""
