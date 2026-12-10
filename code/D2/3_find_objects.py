@@ -1,9 +1,11 @@
 """D2 실습 3 — 높이 맵에서 물체 덩어리를 찾아 물체마다 중심·depth·높이·각도를 출력한다.
 
-실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
+실행: python 3_find_objects.py   (1_capture_pair.py를 먼저 실행한다)
+연습: python 3_find_objects.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상을 쓰고, 결과도 captures/sample 폴더에 쓴다)
 결과: 터미널에 물체 표, captures/mask.png, captures/objects.png, captures/objects.json. 아무 키나 누르면 창이 닫힌다
 - 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
 - 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에, 그림을 objects_center.png나 objects_edge.png에 저장한다. threshold_log.csv, mask.png, objects.png, objects.json은 건드리지 않는다.
+- 연습(sample)은 위 파일을 모두 captures/sample 폴더 안에 쓰고, 실제 captures 파일은 건드리지 않는다. sample과 center(또는 edge)를 함께 줄 수도 있다.
 - 빈칸 두 줄은 t07_mask.py, t11_min_area.py에서 채운 줄과 같다.
 - D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
 """
@@ -15,10 +17,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-
-FLOOR_PATH = "captures/floor_depth.tiff"
-SCENE_DEPTH_PATH = "captures/scene_depth.tiff"
-SCENE_COLOR_PATH = "captures/scene_color.png"
 
 H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
 MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
@@ -102,13 +100,13 @@ def draw(color: np.ndarray, objects: list[dict]) -> np.ndarray:
     return out
 
 
-def save_results(name: str, objects: list[dict]) -> None:
-    """물체 표를 captures/<name>.json에 저장한다. 이름이 objects(실행 인자 없음)일 때만 H_MIN, MIN_AREA, 개수를 threshold_log.csv에 덧붙인다."""
+def save_results(cap: Path, name: str, objects: list[dict]) -> None:
+    """물체 표를 <cap>/<name>.json에 저장한다. 이름이 objects(실행 인자 없음)일 때만 H_MIN, MIN_AREA, 개수를 threshold_log.csv에 덧붙인다."""
     rows = [{"u_px": o["u"], "v_px": o["v"], "z_mm": o["z"], "height_mm": o["height"], "angle_deg": o["angle"], "area_px": o["area"]} for o in objects]
-    Path(f"captures/{name}.json").write_text(json.dumps({"h_min_mm": H_MIN, "min_area_px": MIN_AREA, "objects": rows}, indent=2))
+    (cap / f"{name}.json").write_text(json.dumps({"h_min_mm": H_MIN, "min_area_px": MIN_AREA, "objects": rows}, indent=2))
     if name != "objects":
         return
-    log = Path("captures/threshold_log.csv")
+    log = cap / "threshold_log.csv"
     new = not log.exists()
     with log.open("a", newline="") as f:
         writer = csv.writer(f)
@@ -119,20 +117,25 @@ def save_results(name: str, objects: list[dict]) -> None:
 
 def main() -> None:
     name = "objects"
-    if len(sys.argv) > 2:
-        raise SystemExit(f"실행 인자는 하나만 쓴다(입력: {' '.join(sys.argv[1:])}). python 3_find_objects.py center처럼 쓴다.")
-    if len(sys.argv) > 1:
-        if sys.argv[1] not in ("center", "edge"):
-            raise SystemExit(f"실행 인자는 center나 edge만 쓴다(입력: {sys.argv[1]}). 실습 3은 인자 없이 python 3_find_objects.py로 실행한다.")
-        name = f"objects_{sys.argv[1]}"
-    missing = [p for p in (FLOOR_PATH, SCENE_DEPTH_PATH, SCENE_COLOR_PATH) if not Path(p).exists()]
+    args = [a for a in sys.argv[1:] if a != "sample"]
+    practice = len(args) < len(sys.argv) - 1  # 카메라 없이 연습: 실제로 찍은 captures 파일은 건드리지 않는다
+    cap = Path("captures/sample") if practice else Path("captures")
+    if len(args) > 1:
+        raise SystemExit(f"실행 인자는 하나만 쓴다(입력: {' '.join(args)}). python 3_find_objects.py center처럼 쓴다.")
+    if args:
+        if args[0] not in ("center", "edge"):
+            raise SystemExit(f"실행 인자는 center나 edge만 쓴다(입력: {args[0]}). 실습 3은 인자 없이 python 3_find_objects.py로 실행한다(연습은 python 3_find_objects.py sample).")
+        name = f"objects_{args[0]}"
+    paths = [cap / "floor_depth.tiff", cap / "scene_depth.tiff", cap / "scene_color.png"]
+    missing = [p for p in paths if not p.exists()]
     if missing:
-        raise SystemExit(f"{', '.join(missing)}가 없습니다. code/D2 폴더(cd code/D2)에서 실행했는지 보고, 카메라가 있으면 1_capture_pair.py, 없으면 0_make_sample.py를 먼저 실행하세요.")
-    floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
-    depth = cv2.imread(SCENE_DEPTH_PATH, cv2.IMREAD_UNCHANGED)
-    color = cv2.imread(SCENE_COLOR_PATH)
+        how = "python 0_make_sample.py를 먼저 실행하세요" if practice else "1_capture_pair.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 3_find_objects.py sample로 연습합니다"
+        raise SystemExit(f"{', '.join(p.as_posix() for p in missing)}가 없습니다. {how}. 터미널이 code/D2 폴더(cd code/D2)인지도 확인하세요.")
+    floor = cv2.imread(str(paths[0]), cv2.IMREAD_UNCHANGED)
+    depth = cv2.imread(str(paths[1]), cv2.IMREAD_UNCHANGED)
+    color = cv2.imread(str(paths[2]))
     if floor is None or depth is None or color is None:
-        raise SystemExit("captures 폴더의 영상을 읽지 못했습니다. 1_capture_pair.py(카메라) 또는 0_make_sample.py(연습 영상)를 다시 실행하세요.")
+        raise SystemExit(f"{cap.as_posix()} 폴더의 영상을 읽지 못했습니다. 1_capture_pair.py(카메라) 또는 0_make_sample.py(연습 영상)를 다시 실행하세요.")
     if floor.shape != depth.shape or color.shape[:2] != depth.shape:
         raise SystemExit("영상 크기가 서로 다릅니다. 강사에게 알려 주세요.")
 
@@ -144,14 +147,14 @@ def main() -> None:
 
     result = draw(color, objects)
     if name == "objects":
-        cv2.imwrite("captures/mask.png", mask)
-        cv2.imwrite("captures/objects.png", result)
-        saved = "captures/mask.png, captures/objects.png"
+        cv2.imwrite(str(cap / "mask.png"), mask)
+        cv2.imwrite(str(cap / "objects.png"), result)
+        saved = f"{cap.as_posix()}/mask.png, {cap.as_posix()}/objects.png"
     else:  # center, edge 실행은 제출물 mask.png, objects.png를 덮어쓰지 않는다
-        cv2.imwrite(f"captures/{name}.png", result)
-        saved = f"captures/{name}.png"
-    save_results(name, objects)
-    print(f"저장: {saved}, captures/{name}.json")
+        cv2.imwrite(str(cap / f"{name}.png"), result)
+        saved = f"{cap.as_posix()}/{name}.png"
+    save_results(cap, name, objects)
+    print(f"저장: {saved}, {cap.as_posix()}/{name}.json")
     cv2.namedWindow("objects", cv2.WINDOW_NORMAL)
     s = min(1000 / result.shape[1], 640 / result.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
     cv2.resizeWindow("objects", int(result.shape[1] * s), int(result.shape[0] * s))

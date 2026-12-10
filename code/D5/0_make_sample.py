@@ -4,8 +4,10 @@ D3 연습 사진과 같은 물체 3종(상자, 원통, 판)을 종류마다 2개
 D3 0_make_sample.py의 물체 모양·색을 그대로 쓴다(code/D5가 code/D3 옆에 있어야 한다).
 실행: python 0_make_sample.py      배치 0번
       python 0_make_sample.py 3    배치 3번 (번호마다 물체 자리·각도가 다르다)
-결과: captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff
-      (1_capture_scene.py와 같은 이름이다. 실제 장면을 찍기 전에 captures 폴더를 지운다)
+결과: captures/sample/floor_depth.tiff, captures/sample/scene_color.png, captures/sample/scene_depth.tiff
+연습: python 2_pick_target.py sample → python 3_check_with_depth.py sample (연습 결과도 captures/sample 폴더 안에 쓴다. D6 python 2_to_base.py sample, D8 python 2_run_all.py 번호가 이 장면을 읽는다)
+- 연습 장면은 captures/sample 폴더에만 만든다. 1_capture_scene.py로 실제로 찍은 captures의 floor_depth.tiff, scene_color.png, scene_depth.tiff와 target.json, runs.csv는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
+- submit.py는 captures 폴더의 파일과 code/D5의 결과 파일만 읽으므로 captures/sample은 제출물로 세지 않는다.
 """
 
 import importlib.util
@@ -15,7 +17,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SAVE_DIR = Path("captures")
+SAVE_DIR = Path("captures/sample")
 
 # D3 0_make_sample.py를 이름을 바꿔 읽는다. 이 파일과 이름이 같아 import make_sample로는 이 파일이 읽힌다.
 D3_SAMPLE = Path("../D3/0_make_sample.py")
@@ -60,7 +62,7 @@ def main() -> None:
     if seed < 0:
         raise SystemExit("연습 장면 번호는 0 이상의 정수다. 예: python 0_make_sample.py 1")
     floor, color, depth = make_scene(seed)
-    SAVE_DIR.mkdir(exist_ok=True)
+    SAVE_DIR.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "floor_depth.tiff"), floor)
     cv2.imwrite(str(SAVE_DIR / "scene_color.png"), color)
     cv2.imwrite(str(SAVE_DIR / "scene_depth.tiff"), depth)

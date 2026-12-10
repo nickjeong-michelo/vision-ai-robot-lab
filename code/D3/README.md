@@ -38,7 +38,7 @@ D9 시연은 4단계로 이어서 실행하고, 1단계가 물체를 찾는 검�
 ```text
 code/D3/
 ├── t01_class_folder.py ~ t16_sheet_rows.py (+ 도전 t17_tile_scale.py)   짧은 연습 파일, 빈칸 1곳씩
-├── 0_make_sample.py    카메라 없이 연습용 사진 8장 만들기
+├── 0_make_sample.py    카메라 없이 연습용 사진 8장 만들기 (captures/sample, 실습 3, 4, 5 연습)
 ├── 1_capture_shots.py  빈 작업대 한 번, 물체를 바꿔 놓을 때마다 한 장씩 찍기 (실습 2)
 ├── 2_crop_blobs.py     덩어리를 잘라 저장, 빈칸 1곳 (실습 3)
 ├── 3_label_blobs.py    덩어리마다 클래스 정하기, CLASSES 고치기 (실습 1, 4)
@@ -96,13 +96,16 @@ cd code/D3
 
 ```bash
 python 0_make_sample.py
+python 2_crop_blobs.py sample
+python 3_label_blobs.py sample
+python 4_review_labels.py sample
 ```
 
-> `0_make_sample.py`는 카메라 없이 가짜 사진 8장을 만든다. 상자, 원통, 판 3종을 놓았고, 6번에는 맞붙은 물체, 7번에는 가장자리에서 잘린 물체가 있다.
+> `0_make_sample.py`는 카메라 없이 가짜 사진 8장을 `captures/sample/` 폴더에만 만든다. 상자, 원통, 판 3종을 놓았고, 6번에는 맞붙은 물체, 7번에는 가장자리에서 잘린 물체가 있다. 명령 끝에 `sample`을 붙이면 `2_crop_blobs.py`, `3_label_blobs.py`, `4_review_labels.py`가 그 사진을 읽고, 덩어리와 라벨, 점검 그림(`blobs`, `labels`, `excluded`, `review` 폴더)도 `captures/sample/` 안에 만든다. 실제 `captures`, `blobs`, `labels`, `excluded`, `review` 폴더는 건드리지 않고 `submit.py`도 `captures/sample/`을 세지 않는다. `3_label_blobs.py`는 맨 위 CLASSES를 채워야 실행된다.
 
-2. 연습용 사진은 조 사진을 받기 직전에 지운다. 촬영 노트북은 `1_capture_shots.py`를 실행하기 전에, 조 사진을 받는 노트북은 받은 captures를 복사하기 전에 captures, blobs, labels, excluded, review 폴더를 모두 지운다. 연습 사진이 조 사진과 섞이지 않게 하기 위해서다. 연습용 바닥(floor_depth.tiff)이 남아 있으면 그 바닥을 그대로 쓴다.
+2. 연습 때문에 미리 지울 것은 없다. 촬영 노트북은 그대로 `1_capture_shots.py`를 실행하고, 조 사진을 받는 노트북은 받은 captures를 그대로 복사한다. 연습 사진은 `captures/sample/`에만 있어서 조 사진과 섞이지 않고, `1_capture_shots.py`가 연습 바닥을 쓰는 일도 없다. 연습이 끝나면 `captures/sample` 폴더만 지우면 된다.
 
-> 예외: 조 사진을 아직 받지 못한 노트북만 연습 사진과 라벨로 D4를 이어 간다. 이 연습 사진과 라벨이 그 노트북의 D4 데이터다. 조 사진을 받으면 그때 지운다.
+> 연습 사진과 라벨은 D4에 쓰지 않는다. 조 사진을 아직 받지 못했거나 라벨링이 덜 끝났으면 D4 README 0에 적힌 강사의 예비 라벨 데이터로 D4를 시작한다.
 
 ### 0-3. 안전
 
@@ -244,7 +247,7 @@ python 1_capture_shots.py
 
 카메라나 작업대가 움직였으면 captures 폴더를 지우고 처음부터 다시 찍는다.
 
-5. 다 찍으면 captures 폴더를 조원 노트북의 code/D3 폴더에 복사한다. 받는 노트북에 연습용 captures, blobs, labels, excluded, review 폴더가 있으면 복사하기 전에 지운다(0-2). 안 지우면 연습 사진과 조 사진이 한 폴더에 섞인다.
+5. 다 찍으면 captures 폴더를 조원 노트북의 code/D3 폴더에 복사한다. 연습 사진은 `captures/sample/`에만 있어서 조 사진과 섞이지 않는다.
 
 captures 폴더를 조원에게 나누는 방법(USB, 공유 폴더)은 강사가 알려 준다.
 
@@ -500,7 +503,7 @@ python 4_review_labels.py
 
 | 증상 | 확인할 것 |
 |---|---|
-| floor_depth.tiff가 없다는 메시지, OpenCV `can't open/read file` 경고 | 저장소 루트가 아니라 `cd code/D3` 폴더 안에서 실행했는지. captures 폴더를 복사했는지 |
+| floor_depth.tiff가 없다는 메시지, OpenCV `can't open/read file` 경고 | 저장소 루트가 아니라 `cd code/D3` 폴더 안에서 실행했는지. captures 폴더를 복사했는지. 카메라 없이 연습이면 `0_make_sample.py` 다음 `python 2_crop_blobs.py sample`처럼 `sample`을 붙였는지 |
 | `ModuleNotFoundError: No module named 'mecheye'` (`1_capture_shots.py`) | 설치 확인의 명령으로 설치한다. 설치한 Python과 실행한 Python이 같은지 본다 |
 | `color 자른 크기가 mask와 다릅니다` | `2_crop_blobs.py` 빈칸을 `[행(y), 열(x)]` 순서로 고치고, blobs 폴더를 지운 뒤 다시 실행한다 |
 | `새로 자른 덩어리: 0개` | 이미 자른 사진은 건너뛴다. 다시 자르려면 blobs 폴더를 지우고 실행한다 |

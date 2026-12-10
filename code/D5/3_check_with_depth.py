@@ -2,10 +2,11 @@
 
 같은 장면에서 두 방법의 값이 비슷하면 모델 마스크에서 값을 제대로 구한 것이다.
 실행: python 3_check_with_depth.py   (2_pick_target.py의 빈칸 1을 채운 뒤)
+연습: python 3_check_with_depth.py sample   (captures/sample의 연습 장면을 쓰고, depth_check.csv도 captures/sample 폴더에 쓴다)
 필요: captures/floor_depth.tiff(빈 작업대), captures/scene_color.png, captures/scene_depth.tiff, model.pt
 매칭: 모델 마스크와 depth 덩어리가 IOU_MIN을 넘게 겹치면 같은 물체로 본다 (IOU_MIN 값은 D4 3_evaluate.py와 같다).
 차이 = 모델 값 − depth 값. 각도 차이는 −90°~90°로 맞춘다(긴 변 방향은 180° 돌려도 같다).
-결과: 화면에 비교 표, depth_check.csv(같은 표, 실행할 때마다 덮어쓴다. 제출 파일)
+결과: 화면에 비교 표, depth_check.csv(같은 표, 실행할 때마다 덮어쓴다. 제출 파일. 연습이면 captures/sample 폴더 안)
 원처럼 돌려도 모양이 같은 물체는 각도가 정해지지 않아 각도 차이가 커도 틀린 것이 아니다.
 """
 
@@ -18,12 +19,13 @@ import numpy as np
 from detector import detect, device, load_model
 
 _pick_target = importlib.import_module("2_pick_target")  # 파일 이름이 숫자로 시작해 import 문으로는 못 가져온다
+CAP, OUT_DIR, PRACTICE = _pick_target.CAP, _pick_target.OUT_DIR, _pick_target.PRACTICE  # python 3_check_with_depth.py sample이면 captures/sample
 COLOR_PATH, DEPTH_PATH, measure = _pick_target.COLOR_PATH, _pick_target.DEPTH_PATH, _pick_target.measure
 
 find_objects = importlib.import_module("find_objects")  # 2_pick_target.py가 ../D3를 경로에 넣었다. 조 값(H_MIN, MIN_AREA) 그대로
-FLOOR_PATH = "captures/floor_depth.tiff"
+FLOOR_PATH = CAP / "floor_depth.tiff"
 IOU_MIN = 0.5
-CHECK_PATH = "depth_check.csv"
+CHECK_PATH = OUT_DIR / "depth_check.csv"
 
 
 def region(contour: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
@@ -38,11 +40,12 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def main() -> None:
-    floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
+    floor = cv2.imread(str(FLOOR_PATH), cv2.IMREAD_UNCHANGED)
     depth = cv2.imread(str(DEPTH_PATH), cv2.IMREAD_UNCHANGED)
     color = cv2.imread(str(COLOR_PATH))
     if floor is None or depth is None or color is None:
-        raise SystemExit("captures 폴더에 빈 작업대나 장면이 없습니다. 1_capture_scene.py(카메라)나 0_make_sample.py(연습)를 먼저 실행하세요.")
+        how = "python 0_make_sample.py 번호를 먼저 실행하세요" if PRACTICE else "1_capture_scene.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 3_check_with_depth.py sample로 연습합니다"
+        raise SystemExit(f"{CAP.as_posix()} 폴더에 빈 작업대나 장면이 없습니다. {how}. 터미널이 code/D5 폴더인지도 확인하세요.")
     if floor.shape != depth.shape or color.shape[:2] != depth.shape:
         raise SystemExit("영상 크기가 서로 다릅니다. 강사에게 알려 주세요.")
 

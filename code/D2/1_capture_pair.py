@@ -20,7 +20,6 @@ from mecheye.shared import show_error
 
 SAVE_DIR = Path("captures")
 FLOOR = SAVE_DIR / "floor_depth.tiff"
-PRACTICE_MARK = SAVE_DIR / "floor_is_practice.txt"  # 0_make_sample.py가 연습 바닥과 함께 만드는 표시
 # 바닥 depth를 읽을 다섯 곳. (세로, 가로) 위치를 화면 크기의 비율로 적었다
 POINTS = {"왼쪽 위": (0.05, 0.05), "오른쪽 위": (0.05, 0.95), "가운데": (0.5, 0.5),
           "왼쪽 아래": (0.95, 0.05), "오른쪽 아래": (0.95, 0.95)}
@@ -74,12 +73,9 @@ def main() -> None:
             if shot is None:
                 return
             cv2.imwrite(str(FLOOR), shot[1])  # float32 그대로 저장 (mm 값 보존)
-            PRACTICE_MARK.unlink(missing_ok=True)
             print("저장:", FLOOR)
         else:
             print("찍어 둔 바닥을 쓴다:", FLOOR)
-            if PRACTICE_MARK.exists():
-                print("주의: 이 바닥은 0_make_sample.py가 만든 연습 바닥입니다. 실제 물체를 재려면 captures 폴더를 지우고 다시 실행하세요.")
         print_floor(cv2.imread(str(FLOOR), cv2.IMREAD_UNCHANGED))
         input("물체를 서로 떨어뜨려 놓고 Enter > ")
         shot = capture(camera)

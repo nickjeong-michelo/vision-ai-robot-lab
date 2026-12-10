@@ -4,8 +4,10 @@
 - 6번 사진: 상자와 판이 맞붙어 있다 (덩어리 하나로 잡힌다)
 - 7번 사진: 상자 하나가 화면 왼쪽 가장자리에 잘려 있다
 실행: python 0_make_sample.py
-결과: captures/floor_depth.tiff, captures/color_000.png ~ color_007.png, captures/depth_000.tiff ~ depth_007.tiff
-      (1_capture_shots.py와 같은 이름이다. 실제 사진을 찍기 전에 captures 폴더를 지운다)
+결과: captures/sample/floor_depth.tiff, captures/sample/color_000.png ~ color_007.png, captures/sample/depth_000.tiff ~ depth_007.tiff
+연습: python 2_crop_blobs.py sample → python 3_label_blobs.py sample → python 4_review_labels.py sample (연습 덩어리, 라벨, 점검 그림도 captures/sample 폴더 안에 만든다)
+- 연습 사진은 captures/sample 폴더에만 만든다. 1_capture_shots.py로 실제로 찍은 captures의 사진과 blobs, labels, excluded, review 폴더는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
+- submit.py는 captures 폴더의 사진과 code/D3의 blobs, labels, excluded, review만 읽으므로 captures/sample은 제출물로 세지 않는다.
 """
 
 from pathlib import Path
@@ -13,7 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SAVE_DIR = Path("captures")
+SAVE_DIR = Path("captures/sample")
 H, W = 1024, 1280  # Mech-Eye NANO-GL 영상 크기
 SHOTS = 8
 PER_KIND = 2  # 사진 한 장에 종류마다 놓는 개수
@@ -59,7 +61,7 @@ def main() -> None:
     v = np.arange(H, dtype=np.float32)[:, None]
     floor = 560.0 + 0.04 * u + 0.02 * v  # 카메라가 기울어 바닥 depth가 픽셀마다 다르다
 
-    SAVE_DIR.mkdir(exist_ok=True)
+    SAVE_DIR.mkdir(parents=True, exist_ok=True)
     floor_shot = (floor + rng.normal(0, 0.3, (H, W))).astype(np.float32)
     floor_shot.flat[rng.integers(0, H * W, 3000)] = np.nan
     cv2.imwrite(str(SAVE_DIR / "floor_depth.tiff"), floor_shot)
@@ -86,6 +88,7 @@ def main() -> None:
         cv2.imwrite(str(SAVE_DIR / f"color_{i:03d}.png"), color)
         cv2.imwrite(str(SAVE_DIR / f"depth_{i:03d}.tiff"), scene)
     print(f"연습용 사진 {SHOTS}장 저장:", SAVE_DIR.resolve())
+    print("실습 3 연습: python 2_crop_blobs.py sample / 실습 4 연습: python 3_label_blobs.py sample / 실습 5 연습: python 4_review_labels.py sample")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 """D5 실습 — 섞어 놓은 장면에서 모델로 물체를 찾고, 목표 물체 하나의 (u, v, Z, 각도)를 target.json에 저장한다.
 
 Project ⑦ 1단계(vision 검출). D6 좌표변환이 target.json을 읽는다.
-실행: python 2_pick_target.py   (1_capture_scene.py 또는 0_make_sample.py를 먼저 실행한다)
+실행: python 2_pick_target.py   (1_capture_scene.py를 먼저 실행한다)
+연습: python 2_pick_target.py sample   (카메라 없이. python 0_make_sample.py 번호로 만든 captures/sample의 연습 장면을 쓰고, 결과 파일도 모두 captures/sample 폴더에 쓴다. D6는 python 2_to_base.py sample로 그 target.json을 읽는다)
 준비: 조에서 고른 model.pt를 code/D5 폴더에 복사한다. TARGET을 목표 물체의 클래스 번호로 고친다.
 결과: 화면에 물체 표(점수 높은 순), captures/target.png, target.json
       objects.csv(물체 표, 실행할 때마다 덮어쓴다), runs.csv(실행마다 한 줄씩 덧붙인다. 제출 파일)
@@ -28,12 +29,15 @@ sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 long_side_angle = importlib.import_module("find_objects").long_side_angle  # D2·D3와 같은 각도 기준
 
 TARGET = 1  # 목표 물체의 클래스 번호. 실행하면 model.pt의 클래스 번호와 이름이 화면에 나온다
-COLOR_PATH = Path("captures/scene_color.png")
-DEPTH_PATH = Path("captures/scene_depth.tiff")
-RESULT_PATH = Path("captures/target.png")
-TARGET_PATH = Path("target.json")
-OBJECTS_PATH = Path("objects.csv")
-RUNS_PATH = Path("runs.csv")
+PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 captures 파일과 target.json, objects.csv, runs.csv는 건드리지 않는다
+CAP = Path("captures/sample") if PRACTICE else Path("captures")
+OUT_DIR = CAP if PRACTICE else Path(".")  # target.json, objects.csv, runs.csv를 쓰는 폴더
+COLOR_PATH = CAP / "scene_color.png"
+DEPTH_PATH = CAP / "scene_depth.tiff"
+RESULT_PATH = CAP / "target.png"
+TARGET_PATH = OUT_DIR / "target.json"
+OBJECTS_PATH = OUT_DIR / "objects.csv"
+RUNS_PATH = OUT_DIR / "runs.csv"
 GRAY, ORANGE = (90, 90, 90), (0, 120, 255)  # BGR
 
 
@@ -126,7 +130,8 @@ def main() -> None:
     color = cv2.imread(str(COLOR_PATH))
     depth = cv2.imread(str(DEPTH_PATH), cv2.IMREAD_UNCHANGED)
     if color is None or depth is None:
-        raise SystemExit("captures 폴더에 장면이 없습니다. 1_capture_scene.py(카메라)나 0_make_sample.py(연습)를 먼저 실행하세요.")
+        how = "python 0_make_sample.py 번호를 먼저 실행하세요" if PRACTICE else "1_capture_scene.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 2_pick_target.py sample로 연습합니다"
+        raise SystemExit(f"{CAP.as_posix()} 폴더에 장면이 없습니다. {how}. 터미널이 code/D5 폴더인지도 확인하세요.")
     if color.shape[:2] != depth.shape:
         raise SystemExit("컬러와 depth map 크기가 다릅니다. 강사에게 알려 주세요.")
     TARGET_PATH.unlink(missing_ok=True)  # 이번에 못 찾으면 지난 결과가 남지 않게 먼저 지운다

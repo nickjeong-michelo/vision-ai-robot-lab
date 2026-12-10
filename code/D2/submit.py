@@ -1,6 +1,6 @@
 """D2 제출 확인 — 오늘 낼 파일이 있는지 보고, 자로 잰 값을 넣는다.
 
-실행: python submit.py   (code/D2 폴더에서. 카메라는 쓰지 않고 captures 폴더의 파일만 읽는다)
+실행: python submit.py   (code/D2 폴더에서. 카메라는 쓰지 않고 captures 폴더의 파일만 읽는다. 연습 영상(captures/sample 폴더)은 세지 않는다)
 """
 
 import csv

@@ -16,7 +16,7 @@ Project ⑦은 물체 하나를 찾아 옮기는 4단계(1 검출, 2 좌표, 3 �
 - **장면 과제**: 실습마다 하나씩 있는 필수 과제다. 우리 조 카메라와 작업대로 재야 답이 나온다. 조마다 답이 다르다.
 - **강사 확인**: 실습이 끝날 때 강사가 조마다 질문 1개를 한다. 답할 사람은 강사가 고르므로, 조원 누구나 우리 조 파일과 코드로 답할 수 있어야 한다.
 - 예상과 장면 과제는 카메라와 노트북에서 나오는 값으로만 한다.
-- 카메라는 조에 1대다. 차례를 기다리는 조원은 t파일을 먼저 하고, `python 0_make_sample.py 번호`로 연습 장면을 만들어 같은 실습을 연습한다.
+- 카메라는 조에 1대다. 차례를 기다리는 조원은 t파일을 먼저 하고, `python 0_make_sample.py 번호`로 연습 장면을 만들어 같은 실습을 연습한다. 연습 장면과 연습 결과는 `captures/sample/` 폴더에만 생기고(`python 2_pick_target.py sample`, `python 3_check_with_depth.py sample`), 실제로 찍은 captures와 `target.json`, `runs.csv` 같은 결과 파일은 건드리지 않는다.
 - AI를 써도 된다. 예상은 AI에게 묻기 전에 조원에게 말하고, 장면 과제의 값은 직접 잰다.
 - **제출은 파일이다.** 예상과 답은 손으로 적지 않고 말로 한다. 실습이 끝나면 `python submit.py`를 실행한다. 파일이 없거나 값이 범위 밖이면 「없음」이나 「범위 밖」으로 나오고, 마지막 줄이 「모두 통과」면 끝이다.
 - 시간은 필수 단계 기준이다. 남는 시간에는 각 실습 끝의 「도전」을 한다.
@@ -91,7 +91,7 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 | 6 | 장면 과제 | — | 아래 「장면 과제: 우리 장면의 빈 픽셀」 | — | — | 5 |
 | 7 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
-카메라 차례를 기다리는 조원은 표의 1~3행을 먼저 하고, 연습 장면(`python 0_make_sample.py`)으로 6행(장면 과제)의 명령을 해 본다. 2_pick_target.py와 3_check_with_depth.py는 code/D5에 `model.pt`가 있어야 실행된다(0. 준비의 참고).
+카메라 차례를 기다리는 조원은 표의 1~3행을 먼저 하고, 연습 장면(`python 0_make_sample.py` 다음 `python 2_pick_target.py sample`, `python 3_check_with_depth.py sample`)으로 6행(장면 과제)의 명령을 해 본다. 2_pick_target.py와 3_check_with_depth.py는 code/D5에 `model.pt`가 있어야 실행된다(0. 준비의 참고).
 
 t03은 captures/t03_floor.tiff를 남긴다. 장면 파일과 이름이 달라 섞이지 않는다. t03을 처음 상태로 다시 돌리려면 이 파일을 지운다. t10은 captures/t10_target.json을 만들었다가 지운다.
 
@@ -102,7 +102,7 @@ t03은 captures/t03_floor.tiff를 남긴다. 장면 파일과 이름이 달라 �
 - `capture()` (1_capture_scene.py): 카메라로 컬러와 depth를 한 번 찍어 돌려준다. 실패하면 오류를 보이고 None을 돌려준다.
 - `main()` (1_capture_scene.py): captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 물체를 섞어 놓은 장면을 찍어 scene_color.png, scene_depth.tiff로 저장한다. 실행할 때마다 장면 파일을 덮어쓴다.
 - `make_scene()` (0_make_sample.py): 카메라 없이 연습용 바닥 depth, 장면 컬러, 장면 depth를 만든다. 번호(시드)를 바꾸면 배치가 달라진다.
-- `main()` (0_make_sample.py): 연습 장면을 captures 폴더에 저장한다. 번호를 안 주면 0번이다.
+- `main()` (0_make_sample.py): 연습 장면을 captures/sample 폴더에 저장한다. 번호를 안 주면 0번이다. 실제 captures는 건드리지 않는다.
 
 ### 순서
 
@@ -131,7 +131,7 @@ python 0_make_sample.py
 
 > 참고: 조가 4명보다 적으면 모션과 그리퍼, 통합을 한 사람이 맡는다.
 
-> 참고: 연습 장면을 쓴 뒤 실제 장면을 찍을 때는 captures 폴더를 지운다. 연습 바닥이 남으면 3_check_with_depth.py 비교가 틀린다. 카메라나 작업대가 움직였을 때, 로봇이 움직였을 때도 captures/floor_depth.tiff를 지우고 다시 찍는다.
+> 참고: 연습 장면은 `captures/sample/`에만 만들어져서 실제 `captures/`와 섞이지 않는다. 실제 장면을 찍을 때 연습 때문에 지울 것은 없다. 카메라나 작업대가 움직였을 때, 로봇이 움직였을 때는 captures/floor_depth.tiff를 지우고 다시 찍는다.
 
 > 카메라 연결은 D1 README 0-4의 방법과 같다. captures 폴더는 조에서 정한 방법(USB 메모리, 공유 폴더 등)으로 조원에게 나눈다. floor_depth.tiff를 포함해 폴더 전체를 각자 code/D5 폴더 안에 둔다.
 
@@ -188,7 +188,7 @@ python -c "import cv2, numpy as np; d = cv2.imread('captures/scene_depth.tiff', 
 | 10 | 장면 과제 | — | 아래 「장면 과제: Z와 위치로 본 우리 물체」 | — | — | 5 |
 | 11 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
-카메라가 필요 없는 실습이다. 장면은 실습 1에서 찍은 것(또는 연습 장면)을 쓴다.
+카메라가 필요 없는 실습이다. 장면은 실습 1에서 찍은 것(또는 연습 장면)을 쓴다. 연습 장면은 명령 끝에 `sample`을 붙여 실행한다(`python 2_pick_target.py sample`, `python 3_check_with_depth.py sample`). 결과(`objects.csv`, `target.json`, `depth_check.csv`, `target.png`)도 captures/sample 폴더 안에 생긴다.
 
 예제 코드: `2_pick_target.py`, `3_check_with_depth.py` (공용 파일: `detector.py`)
 
@@ -350,7 +350,7 @@ cp target.json target_rot90.json
 
 ```text
 목표 물체: #0 상자  u 427.7  v 326.8  Z 553.7 mm  각도 -27.9°
-저장: target.json
+저장: captures/sample/target.json
 ```
 
 target.json 예시:
@@ -398,14 +398,14 @@ target.json 예시:
 | 5 | 장면 과제 | — | 아래 「장면 과제: Z가 가장 다른 회」 | — | — | 5 |
 | 6 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
-카메라를 기다리는 조원은 표의 1, 2행을 먼저 하고, `python 0_make_sample.py 1`처럼 번호(0~4)를 바꾼 연습 장면으로 3행(10회 시험)을 연습한다.
+카메라를 기다리는 조원은 표의 1, 2행을 먼저 하고, `python 0_make_sample.py 1`처럼 번호(0~4)를 바꾼 연습 장면을 만든 뒤 `python 2_pick_target.py sample`로 3행(10회 시험)을 연습한다.
 
 예제 코드: `1_capture_scene.py`, `2_pick_target.py` (연습: `0_make_sample.py`)
 
 ### 주요 함수와 역할
 
 - `main()` (1_capture_scene.py): 장면을 새로 찍어 scene_color.png, scene_depth.tiff를 덮어쓴다.
-- `main()` (2_pick_target.py): 장면에서 목표 물체를 찾아 captures/target.png와 target.json을 만든다.
+- `main()` (2_pick_target.py): 장면에서 목표 물체를 찾아 captures/target.png와 target.json을 만든다. `sample`을 붙이면 연습 장면을 읽고 결과를 captures/sample 폴더에 쓴다.
 - `main()` (0_make_sample.py): 번호를 주면(`python 0_make_sample.py 1`) 그 번호의 연습 장면을 만든다.
 
 ### 순서
@@ -427,7 +427,7 @@ python 2_pick_target.py
 
 > 1단계 통과 기준(10회 중 몇 회 이상)은 강사가 칠판에 쓴다. 성공 횟수와 비교해 강사 확인에서 말한다.
 
-> 참고: 카메라 차례를 기다리는 동안 python 0_make_sample.py 1처럼 번호를 바꿔 연습 장면으로 같은 시험을 연습할 수 있다. 연습 장면의 줄도 runs.csv에 쌓이므로 실제 10회를 시작할 때 runs.csv를 지운다.
+> 참고: 카메라 차례를 기다리는 동안 python 0_make_sample.py 1처럼 번호를 바꿔 연습 장면을 만들고 `python 2_pick_target.py sample`로 같은 시험을 연습할 수 있다. 연습 장면의 줄은 captures/sample/runs.csv에 쌓이므로 실제 runs.csv와 섞이지 않는다.
 
 ### 실행 결과
 
@@ -533,7 +533,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 |---|---|
 | NameError: name '____' is not defined | t파일이나 2_pick_target.py 빈칸을 아직 채우지 않았다. 2_pick_target.py에서 표가 나온 뒤에 나면 빈칸 2다 |
 | model.pt가 없습니다 | 고른 model.pt를 code/D5 폴더에 복사했는지. code/D5 폴더에서 실행했는지 |
-| captures 폴더에 장면이 없습니다 | 1_capture_scene.py(카메라)나 0_make_sample.py(연습)를 먼저 실행한다 |
+| captures 폴더에 장면이 없습니다 | 1_capture_scene.py(카메라)를 먼저 실행한다. 카메라 없이 연습이면 `python 0_make_sample.py 0` 다음 `python 2_pick_target.py sample`처럼 `sample`을 붙인다 |
 | ../D3/0_make_sample.py가 없습니다 | code/D5가 code/D3 옆에 있는지 |
 | ModuleNotFoundError: No module named 'find_objects' | code/D3 폴더에 find_objects.py가 있는지, code/D5가 code/D3 옆에 있는지 |
 | TARGET = N이 model.pt의 클래스에 없습니다 | 출력된 클래스 목록에서 목표 물체 번호를 골라 TARGET을 고친다 |

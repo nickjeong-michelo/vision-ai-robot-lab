@@ -1,20 +1,24 @@
 """D3 실습 5 — 클래스마다 덩어리를 한 장에 모아 review 폴더에 그림으로 저장한다.
 
 실행: python 4_review_labels.py
+연습: python 4_review_labels.py sample   (captures/sample/labels, excluded를 읽고 그림을 captures/sample/review에 저장한다)
 결과: review/1_이름.png, review/2_이름.png, ..., review/excluded.png
 한 장에 다른 물체가 섞여 있으면 라벨이 틀린 것이다. 칸 아래 파일 이름을 보고,
 그 npz 파일을 맞는 labels 폴더(또는 excluded)로 옮긴 뒤 다시 실행한다.
 파일 이름이 빨간 칸은 화면 가장자리에 닿은 덩어리다.
 """
 
+import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-LABEL_DIR = Path("labels")
-EXCLUDE_DIR = Path("excluded")
-OUT_DIR = Path("review")
+PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 labels, excluded, review는 건드리지 않는다
+WORK_DIR = Path("captures/sample") if PRACTICE else Path(".")  # labels, excluded, review 폴더가 있는 곳
+LABEL_DIR = WORK_DIR / "labels"
+EXCLUDE_DIR = WORK_DIR / "excluded"
+OUT_DIR = WORK_DIR / "review"
 TILE = 160  # px. 덩어리 한 칸의 크기
 COLS = 10  # 한 줄에 놓는 칸 수
 
@@ -41,7 +45,7 @@ def sheet(paths: list[Path]) -> np.ndarray:
 
 def main() -> None:
     if not LABEL_DIR.is_dir():
-        raise SystemExit("labels 폴더가 없습니다. 3_label_blobs.py를 먼저 실행하세요.")
+        raise SystemExit(f"{LABEL_DIR.as_posix()} 폴더가 없습니다. 3_label_blobs.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
     OUT_DIR.mkdir(exist_ok=True)
     folders = sorted(d for d in LABEL_DIR.iterdir() if d.is_dir())
     if EXCLUDE_DIR.is_dir():

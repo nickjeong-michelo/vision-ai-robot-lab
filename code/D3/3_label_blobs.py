@@ -1,5 +1,6 @@
 """D3 실습 4 — 덩어리를 하나씩 보여 주고, 숫자 키로 클래스를 정해 폴더로 옮긴다.
 실행: python 3_label_blobs.py
+연습: python 3_label_blobs.py sample   (python 2_crop_blobs.py sample로 만든 captures/sample/blobs의 덩어리를 captures/sample/labels, excluded로 옮긴다)
 조작 (영상 창을 한 번 클릭한 뒤 누른다):
   1~9  그 번호 클래스로 옮긴다 (labels/번호_이름/)
   x    라벨 기준서의 제외 규칙에 해당한다 (excluded/)
@@ -9,6 +10,7 @@
 초록 선이 이번에 판단할 덩어리다. 선 밖에 보이는 다른 물체는 보지 않는다.
 """
 
+import sys
 from pathlib import Path
 
 import cv2
@@ -20,9 +22,11 @@ CLASSES = {
     2: "____",
 }
 
-BLOB_DIR = Path("blobs")
-LABEL_DIR = Path("labels")
-EXCLUDE_DIR = Path("excluded")
+PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 blobs, labels, excluded는 건드리지 않는다
+WORK_DIR = Path("captures/sample") if PRACTICE else Path(".")  # blobs, labels, excluded 폴더가 있는 곳
+BLOB_DIR = WORK_DIR / "blobs"
+LABEL_DIR = WORK_DIR / "labels"
+EXCLUDE_DIR = WORK_DIR / "excluded"
 WINDOW = "label"
 VIEW = 480  # px. 덩어리를 이 크기 안에 맞춰 키워 보여 준다
 RED, BLACK = (0, 0, 255), (0, 0, 0)
@@ -61,8 +65,8 @@ def main() -> None:
     todo = sorted(BLOB_DIR.glob("*.npz"))
     if not todo:
         if any(LABEL_DIR.rglob("*.npz")) or any(EXCLUDE_DIR.glob("*.npz")):
-            raise SystemExit("blobs 폴더에 남은 덩어리가 없습니다. 이미 모두 라벨링했습니다. 4_review_labels.py로 점검하세요.")
-        raise SystemExit("blobs 폴더에 덩어리가 없습니다. cd code/D3 폴더에서 2_crop_blobs.py를 먼저 실행하세요.")
+            raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 남은 덩어리가 없습니다. 이미 모두 라벨링했습니다. 4_review_labels.py{' sample' if PRACTICE else ''}로 점검하세요.")
+        raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 덩어리가 없습니다. cd code/D3 폴더에서 2_crop_blobs.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
 
     print("키: " + ", ".join(f"{k}={name}" for k, name in CLASSES.items()) + ", x=제외, z=되돌리기, q=끝")
     moved: list[tuple[Path, Path]] = []  # (원래 자리, 옮긴 자리)

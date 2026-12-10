@@ -1,21 +1,25 @@
 """D2 실습 2 — 바닥 depth에서 지금 depth를 빼 높이 맵을 만들고, 클릭한 점의 높이를 출력한다.
 
-실행: python 2_height_map.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
+실행: python 2_height_map.py   (1_capture_pair.py를 먼저 실행한다)
+연습: python 2_height_map.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상을 쓰고, 결과도 captures/sample 폴더에 쓴다)
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
-결과: captures/height_vis.png, captures/height_summary.json, captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다)
+결과: captures/height_vis.png, captures/height_summary.json, captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다. 연습이면 captures/sample 폴더 안)
 - 빈칸 1은 t04_valid.py의 두 줄을 합친 것, 빈칸 2는 t05_where.py에서 채운 줄과 같다.
 """
 
 import csv
 import json
+import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-FLOOR_PATH = "captures/floor_depth.tiff"
-SCENE_PATH = "captures/scene_depth.tiff"
-CLICKS_PATH = Path("captures/clicks.csv")
+PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures 파일은 건드리지 않는다
+CAP = Path("captures/sample") if PRACTICE else Path("captures")
+FLOOR_PATH = CAP / "floor_depth.tiff"
+SCENE_PATH = CAP / "scene_depth.tiff"
+CLICKS_PATH = CAP / "clicks.csv"
 # 바닥 높이를 읽을 다섯 곳. 이름: (한글 이름, 세로 비율, 가로 비율). 1_capture_pair.py와 같은 자리다
 FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽 위", 0.05, 0.95), "center": ("가운데", 0.5, 0.5),
                 "left_bottom": ("왼쪽 아래", 0.95, 0.05), "right_bottom": ("오른쪽 아래", 0.95, 0.95)}
@@ -62,13 +66,14 @@ def log_click(u: int, v: int, mm: float) -> None:
 
 
 def main() -> None:
-    missing = [p for p in (FLOOR_PATH, SCENE_PATH) if not Path(p).exists()]
+    missing = [p for p in (FLOOR_PATH, SCENE_PATH) if not p.exists()]
     if missing:
-        raise SystemExit(f"{', '.join(missing)}가 없습니다. code/D2 폴더(cd code/D2)에서 실행했는지 보고, 카메라가 있으면 1_capture_pair.py, 없으면 0_make_sample.py를 먼저 실행하세요.")
-    floor = cv2.imread(FLOOR_PATH, cv2.IMREAD_UNCHANGED)
-    depth = cv2.imread(SCENE_PATH, cv2.IMREAD_UNCHANGED)
+        how = "python 0_make_sample.py를 먼저 실행하세요" if PRACTICE else "1_capture_pair.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 2_height_map.py sample로 연습합니다"
+        raise SystemExit(f"{', '.join(p.as_posix() for p in missing)}가 없습니다. {how}. 터미널이 code/D2 폴더(cd code/D2)인지도 확인하세요.")
+    floor = cv2.imread(str(FLOOR_PATH), cv2.IMREAD_UNCHANGED)
+    depth = cv2.imread(str(SCENE_PATH), cv2.IMREAD_UNCHANGED)
     if floor is None or depth is None:
-        raise SystemExit("captures 폴더의 floor_depth.tiff, scene_depth.tiff를 읽지 못했습니다. 1_capture_pair.py(카메라) 또는 0_make_sample.py(연습 영상)를 다시 실행하세요.")
+        raise SystemExit(f"{CAP.as_posix()} 폴더의 floor_depth.tiff, scene_depth.tiff를 읽지 못했습니다. 1_capture_pair.py(카메라) 또는 0_make_sample.py(연습 영상)를 다시 실행하세요.")
     if floor.shape != depth.shape:
         raise SystemExit(f"바닥 {floor.shape}와 장면 {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
 
@@ -78,9 +83,9 @@ def main() -> None:
     print("바닥 높이 (mm, 0에 가까울수록 좋다)")
     for (name, _, _), mm in zip(FLOOR_POINTS.values(), floors.values()):
         print(f"  {name}: {'빈 픽셀' if mm is None else f'{round(mm, 1) + 0.0:.1f}'}")
-    Path("captures/height_summary.json").write_text(json.dumps({"max_height_mm": float(height.max()), "floor_height_mm": floors}, indent=2))
+    (CAP / "height_summary.json").write_text(json.dumps({"max_height_mm": float(height.max()), "floor_height_mm": floors}, indent=2))
     vis = height_to_color(height, valid)
-    cv2.imwrite("captures/height_vis.png", vis)
+    cv2.imwrite(str(CAP / "height_vis.png"), vis)
 
     def on_click(event, u, v, flags, param):
         if event != cv2.EVENT_LBUTTONDOWN:

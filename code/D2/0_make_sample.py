@@ -1,9 +1,10 @@
 """D2 — 카메라 차례를 기다리는 동안 쓸 연습용 영상을 만든다. 실제 카메라 영상이 아니다.
 
 실행: cd code/D2 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 그 폴더에 captures가 따로 생기므로 막는다)
-결과: captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff
-      (1_capture_pair.py와 같은 이름이다. 실제 영상을 찍기 전에 captures/floor_depth.tiff를 지운다.
-       남아 있으면 1_capture_pair.py가 바닥을 새로 찍지 않고 이 연습 바닥을 그대로 쓴다)
+결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff
+연습: python 2_height_map.py sample, python 3_find_objects.py sample (연습 결과도 captures/sample 폴더에 쓴다)
+- 연습 영상은 captures/sample 폴더에만 만든다. 1_capture_pair.py로 실제로 찍은 captures/floor_depth.tiff, scene_color.png, scene_depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
+- submit.py는 captures 폴더의 파일만 읽으므로 captures/sample은 제출물로 세지 않는다.
 """
 
 from pathlib import Path
@@ -11,8 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SAVE_DIR = Path("captures")
-PRACTICE_MARK = SAVE_DIR / "floor_is_practice.txt"  # 1_capture_pair.py가 연습 바닥인지 알아보는 표시
+SAVE_DIR = Path("captures/sample")
 H, W = 1024, 1280  # Mech-Eye NANO-GL 영상 크기
 
 # (중심 (u, v), (가로, 세로) px, 각도°, 높이 mm, 색 BGR)
@@ -49,12 +49,12 @@ def main() -> None:
         holes = rng.integers(0, H * W, 3000)
         shot.flat[holes] = np.nan
 
-    SAVE_DIR.mkdir(exist_ok=True)
+    SAVE_DIR.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "floor_depth.tiff"), floor_shot)
     cv2.imwrite(str(SAVE_DIR / "scene_depth.tiff"), scene)
     cv2.imwrite(str(SAVE_DIR / "scene_color.png"), color)
-    PRACTICE_MARK.write_text("floor_depth.tiff는 0_make_sample.py가 만든 연습 바닥이다\n", encoding="utf-8")
     print("연습용 영상 저장:", SAVE_DIR.resolve())
+    print("실습 2 연습: python 2_height_map.py sample / 실습 3 연습: python 3_find_objects.py sample")
 
 
 if __name__ == "__main__":

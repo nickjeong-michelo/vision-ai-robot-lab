@@ -38,7 +38,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 
 ### 폴더 배치
 
-1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D6은 code/D5 옆에 이미 있다. 2_to_base.py는 ../D5/target.json을 읽는다.
+1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D6은 code/D5 옆에 이미 있다. 2_to_base.py는 ../D5/target.json을 읽는다. 연습(`python 2_to_base.py sample`)은 ../D5/captures/sample/target.json을 읽는다.
 
 ```text
 code/
@@ -48,7 +48,7 @@ code/
         submit.py   제출 확인 (python submit.py)
 ```
 
-> 참고: D5 target.json이 없으면 D5 폴더에서 python 0_make_sample.py, python 2_pick_target.py로 연습 target.json을 먼저 만든다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/target.json`으로 저장한 뒤, 이 README의 실습 1(D6 폴더의 `0_make_sample.py`)부터 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(−98.0, 535.5 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
+> 참고: 연습 target.json이 없으면 D5 폴더에서 `python 0_make_sample.py`, `python 2_pick_target.py sample`로 연습 target.json(`code/D5/captures/sample/target.json`)을 먼저 만든다. 실제 D5 `target.json`은 건드리지 않는다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장한 뒤(`captures/sample` 폴더가 없으면 만든다), 이 README의 실습 1(D6 폴더의 `0_make_sample.py`)부터 `python 2_to_base.py sample`로 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(−98.0, 535.5 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
 
 > 준비: 오늘 코드는 numpy를 쓴다. `import numpy`에서 멈추면 `python -m pip install numpy`를 실행한다. D1에서 Python 3.11을 따로 깔았다면 `python`을 `py -3.11`로 바꿔 `py -3.11 -m pip install numpy`로 실행한다. D5 연습 target.json을 만들려면 torch도 필요하다. D4에서 쓴 설치 줄은 `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`이다.
 
@@ -182,6 +182,8 @@ y = ____
 python 2_to_base.py
 ```
 
+카메라와 로봇 없이 연습 파일로 하면 `python 2_to_base.py sample`로 실행한다. D5의 연습 target.json(`../D5/captures/sample/target.json`)을 읽고, 결과는 항상 연습 파일(practice true)로 만든다.
+
 7. 우리 target.json 값과 intrinsics.json 값으로 X, Y를 손으로 계산하고 출력과 비교한다.
 
 ### 실행 결과
@@ -209,11 +211,11 @@ T_base_cam = T_base_tool(홈) @ T_tool_cam
 저장: robot.json (home_joints_deg, home_tool_pose), T_base_cam.json
 ```
 
-연습 파일로 실행한 `2_to_base.py` 출력 예시:
+연습 파일로 실행한 `2_to_base.py sample` 출력 예시:
 
 ```text
 목표 물체: 상자  u 427.7  v 326.8  Z 553.7 mm  각도 -27.9°
-연습 파일로 계산합니다(intrinsics.json, T_base_cam.json). 실습실 로봇에는 쓰지 않습니다.
+연습 파일로 계산합니다(intrinsics.json, T_base_cam.json, D5 연습 장면 target.json). 실습실 로봇에는 쓰지 않습니다.
 카메라 좌표 (mm): X   -98.0  Y      …  Z   553.7
 ```
 
@@ -499,7 +501,7 @@ python 3_move_above.py real
 
 > 참고: 4번에서 로봇이 움직이는 동안 나머지 조원은 지난 회의 ΔX, ΔY로 거리를 손으로 계산해 본다. 거리 식은 `t13_distance.py`와 같고, `python submit.py`가 5회 거리를 계산해 보여 준다.
 
-예제 코드: `3_move_above.py`, `2_to_base.py` (D5의 `1_capture_scene.py`, `2_pick_target.py`를 다시 쓴다. 연습: D5 `0_make_sample.py`)
+예제 코드: `3_move_above.py`, `2_to_base.py` (D5의 `1_capture_scene.py`, `2_pick_target.py`를 다시 쓴다. 연습: D5 `0_make_sample.py`, `2_pick_target.py sample` 다음 `2_to_base.py sample`)
 
 ### 주요 함수와 역할
 
@@ -527,7 +529,7 @@ python 3_move_above.py real
 
 > 참고: 2단계 통과 기준(5회 모두 거리가 몇 mm 이내여야 하는지)은 강사가 칠판에 적는다. 그 값(mm)을 `submit.py`의 `PASS_LIMIT_MM`에 넣는다.
 
-> 참고: 로봇을 기다리는 동안 `2_to_base.py`를 연습 장면으로 다시 실행하지 않는다. 조 파일이 실습실 값이라서, 연습 장면(D5 `0_make_sample.py`의 target.json)으로 실행하면 `base_target.json`이 practice false로 만들어지고 `base_log.csv`에도 실습실 줄로 쌓인다. 다음 `3_move_above.py real`이 그 좌표로 움직인다.
+> 참고: 로봇을 기다리는 동안 연습 장면으로 `python 2_to_base.py sample`을 실행해 볼 수 있다. D5의 연습 target.json(`code/D5/captures/sample/target.json`)을 읽고, 조 파일이 실습실 값이어도 결과를 항상 practice true로 만든다. `base_log.csv`에도 practice true 줄로 쌓여 `submit.py`가 세지 않고, `3_move_above.py real`은 그 `base_target.json`을 거부한다. 다만 `base_target.json` 파일 자체는 덮어쓰므로, 로봇을 움직이기 전에 실제 target.json으로 `python 2_to_base.py`를 다시 실행한다.
 
 ### 실행 결과
 
@@ -637,7 +639,7 @@ python 3_move_above.py real
 | 증상 | 확인할 것 |
 |---|---|
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다. 카메라 좌표 뒤에 나면 빈칸 2 |
-| ../D5/target.json이 없습니다 | D5 2_pick_target.py를 먼저 실행한다 |
+| ../D5/target.json이 없습니다 | D5 2_pick_target.py를 먼저 실행한다. 연습이면 `python 2_to_base.py sample`로 실행하고, D5에서 `python 2_pick_target.py sample`을 먼저 실행한다 |
 | intrinsics.json이 없습니다 | 0_make_sample.py 또는 1_save_intrinsics.py를 실행한다 |
 | T_base_cam.json이 없습니다 | `python 1_save_home.py`를 실행한다(연습이면 0_make_sample.py 다음에, 실습실이면 `real`) |
 | 끝단이 수직에서 …° 기울어 있습니다 | 강사가 펜던트로 rx 180, ry 0에 맞춘 뒤 `1_save_home.py`를 다시 실행한다 |

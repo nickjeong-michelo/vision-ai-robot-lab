@@ -1,5 +1,6 @@
 """D3 실습 3 — 찍은 사진마다 물체 덩어리를 찾아, 덩어리 하나를 npz 파일 하나로 잘라 저장한다.
 실행: python 2_crop_blobs.py   (code/D3 폴더에서. 같은 폴더의 find_objects.py를 가져온다)
+연습: python 2_crop_blobs.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 사진을 쓰고, 덩어리도 captures/sample/blobs에 저장한다)
 결과: blobs/s000_0.npz, blobs/s000_1.npz, ...  (s사진번호_덩어리번호)
 - 이미 자른 사진은 건너뛴다. 사진을 더 찍은 뒤 다시 실행하면 새 사진만 자른다.
 - 덩어리 찾기는 find_objects.py(D2 완성본)를 그대로 쓴다. H_MIN, MIN_AREA는 그 파일 맨 위에서 고친다.
@@ -14,6 +15,7 @@ npz 파일 안에 든 것 (D3 3_label_blobs.py·4_review_labels.py와 D4 1_expor
   edge        덩어리가 화면 가장자리에 닿았으면 True
 """
 
+import sys
 from pathlib import Path
 
 import cv2
@@ -21,9 +23,11 @@ import numpy as np
 
 from find_objects import find_objects
 
-SHOT_DIR = Path("captures")
-OUT_DIR = Path("blobs")
-DONE_DIRS = [OUT_DIR, Path("labels"), Path("excluded")]  # 라벨을 붙여 옮긴 덩어리도 이미 자른 것으로 본다
+PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures와 blobs, labels, excluded는 건드리지 않는다
+SHOT_DIR = Path("captures/sample") if PRACTICE else Path("captures")
+WORK_DIR = SHOT_DIR if PRACTICE else Path(".")  # blobs, labels, excluded 폴더가 있는 곳
+OUT_DIR = WORK_DIR / "blobs"
+DONE_DIRS = [OUT_DIR, WORK_DIR / "labels", WORK_DIR / "excluded"]  # 라벨을 붙여 옮긴 덩어리도 이미 자른 것으로 본다
 MARGIN = 10  # px. 덩어리 둘레에 이만큼 더 잘라 둔다
 
 
@@ -73,8 +77,9 @@ def crop_shot(shot: str, floor: np.ndarray, depth: np.ndarray, color: np.ndarray
 def main() -> None:
     floor = cv2.imread(str(SHOT_DIR / "floor_depth.tiff"), cv2.IMREAD_UNCHANGED)
     if floor is None:
-        raise SystemExit("captures/floor_depth.tiff가 없습니다. cd code/D3 폴더에서 실행했는지 보고, 1_capture_shots.py나 0_make_sample.py를 먼저 실행하세요.")
-    OUT_DIR.mkdir(exist_ok=True)
+        how = "python 0_make_sample.py를 먼저 실행하세요" if PRACTICE else "1_capture_shots.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 2_crop_blobs.py sample로 연습합니다"
+        raise SystemExit(f"{(SHOT_DIR / 'floor_depth.tiff').as_posix()}가 없습니다. {how}. 터미널이 code/D3 폴더(cd code/D3)인지도 확인하세요.")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     done = cropped_shots()
     total = 0
     for depth_path in sorted(SHOT_DIR.glob("depth_*.tiff")):
@@ -90,9 +95,9 @@ def main() -> None:
         n = crop_shot(shot, floor, depth, color)
         print(f"{shot}: 덩어리 {n}개")
         total += n
-    print(f"새로 자른 덩어리: {total}개 (blobs 폴더)")
+    print(f"새로 자른 덩어리: {total}개 ({OUT_DIR.as_posix()} 폴더)")
     if total == 0 and done:
-        print("이미 자른 사진은 건너뜁니다. 빈칸이나 H_MIN을 고쳐 다시 자르려면 blobs 폴더를 지우고 다시 실행하세요.")
+        print(f"이미 자른 사진은 건너뜁니다. 빈칸이나 H_MIN을 고쳐 다시 자르려면 {OUT_DIR.as_posix()} 폴더를 지우고 다시 실행하세요.")
 
 
 if __name__ == "__main__":

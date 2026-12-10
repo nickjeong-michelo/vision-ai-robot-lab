@@ -51,7 +51,7 @@ code/
   D7/   0_make_sample.py, 1_save_place.py, 2_move_path.py, submit.py, t01_*.py ~ t15_*.py
 ```
 
-> 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py`는 `../D5/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py` → D6 `python 0_make_sample.py` → D6 `python 1_save_home.py` → D6 `python 2_to_base.py`다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `T_base_cam.json`을 만든다. 빠뜨리면 `2_to_base.py`가 「T_base_cam.json이 없습니다」로 멈춘다. D5 `2_pick_target.py`는 `code/D5`에 `model.pt`가 있어야 돈다. model.pt를 못 받았으면 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/target.json`으로 저장하고, 그다음 D6 `python 0_make_sample.py` → `python 1_save_home.py` → `python 2_to_base.py` 순서로 이어 간다(연습 장면 0번 값이다). 실습실 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다. 이 순서로 할 때 먼저 확인할 것은 셋이다.
+> 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py sample`은 `../D5/captures/sample/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py sample` → D6 `python 0_make_sample.py` → D6 `python 1_save_home.py` → D6 `python 2_to_base.py sample`다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `T_base_cam.json`을 만든다. 빠뜨리면 `2_to_base.py`가 「T_base_cam.json이 없습니다」로 멈춘다. D5 `2_pick_target.py`는 `code/D5`에 `model.pt`가 있어야 돈다. model.pt를 못 받았으면 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장하고(`captures/sample` 폴더가 없으면 만든다), 그다음 D6 `python 0_make_sample.py` → `python 1_save_home.py` → `python 2_to_base.py sample` 순서로 이어 간다(연습 장면 0번 값이다). 실습실 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다. 이 순서로 할 때 먼저 확인할 것은 셋이다.
 >
 > - D5 `2_pick_target.py`는 torch가 필요하다. `ModuleNotFoundError: No module named 'torch'`가 나면 D4 README 실습 1의 설치 명령을 실행한다: `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`
 > - D5 `2_pick_target.py`는 `code/D5` 폴더의 `model.pt`도 읽는다. D4에서 만든 `model.pt`를 `code/D5`에 복사하고(`copy ..\D4\model.pt .`), 없으면 강사가 나눠 주는 예비 `model.pt`를 `code/D5`에 `model.pt`라는 이름으로 둔다.
@@ -317,7 +317,7 @@ code/
 | 6 | 실행 전 확인 | — | 아래 「실행 전 확인」. 이동 전 표를 먼저 보고, 경로 검사 통과, 비상정지 옆 사람 확인 | 2~6번 예상 합계는 몇 s인가? (이동 전 표) | — | 5 |
 | 7 | `2_move_path.py real` | — | 순서 2, 4. 강사 입회, 조마다 한 번씩 완주 | — | — | 10 |
 | 8 | 구간별 시간과 사진 | — | 순서 3 | — | — | 5 |
-| 9 | 로봇 대기 중 연습 | — | D5 `python 0_make_sample.py 1`처럼 번호를 바꿔 연습 로봇으로 `2_move_path.py`까지 | 장면 번호의 예상 합계는 몇 s인가? | — | 8 |
+| 9 | 로봇 대기 중 연습 | — | D5 `python 0_make_sample.py 1`처럼 번호를 바꾸고 `2_pick_target.py sample`, D6 `2_to_base.py sample`을 거쳐 연습 로봇으로 `2_move_path.py`까지 | 장면 번호의 예상 합계는 몇 s인가? | — | 8 |
 | 10 | 강사 확인 | — | — | — | — | 3 |
 
 필수 합계 3+3+3+3+6+5+10+5+8+3 = 49분. 8번은 구간별 시간 3분과 사진 2분이다. 로봇 차례를 기다리는 조원은 1~5번과 9번을 먼저 한다.
@@ -426,7 +426,7 @@ code/
 
    3단계 통과 기준: 5회 모두 경유점 6개 완주
 
-   > 참고: 로봇을 기다리는 동안 D5에서 `python 0_make_sample.py 1`처럼 번호를 바꿔 `2_move_path.py`까지 연습할 수 있다. 연습 장면 0~4번의 2~6번 예상 합계는 아래 「실행 결과」와 같다.
+   > 참고: 로봇을 기다리는 동안 D5에서 `python 0_make_sample.py 1`처럼 번호를 바꾸고 D5 `python 2_pick_target.py sample`, D6 `python 2_to_base.py sample`을 실행해 `2_move_path.py`까지 연습할 수 있다. 연습 장면 0~4번의 2~6번 예상 합계는 아래 「실행 결과」와 같다.
 
 ### 실행 결과
 
@@ -546,7 +546,7 @@ code/
 | ../D6 폴더가 없습니다 / ../D6/robot_io.py가 없습니다 | `cd code/D7` 폴더에서 실행한다 |
 | place.json이 깨져 있습니다 | `place.json`을 지우고 연습이면 `python 0_make_sample.py`, 실습실이면 `python 1_save_place.py`를 실행한다 |
 | place.json이 없습니다 | 연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 실행한다 |
-| 물체와 놓을 곳이 같은 자리입니다 | 물체를 집을 자리로 옮기고 D5, D6을 다시 실행한다. 연습이면 D5에서 `python 0_make_sample.py 1`처럼 다른 장면 번호로 다시 만든 뒤 D5, D6을 다시 실행한다 |
+| 물체와 놓을 곳이 같은 자리입니다 | 물체를 집을 자리로 옮기고 D5, D6을 다시 실행한다. 연습이면 D5에서 `python 0_make_sample.py 1`처럼 다른 장면 번호로 다시 만든 뒤 D5 `python 2_pick_target.py sample`, D6 `python 2_to_base.py sample`을 다시 실행한다 |
 | … + DOWN_MM이 SAFE_Z_MM … 이상입니다 | 윗면 Z가 이상하게 높다. D6 base_target.json의 z_mm을 본다 |
 | 안전 검사: 경유점 n …: … 작업 범위 … 밖입니다 | 그 경유점의 물체나 놓을 곳을 작업 범위 안쪽으로 옮긴다 |
 | 펜던트에서 브리지 스크립트를 실행하세요 … 포트 12345에서 60 s 기다립니다 | 오류가 아니라 기다리는 중이다. 강사가 펜던트에서 `robot/hcr_bridge.script`를 실행하면 「브리지 연결됨」이 나온다. 이미 실행해 두었으면 바로 나온다 |

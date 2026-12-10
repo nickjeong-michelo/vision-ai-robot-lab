@@ -3,6 +3,7 @@
   픽셀 (u, v) + depth Z  →  카메라 좌표 (X, Y, Z)  →  로봇 베이스 좌표 (X, Y, Z)
         내부 파라미터 fx, fy, cx, cy            extrinsic T_base_cam (4×4)
 실행: python 2_to_base.py      (code/D6가 code/D5 옆에 있어야 한다)
+연습: python 2_to_base.py sample   (D5 python 2_pick_target.py sample이 captures/sample에 쓴 연습 target.json을 읽는다. 결과 base_target.json은 연습 파일(practice true)이 된다)
 필요: ../D5/target.json, intrinsics.json, T_base_cam.json
       연습이면 0_make_sample.py가 intrinsics.json을, 이어서 1_save_home.py가 T_base_cam.json을 만든다.
       실습실이면 1_save_intrinsics.py와 1_save_home.py real(홈 포즈에서 T_tool_cam으로 계산)이 만든다.
@@ -12,11 +13,13 @@ target.json이 없으면 지난 base_target.json을 지우고 종료 코드 1로
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
-TARGET_PATH = Path("../D5/target.json")
+PRACTICE_TARGET = len(sys.argv) > 1 and sys.argv[1] == "sample"  # D5 연습 장면의 target.json. 실습실 intrinsics.json, T_base_cam.json과 함께 써도 연습 결과로 남는다
+TARGET_PATH = Path("../D5/captures/sample/target.json") if PRACTICE_TARGET else Path("../D5/target.json")
 INTRINSICS_PATH = Path("intrinsics.json")
 EXTRINSIC_PATH = Path("T_base_cam.json")
 BASE_PATH = Path("base_target.json")
@@ -86,11 +89,13 @@ def append_log(result: dict) -> None:
 
 def main() -> None:
     BASE_PATH.unlink(missing_ok=True)  # 이번에 못 바꾸면 지난 결과가 남지 않게 먼저 지운다
-    target = read_json(TARGET_PATH, "터미널이 code/D6 폴더인지 먼저 확인하세요(cd code/D6). 폴더가 맞으면 code/D5 폴더에서 python 2_pick_target.py를 먼저 실행하세요. 연습이면 먼저 python 0_make_sample.py를 실행하고, code/D5에 model.pt가 있어야 합니다(없으면 강사에게 받으세요). 목표 물체가 없으면 만들어지지 않습니다.")
+    how = "code/D5 폴더에서 python 0_make_sample.py 번호, python 2_pick_target.py sample을 먼저 실행하세요. code/D5에 model.pt가 있어야 합니다(없으면 강사에게 받으세요)." if PRACTICE_TARGET else "터미널이 code/D6 폴더인지 먼저 확인하세요(cd code/D6). 폴더가 맞으면 code/D5 폴더에서 python 2_pick_target.py를 먼저 실행하세요. 연습이면 code/D5에서 python 0_make_sample.py 번호, python 2_pick_target.py sample을 실행한 뒤 python 2_to_base.py sample로 실행합니다(code/D5에 model.pt가 있어야 합니다. 없으면 강사에게 받으세요). 목표 물체가 없으면 만들어지지 않습니다."
+    target = read_json(TARGET_PATH, how)
     k = load_intrinsics()
     t_base_cam, practice_ext = load_extrinsic()
     practice_files = [name for name, is_practice in (("intrinsics.json", k.get("practice") is True),
-                                                     ("T_base_cam.json", practice_ext)) if is_practice]
+                                                     ("T_base_cam.json", practice_ext),
+                                                     ("D5 연습 장면 target.json", PRACTICE_TARGET)) if is_practice]
     practice = bool(practice_files)
     print(f"목표 물체: {target['name']}  u {target['u']}  v {target['v']}  Z {target['z_mm']} mm  각도 {target['angle_deg']}°")
     if practice:

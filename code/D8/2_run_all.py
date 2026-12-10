@@ -1,8 +1,8 @@
 """D8 실습 2~4 — 4단계를 차례로 실행한다. 한 단계가 멈추면 다음 단계로 가지 않는다.
 
-  1 촬영      ../D5  1_capture_scene.py (실습실) / 0_make_sample.py 장면번호 (연습)  → ../D5/captures/scene_color.png
-  2 검출      ../D5  2_pick_target.py                                              → ../D5/target.json
-  3 좌표변환  ../D6  2_to_base.py                                                  → ../D6/base_target.json
+  1 촬영      ../D5  1_capture_scene.py (실습실) / 0_make_sample.py 장면번호 (연습)  → ../D5/captures/scene_color.png (연습은 ../D5/captures/sample/)
+  2 검출      ../D5  2_pick_target.py [sample]                                     → ../D5/target.json (연습은 ../D5/captures/sample/target.json)
+  3 좌표변환  ../D6  2_to_base.py [sample]                                         → ../D6/base_target.json (연습 결과는 practice true)
   4 모션+DO   ./     1_pick_place.py [real]                                        → 로봇 이동, DO 켜기·끄기
 실행: python 2_run_all.py          연습 (장면 0번)
       python 2_run_all.py 3        연습 장면 3번
@@ -30,10 +30,13 @@ def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[
     """(단계 이름, 실행 폴더, 스크립트와 인자, 출력 파일) 4개."""
     d5, d6 = Path("../D5"), Path("../D6")
     shot = ["1_capture_scene.py"] if real else ["0_make_sample.py", str(scene)]
+    sample = [] if real else ["sample"]  # 연습은 D5 captures/sample 폴더만 읽고 쓴다. 실제 captures와 target.json은 건드리지 않는다
+    scene_dir = d5 / "captures" if real else d5 / "captures/sample"
+    target_json = d5 / "target.json" if real else scene_dir / "target.json"
     return [
-        ("촬영", d5, shot, [d5 / "captures/scene_color.png", d5 / "captures/scene_depth.tiff"]),
-        ("검출", d5, ["2_pick_target.py"], [d5 / "target.json"]),
-        ("좌표변환", d6, ["2_to_base.py"], [d6 / "base_target.json"]),
+        ("촬영", d5, shot, [scene_dir / "scene_color.png", scene_dir / "scene_depth.tiff"]),
+        ("검출", d5, ["2_pick_target.py", *sample], [target_json]),
+        ("좌표변환", d6, ["2_to_base.py", *sample], [d6 / "base_target.json"]),
         ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []), []),
     ]
 

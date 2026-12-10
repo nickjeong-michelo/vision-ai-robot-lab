@@ -39,7 +39,7 @@ D9 시연은 4단계로 이어서 실행하고, 1단계가 물체를 찾는 검�
 ```text
 code/D2/
 ├── t01_floor_tilt.py ~ t14_region_median.py   짧은 연습 파일, 빈칸 1곳씩
-├── 0_make_sample.py    카메라 없이 연습용 영상 만들기
+├── 0_make_sample.py    카메라 없이 연습용 영상 만들기 (captures/sample, 실습 2, 3 연습)
 ├── 1_capture_pair.py   빈 작업대와 물체 장면 찍기, 빈칸 1곳 (실습 1)
 ├── 2_height_map.py     높이 맵 만들기, 빈칸 2곳 (실습 2)
 ├── 3_find_objects.py   물체 덩어리 찾기, 빈칸 2곳 (실습 3, 4)
@@ -91,11 +91,13 @@ python -m pip install MechEyeAPI opencv-python numpy
 
 ```bash
 python 0_make_sample.py
+python 2_height_map.py sample
+python 3_find_objects.py sample
 ```
 
-> `0_make_sample.py`는 카메라 없이 가짜 영상을 만든다. 확인받을 결과는 실제 카메라 영상으로 만든다.
+> `0_make_sample.py`는 카메라 없이 가짜 영상을 `captures/sample/` 폴더에만 만든다. 명령 끝에 `sample`을 붙이면 `2_height_map.py`, `3_find_objects.py`가 그 영상을 읽고, 결과(`height_vis.png`, `clicks.csv`, `objects.png`, `objects.json`, `threshold_log.csv` 등)도 `captures/sample/`에 쓴다. 실제로 찍은 `captures/` 파일은 건드리지 않고 `submit.py`도 `captures/sample/`을 세지 않는다. 확인받을 결과는 실제 카메라 영상으로 만든다.
 
-3. 실제 영상을 찍기 전에 captures 폴더를 폴더째 지운다. 연습 영상으로 만든 `floor_depth.tiff`가 남아 있으면 `1_capture_pair.py`가 바닥을 새로 찍지 않고 연습용 바닥을 그대로 쓴다. 연습 때 만든 `clicks.csv`, `threshold_log.csv`, `objects*.json`이 남아 있으면 `submit.py`가 연습 값을 우리 조 값으로 세므로 같이 지운다.
+3. 실제 영상은 연습과 상관없이 그대로 찍는다. 연습 영상이 `captures/sample/`에만 있어서 `captures` 폴더를 지우지 않아도 되고, `1_capture_pair.py`가 연습 바닥을 쓰는 일도 없다. 연습이 끝나면 `captures/sample` 폴더만 지우면 된다.
 
 ### 0-3. 안전
 
@@ -479,7 +481,7 @@ python 4_live_find.py
 
 | 증상 | 확인할 것 |
 |---|---|
-| captures 폴더에 영상이 없다는 메시지 | `cd code/D2`로 code/D2 폴더 안에서 실행했는지(code 폴더에서 `0_make_sample.py`를 실행했으면 code/captures가 따로 생긴다. 지우고 code/D2에서 다시 실행). `1_capture_pair.py`나 `0_make_sample.py`를 먼저 실행했는지 |
+| captures 폴더에 영상이 없다는 메시지 | `cd code/D2`로 code/D2 폴더 안에서 실행했는지(code 폴더에서 `0_make_sample.py`를 실행했으면 code/captures가 따로 생긴다. 지우고 code/D2에서 다시 실행). `1_capture_pair.py`를 먼저 실행했는지. 카메라 없이 연습이면 `0_make_sample.py` 다음 `python 2_height_map.py sample`처럼 `sample`을 붙였는지 |
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다 |
 | `python submit.py`가 `없음`이나 `범위 밖`을 낸다 | 그 줄의 파일을 만드는 스크립트를 실행했는지. 값은 `submit.py` 맨 위 변수에 숫자로 넣었는지 |
 | 물체를 하나도 못 찾는다 | H_MIN이 물체보다 크지 않은지. 바닥을 찍을 때 물체가 놓여 있지 않았는지 |

@@ -262,9 +262,9 @@ D9 시연에서는 `1_demo.py`가 오늘 완성한 `2_run_all.py`를 회마다 �
 연습 실행  장면 0
 
 [1/4 촬영] ../D5  python 0_make_sample.py 0
-연습용 장면 0번 저장: …\D5\captures
+연습용 장면 0번 저장: …\D5\captures\sample
 
-[2/4 검출] ../D5  python 2_pick_target.py
+[2/4 검출] ../D5  python 2_pick_target.py sample
 찾은 물체: 6개  (SCORE_MIN=0.5, 클래스 {1: '상자', 2: '원통', 3: '판'})
  #  클래스  점수       u       v   Z(mm)  각도(°)  면적(px)
  0      1  0.99   427.7   327.3   553.7    -28.1     26058
@@ -273,13 +273,13 @@ D9 시연에서는 `1_demo.py`가 오늘 완성한 `2_run_all.py`를 회마다 �
  3      2  0.99   298.5   714.0   541.2      0.0     17443
  4      3  0.97   704.5   186.6   579.8     10.9     20510
  5      3  0.91  1066.8   253.1   595.7     -6.8     20701
-저장: captures/target.png
+저장: captures/sample/target.png
 목표 물체: #0 상자  u 427.7  v 327.3  Z 553.7 mm  각도 -28.1°
-저장: target.json
+저장: captures/sample/target.json
 
-[3/4 좌표변환] ../D6  python 2_to_base.py
+[3/4 좌표변환] ../D6  python 2_to_base.py sample
 목표 물체: 상자  u 427.7  v 327.3  Z 553.7 mm  각도 -28.1°
-연습 파일로 계산합니다(intrinsics.json, T_base_cam.json). 실습실 로봇에는 쓰지 않습니다.
+연습 파일로 계산합니다(intrinsics.json, T_base_cam.json, D5 연습 장면 target.json). 실습실 로봇에는 쓰지 않습니다.
 카메라 좌표 (mm): X   -98.0  Y   -85.2  Z   553.7
 베이스 좌표 (mm): X   535.2  Y    98.0  Z    42.3
 저장: base_target.json
@@ -448,7 +448,7 @@ D9 시연에서는 `1_demo.py`가 오늘 완성한 `2_run_all.py`를 회마다 �
 | DO 켜져 있을 예상 (s) | `expected_do_on_s` |
 | DO 켠·끈 경유점 (실제) | `do_on_waypoint`, `do_off_waypoint`, I/O 화면 사진 `captures/io_screen_n.jpg` |
 
-> 참고: DO 켜져 있을 예상 = 3번 + 4번 + 5번 예상 + `GRIP_WAIT_S` 0.5 s. 실습 1 장면 과제와 같은 식이다. 실행 중인 노트북에서는 연습 `2_run_all.py`를 돌리지 않는다. 연습 실행이 D5, D6의 결과 파일을 덮어써서 실습실 값이 연습 값으로 바뀐다.
+> 참고: DO 켜져 있을 예상 = 3번 + 4번 + 5번 예상 + `GRIP_WAIT_S` 0.5 s. 실습 1 장면 과제와 같은 식이다. 실행 중인 노트북에서는 연습 `2_run_all.py`를 돌리지 않는다. 연습 실행은 D5 결과를 `../D5/captures/sample/`에만 쓰지만, D6 `base_target.json`은 연습 값(practice true)으로 덮어써서 실습실 값이 사라진다.
 
 ### 도전 (9분)
 
