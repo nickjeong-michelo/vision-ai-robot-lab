@@ -30,7 +30,7 @@ PRACTICE = {
         "z_min_mm": 30.0,
         "workspace_mm": {"x": [250.0, 750.0], "y": [-350.0, 350.0], "z": [30.0, 400.0]},
         "speed_max_mm_s": 100.0,
-        "timeout_s": 15.0,
+        "timeout_s": 60.0,
         "tool_rotation_deg": [180.0, 0.0, 0.0],
         "home_joints_deg": None,
         "home_tool_pose": None,

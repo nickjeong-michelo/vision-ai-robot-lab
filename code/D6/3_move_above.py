@@ -18,7 +18,7 @@ import robot_io
 
 BASE_PATH = Path("base_target.json")
 CLEARANCE_MM = 100.0  # 물체 윗면에서 끝단(TCP)까지 높이. 끝단 길이와 TCP 설정은 강사가 확인한다
-SPEED_MM_S = 50.0  # robot.json의 speed_max_mm_s 이하
+SPEED_MM_S = 20.0  # robot.json의 speed_max_mm_s 이하
 LOG_PATH = Path("captures") / "move_log.csv"
 
 

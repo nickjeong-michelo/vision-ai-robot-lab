@@ -19,7 +19,7 @@ HIGHEST_ITEM_MM = None  # 작업대 위 가장 높은 물건의 높이
 
 D6 = Path("../D6")
 PATH_LOG = Path("captures") / "path_log.csv"
-PRACTICE_SETTINGS = {"SAFE_Z_MM": 200.0, "DOWN_MM": 20.0, "TRAVEL_MM_S": 80.0, "NEAR_MM_S": 20.0}
+PRACTICE_SETTINGS = {"SAFE_Z_MM": 200.0, "DOWN_MM": 20.0, "TRAVEL_MM_S": 20.0, "NEAR_MM_S": 20.0}
 MAX_ABS_MM = 3000.0  # 로봇 팔이 닿을 수 있는 거리보다 충분히 큰 값. 이보다 크면 잘못 넣은 것으로 본다
 MAX_HEIGHT_MM = 1000.0
 

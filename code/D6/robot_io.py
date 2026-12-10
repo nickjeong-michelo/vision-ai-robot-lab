@@ -202,7 +202,7 @@ def move_home(robot: Robot, limits: Limits) -> None:
     z_top = limits.workspace_mm[2][1]
     if now.z_mm < z_top:
         try:
-            move_to(robot, limits, Pose(now.x_mm, now.y_mm, z_top, limits.tool_rotation_deg), limits.speed_max_mm_s)
+            move_to(robot, limits, Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg), limits.speed_max_mm_s)
         except SafetyError as e:
             raise SafetyError(f"홈으로 가기 전에 끝단을 곧게 올리지 못했습니다: {e} 강사가 펜던트로 끝단을 올리세요.") from e
     robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
