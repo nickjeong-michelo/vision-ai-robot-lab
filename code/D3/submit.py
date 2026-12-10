@@ -3,17 +3,19 @@
 실행: python submit.py   (code/D3 폴더에서. 카메라는 쓰지 않고 captures, blobs, labels, excluded, review 폴더만 읽는다)
 """
 
-import math, re
+import math
+import re
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
+
 # 칠판에서 옮기거나 자로 재서 숫자로 바꾼다.
 CLASS_COUNT = None  # 개. 칠판의 클래스 수
 TARGET_PER_CLASS = None  # 개. 칠판의 클래스마다 모을 목표 덩어리 수
 OBJECTS_PER_SHOT = None  # 개. 한 장에 놓은 물체 수 (실습 2)
 PLACED_EXCEPTIONS = {}  # {사진 번호: 개수}. 한 장에 놓은 수가 위와 다른 사진만, 예: {6: 8}
-CLASS_HEIGHT_MM = {1: None, 2: None, 3: None, 4: None}  # mm. 자로 잰 클래스별 물체 높이 (실습 1, D2 실습 2처럼 잰다). 클래스 번호 순서
+CLASS_HEIGHT_MM = {}  # mm. 자로 잰 클래스별 물체 높이 (실습 1, D2 실습 2처럼 잰다). {클래스 번호: 높이}, 예: {1: 52, 2: 30}
 WORKSPACE_WIDTH_MM = None  # mm. 줄자로 잰 D5에서 물체를 놓을 범위의 가로 (실습 2)
 WORKSPACE_HEIGHT_MM = None  # mm. 같은 범위의 세로
 
@@ -24,7 +26,7 @@ def unset_notice() -> None:
     unset = [k for k, v in (
         ("CLASS_COUNT", CLASS_COUNT), ("TARGET_PER_CLASS", TARGET_PER_CLASS), ("OBJECTS_PER_SHOT", OBJECTS_PER_SHOT),
         ("WORKSPACE_WIDTH_MM", WORKSPACE_WIDTH_MM), ("WORKSPACE_HEIGHT_MM", WORKSPACE_HEIGHT_MM)) if v is None]
-    unset += [f"CLASS_HEIGHT_MM[{n}]" for n, v in CLASS_HEIGHT_MM.items() if v is None]
+    unset += [f"CLASS_HEIGHT_MM[{n}]" for n in range(1, (CLASS_COUNT or 0) + 1) if CLASS_HEIGHT_MM.get(n) is None]
     if unset:
         print("아직 값을 넣지 않은 맨 위 변수:", ", ".join(unset))
         print("실습에서 값을 정하면 넣는다. 그 전에는 해당 줄이 없음으로 나오는 것이 정상이다.\n")
@@ -50,10 +52,19 @@ def shot_counts(folder: Path) -> Counter:
     return Counter(p.name.split("_")[0] for p in folder.rglob("*.npz"))
 
 
-def h_min():
+def find_const(name: str):
+    """find_objects.py 맨 위의 숫자 상수(H_MIN, OBJ_MIN_H)를 읽는다. 파일이나 상수가 없으면 None."""
     path = Path("find_objects.py")
-    m = re.search(r"^H_MIN\s*=\s*([\d.]+)", path.read_text(encoding="utf-8"), re.M) if path.exists() else None
+    m = re.search(rf"^{name}\s*=\s*([\d.]+)", path.read_text(encoding="utf-8"), re.M) if path.exists() else None
     return float(m.group(1)) if m else None
+
+
+def class_table() -> dict[int, str]:
+    """3_label_blobs.py 맨 위 CLASSES의 {번호: 이름}. 이름을 아직 안 채운 줄(____)은 빈 이름으로 돌려준다."""
+    path = Path("3_label_blobs.py")
+    block = re.search(r"^CLASSES\s*=\s*\{(.*?)^\}", path.read_text(encoding="utf-8"), re.M | re.S) if path.exists() else None
+    rows = re.findall(r'^\s*(\d+)\s*:\s*"([^"]*)"', block.group(1), re.M) if block else []
+    return {int(n): ("" if "____" in name else name) for n, name in rows}
 
 
 def class_dirs() -> dict[int, Path]:
@@ -62,14 +73,17 @@ def class_dirs() -> dict[int, Path]:
 
 
 def lab1() -> None:
-    print("실습 1. 라벨 기준서")
-    dirs = class_dirs()
-    check("labels/번호_이름 폴더", bool(dirs) and len(dirs) == CLASS_COUNT, f"{len(dirs)}개 (칠판 클래스 수 {CLASS_COUNT})")
-    for n, d in sorted(dirs.items()):
+    print("실습 1. 라벨 기준서 (3_label_blobs.py 맨 위 CLASSES와 submit.py의 CLASS_HEIGHT_MM)")
+    named = {n: name for n, name in class_table().items() if name}
+    check("3_label_blobs.py CLASSES 이름", bool(named) and len(named) == CLASS_COUNT, f"{len(named)}개 (칠판 클래스 수 {CLASS_COUNT})")
+    h_low, obj_low = find_const("H_MIN"), find_const("OBJ_MIN_H")
+    for n, name in sorted(named.items()):
         height = CLASS_HEIGHT_MM.get(n)
-        show(f"{d.name} 높이 CLASS_HEIGHT_MM[{n}] (H_MIN {h_min()} mm보다 커야 한다)", height, h_min() or 1, 500, " mm")
+        show(f"{n}_{name} 높이 CLASS_HEIGHT_MM[{n}] (H_MIN {h_low} mm, D3는 {obj_low} mm보다 낮은 물체를 빼므로 둘 중 큰 값 이상이어야 한다)", height, max(h_low or 1, obj_low or 0), 500, " mm")
+        d = Path("labels") / f"{n}_{name}"
         heights = [float(np.median(np.load(f)["height_mm"])) for f in d.glob("*.npz")]
-        print(f"       덩어리 높이 중앙값 {np.median(heights):.1f} mm" if heights else "       덩어리 없음")
+        if heights:
+            print(f"       라벨링한 덩어리 높이 중앙값 {np.median(heights):.1f} mm")
 
 
 def lab2() -> None:
@@ -119,18 +133,21 @@ def lab5() -> None:
         check(f"review/{d.name}.png", Path(f"review/{d.name}.png").exists())
     if any(Path("excluded").glob("*.npz")):
         check("review/excluded.png", Path("review/excluded.png").exists())
-    counts = {d.name: len(list(d.glob("*.npz"))) for d in class_dirs().values()}
+    out = set(shot_counts(Path("excluded")))  # x로 뺀 덩어리가 든 사진은 D4 학습에서 통째로 빠진다
+    counts = {d.name: sum(1 for f in d.glob("*.npz") if f.name.split("_")[0] not in out) for d in class_dirs().values()}
     if counts and TARGET_PER_CLASS:
         for name, c in counts.items():
-            show(f"{name} 개수 (목표 {TARGET_PER_CLASS}개)", c, TARGET_PER_CLASS, 10**6, "개")
+            show(f"{name} 개수 (D4에 쓸 사진 기준, 목표 {TARGET_PER_CLASS}개)", c, TARGET_PER_CLASS, 10**6, "개")
         low, high = min(counts, key=counts.get), max(counts, key=counts.get)
         short = sum(max(TARGET_PER_CLASS - c, 0) for c in counts.values())
-        print(f"       가장 적은 {low} {counts[low]}개, 가장 많은 {high} {counts[high]}개, 모자란 수 합계 {short}개, 추가로 찍을 장수(대략) {math.ceil(short * len(counts) / OBJECTS_PER_SHOT) if OBJECTS_PER_SHOT else '-'}")
+        per_class_shot = OBJECTS_PER_SHOT / len(counts) if OBJECTS_PER_SHOT else None  # 클래스마다 한 장에 놓는 개수가 같다고 본다
+        extra = max(math.ceil(max(TARGET_PER_CLASS - c, 0) / per_class_shot) for c in counts.values()) if per_class_shot else "-"
+        print(f"       가장 적은 {low} {counts[low]}개, 가장 많은 {high} {counts[high]}개, 모자란 수 합계 {short}개, 추가로 찍을 장수(대략) {extra}")
 
 
 def main() -> None:
-    if not Path("captures").is_dir():
-        raise SystemExit("captures 폴더가 없습니다. code/D3 폴더에서 실행했는지 확인하세요.")
+    if not Path("submit.py").exists():
+        raise SystemExit("터미널이 code/D3 폴더가 아닙니다. cd code/D3로 옮긴 뒤 다시 실행하세요.")
     unset_notice()
     for lab in (lab1, lab2, lab3, lab4, lab5):
         lab()

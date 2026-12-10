@@ -9,8 +9,8 @@ DO_NUMBER가 비어 있으면 실습실에서 실행하지 않는다.
 
 from typing import Protocol
 
-DO_NUMBER: int | None = None  # 그리퍼 자리로 쓸 DO 번호. 펜던트 I/O 화면에서 확인한다 [확인 필요]
-GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간. 그리퍼가 있으면 다 닫히고 열리는 시간 [확인 필요]
+DO_NUMBER: int | None = None  # 그리퍼 자리로 쓸 DO 번호. 강사가 알려 주는 번호를 넣는다 (실습 3 시작 전에 받는다. 연습만 하는 실습 1, 2, 4는 비워 둔다)
+GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 그리퍼가 있으면 다 닫히고 열리는 시간. 강사가 바꾸라고 하지 않으면 그대로 둔다
 
 
 class Gripper(Protocol):
@@ -62,5 +62,5 @@ def connect_gripper(real: bool, limits, robot) -> Gripper:
     if limits.practice:
         raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
     if DO_NUMBER is None:
-        raise SystemExit("gripper_io.py의 DO_NUMBER가 비어 있습니다. 강사가 펜던트 I/O 화면에서 확인한 번호를 넣으세요.")
+        raise SystemExit("gripper_io.py의 DO_NUMBER가 비어 있습니다. 강사에게 DO 번호를 받아 DO_NUMBER에 넣으세요.")
     return RealGripper(robot, DO_NUMBER)

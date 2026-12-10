@@ -13,6 +13,7 @@
 실행마다 run_log.csv에 한 줄을 더한다: 시각, 모드, 장면, 결과(완주 또는 멈춘 단계), 멈춘 이유, 단계별 걸린 시간(s)
 """
 
+import codecs
 import csv
 import os
 import subprocess
@@ -47,21 +48,26 @@ def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
     for out in outputs:
         out.unlink(missing_ok=True)
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # 멈춘 이유(stderr)를 한글 그대로 읽는다
-    proc = subprocess.run(
-        [sys.executable, *args], check=False, cwd=folder, env=env, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace"
-    )
-    lines = proc.stderr.splitlines()
+    proc = subprocess.Popen([sys.executable, *args], cwd=folder, env=env, stderr=subprocess.PIPE)
+    # input()의 안내 문구(「…Enter >」)는 stderr로 나온다. 모아 두기만 하면 화면에 안 보여 멈춘 것처럼 보이므로, 받는 대로 화면에도 낸다
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    parts = []
+    while chunk := proc.stderr.read1(4096):
+        text = decoder.decode(chunk)
+        sys.stderr.write(text)
+        sys.stderr.flush()
+        parts.append(text)
+    proc.wait()
+    lines = "".join(parts).splitlines()
     last = max((i for i, line in enumerate(lines) if line.strip()), default=None)
     if proc.returncode != 0 and last is not None:
-        lines, reason = lines[:last], lines[last]  # 마지막 줄은 main()이 멈춘 이유로 한 번만 보여 준다
+        reason = lines[last]
         if "No module named" in reason:
             reason += " (torch 같은 패키지가 없다. README 0. 준비 4번의 설치 명령을 실행하세요)"
     elif proc.returncode != 0:
         reason = f"종료 코드 {proc.returncode}"
     else:
         reason = ""
-    if lines:
-        print("\n".join(lines), file=sys.stderr)
     if reason:
         return reason
     missing = [out.as_posix() for out in outputs if not out.exists()]

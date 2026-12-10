@@ -1,20 +1,18 @@
 """D1 — 카메라 차례를 기다리는 동안 쓸 연습용 영상을 만든다. 실제 카메라 영상이 아니다.
 
 실행: python 0_make_sample.py
-결과: captures/color.png, captures/depth.tiff, captures/capture.json (3_depth_click.py 연습용, 물체 이름 sample)
+결과: captures/sample/color.png, depth.tiff, capture.json (3_depth_click.py 연습용: python 3_depth_click.py sample, 물체 이름 sample)
       captures/sample/depth_000.tiff ~ depth_004.tiff (5_jitter_map.py 연습용: python 5_jitter_map.py sample)
-- color.png, depth.tiff, capture.json은 2_capture.py와 같은 이름이다. 2_capture.py로 실제로 찍으면 덮어쓴다.
-  반대로 실제로 찍은 사진이 있으면 이 파일은 덮어쓰지 않고 멈춘다.
-- capture_log.csv에는 쓰지 않는다. submit.py는 연습용 영상을 제출물로 세지 않는다.
+- 연습 영상은 captures/sample 폴더에만 만든다. 2_capture.py로 실제로 찍은 captures/color.png, depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
+- capture_log.csv에는 쓰지 않는다. 연습 클릭은 captures/sample/clicks.csv에 쓰므로 submit.py는 연습용 영상을 제출물로 세지 않는다.
 """
 
-import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-SAVE_DIR = Path("captures")
+SAVE_DIR = Path("captures/sample")
 H, W = 1024, 1280  # Mech-Eye NANO-GL 영상 크기
 FRAMES = 5
 
@@ -58,22 +56,15 @@ def main() -> None:
 
     if not Path("0_make_sample.py").exists():
         raise SystemExit("터미널이 code/D1 폴더가 아닙니다. cd code/D1로 옮긴 뒤 다시 실행하세요.")
-    last = SAVE_DIR / "capture.json"
-    if last.exists() and json.loads(last.read_text(encoding="utf-8")).get("name") != "sample":
-        raise SystemExit("captures/color.png, depth.tiff는 2_capture.py로 실제로 찍은 사진이라 덮어쓰지 않습니다. "
-                         "실습 2 연습은 지금 사진으로 python 3_depth_click.py, "
-                         "실습 3 연습은 python 4_capture_series.py 5 exp_a로 실제로 찍어 합니다.")
-    SAVE_DIR.mkdir(exist_ok=True)
+    SAVE_DIR.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(SAVE_DIR / "color.png"), color)
     cv2.imwrite(str(SAVE_DIR / "depth.tiff"), shot())
     (SAVE_DIR / "capture.json").write_text('{"name": "sample", "shot": "sample"}', encoding="utf-8")
 
-    series_dir = SAVE_DIR / "sample"
-    series_dir.mkdir(exist_ok=True)
     for i in range(FRAMES):
-        cv2.imwrite(str(series_dir / f"depth_{i:03d}.tiff"), shot())
+        cv2.imwrite(str(SAVE_DIR / f"depth_{i:03d}.tiff"), shot())
     print("연습용 영상 저장:", SAVE_DIR.resolve())
-    print("실습 2 연습: python 3_depth_click.py / 실습 3 연습: python 5_jitter_map.py sample")
+    print("실습 2 연습: python 3_depth_click.py sample / 실습 3 연습: python 5_jitter_map.py sample")
 
 
 if __name__ == "__main__":

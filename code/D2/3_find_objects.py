@@ -3,7 +3,7 @@
 실행: python 3_find_objects.py   (1_capture_pair.py 또는 0_make_sample.py를 먼저 실행한다)
 결과: 터미널에 물체 표, captures/mask.png, captures/objects.png, captures/objects.json. 아무 키나 누르면 창이 닫힌다
 - 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
-- 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에 저장하고 threshold_log.csv에는 쓰지 않는다.
+- 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에, 그림을 objects_center.png나 objects_edge.png에 저장한다. threshold_log.csv, mask.png, objects.png, objects.json은 건드리지 않는다.
 - 빈칸 두 줄은 t07_mask.py, t11_min_area.py에서 채운 줄과 같다.
 - D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
 """
@@ -143,10 +143,15 @@ def main() -> None:
         print(f"{i:2d} {o['u']:6.1f} {o['v']:6.1f} {o['z']:7.1f} {o['height']:9.1f} {o['angle']:8.1f} {o['area']:9.0f}")
 
     result = draw(color, objects)
-    cv2.imwrite("captures/mask.png", mask)
-    cv2.imwrite("captures/objects.png", result)
+    if name == "objects":
+        cv2.imwrite("captures/mask.png", mask)
+        cv2.imwrite("captures/objects.png", result)
+        saved = "captures/mask.png, captures/objects.png"
+    else:  # center, edge 실행은 제출물 mask.png, objects.png를 덮어쓰지 않는다
+        cv2.imwrite(f"captures/{name}.png", result)
+        saved = f"captures/{name}.png"
     save_results(name, objects)
-    print(f"저장: captures/mask.png, captures/objects.png, captures/{name}.json")
+    print(f"저장: {saved}, captures/{name}.json")
     cv2.namedWindow("objects", cv2.WINDOW_NORMAL)
     s = min(1000 / result.shape[1], 640 / result.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
     cv2.resizeWindow("objects", int(result.shape[1] * s), int(result.shape[0] * s))

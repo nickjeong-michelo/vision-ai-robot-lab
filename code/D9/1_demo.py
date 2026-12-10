@@ -86,7 +86,7 @@ def main() -> None:
         scene = FIRST_SCENE + k - 1
         print(f"\n===== {k}/{DEMO_RUNS}회 =====", flush=True)
         if real:
-            input("물체 자리를 바꾸세요. 로봇이 홈 포즈에 있고 I/O 화면의 DO가 꺼져 있으면 Enter ")
+            input("물체 자리를 바꾸세요. 앞 회가 4단계를 완주했거나 강사가 로봇을 홈 포즈로 돌려놓았고, I/O 화면의 DO가 꺼져 있으면 Enter ")
         row = run_once(real, scene)
         finished = row[3] == "완주"
         do = (ask_do() if real else "연습") if finished else ""

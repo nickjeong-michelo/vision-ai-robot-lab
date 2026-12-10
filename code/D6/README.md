@@ -14,7 +14,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 - **장면 과제**: 실습마다 하나씩 있는 필수 과제다. 우리 조 target.json, intrinsics.json, base_target.json, robot.json 값으로 풀어야 답이 나온다. 조마다 답이 다르다. 로봇이 없어도 풀 수 있게 계산과 이동 전 출력만 쓴다.
 - **로봇이 움직이는 단계**: 이동 전에 출력되는 「목표」 줄을 먼저 보고, 검사 통과 후, 비상정지 옆 사람 확인 후에만 움직인다. 예상은 이동 전에 조원에게 말로 한다. 로봇 차례를 기다리는 조원은 표에 나온 t파일, 장면 과제를 한다.
 - **강사 확인**: 실습이 끝날 때 강사가 조마다 질문 1개를 한다. 조원 누구나 우리 조 파일과 코드로 답할 수 있어야 한다.
-- **역할**: 좌표 담당은 `2_to_base.py`와 조 파일 4개(intrinsics.json, T_tool_cam.json, T_base_cam.json, robot.json)를 맡는 조원이다. 모션 담당은 D7에서 로봇을 움직이는 코드를 맡을 조원이다. 조에서 실습 5 시작 때 정하고, 한 사람이 둘 다 맡아도 된다.
+- **역할**: 좌표 담당은 `2_to_base.py`와 조 파일 4개(intrinsics.json, T_tool_cam.json, T_base_cam.json, robot.json)를 맡는 조원이다. 모션 담당은 D7에서 로봇을 움직이는 코드를 맡을 조원이다. D5의 검출 담당과는 따로 정한다. 조에서 실습 1 시작 때 정하고, 한 사람이 둘 다 맡아도 된다.
 - **제출**: 제출은 파일이다. 실습이 끝나면 `python submit.py`를 실행해 그 실습 줄이 모두 통과인지 본다. 자로 잰 값(5회 오차와 통과 기준)만 `submit.py` 맨 위 변수에 숫자로 넣는다.
 - AI를 써도 된다. 예상은 AI에게 묻기 전에 조원에게 말하고, 장면 과제의 값은 직접 잰다.
 - 시간은 필수 단계 기준이다. 실습 3·4·5의 시각 구간에는 15분 쉬는 시간이 들어 있어, 구간에서 15분을 빼면 각 실습의 「전체」 시간과 같다. 남는 시간에는 각 실습 끝의 「도전」을 한다.
@@ -48,11 +48,11 @@ code/
         submit.py   제출 확인 (python submit.py)
 ```
 
-> 참고: D5 target.json이 없으면 D5 폴더에서 python 0_make_sample.py, python 2_pick_target.py로 연습 target.json을 먼저 만든다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/target.json`으로 저장하고 `0_make_sample.py`부터 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(−98.0, 535.5 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
+> 참고: D5 target.json이 없으면 D5 폴더에서 python 0_make_sample.py, python 2_pick_target.py로 연습 target.json을 먼저 만든다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/target.json`으로 저장한 뒤, 이 README의 실습 1(D6 폴더의 `0_make_sample.py`)부터 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(−98.0, 535.5 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
 
 > 준비: 오늘 코드는 numpy를 쓴다. `import numpy`에서 멈추면 `python -m pip install numpy`를 실행한다. D1에서 Python 3.11을 따로 깔았다면 `python`을 `py -3.11`로 바꿔 `py -3.11 -m pip install numpy`로 실행한다. D5 연습 target.json을 만들려면 torch도 필요하다. D4에서 쓴 설치 줄은 `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`이다.
 
-> 참고: 오늘 쓰는 조 파일 4개(intrinsics.json, T_tool_cam.json, T_base_cam.json, robot.json) 중 연습 파일은 `python 0_make_sample.py`(intrinsics.json, T_tool_cam.json, robot.json)와 `python 1_save_home.py`(T_base_cam.json)가 만든다. 실습실 값은 intrinsics.json은 `1_save_intrinsics.py`, T_tool_cam.json은 앞 단원 손-눈 보정 결과, robot.json은 강사에게 받는다. T_base_cam.json과 robot.json의 홈 포즈는 홈 포즈에 서 있는 로봇에서 `python 1_save_home.py real`이 만든다(실습 1). 값을 모르면 추측해 넣지 말고 강사에게 묻는다. `robot_template.json`은 빈 양식이라 그대로 `robot.json`으로 쓰면 비어 있다고 멈춘다.
+> 참고: 오늘 쓰는 조 파일 4개(intrinsics.json, T_tool_cam.json, T_base_cam.json, robot.json) 중 연습 파일은 `python 0_make_sample.py`(intrinsics.json, T_tool_cam.json, robot.json)와 `python 1_save_home.py`(T_base_cam.json)가 만든다. 실습실 값은 intrinsics.json은 `1_save_intrinsics.py`가 만들고, **T_tool_cam.json(손-눈 보정 결과)과 robot.json은 실습 1을 시작할 때 강사에게 받는다.** T_base_cam.json과 robot.json의 홈 포즈는 홈 포즈에 서 있는 로봇에서 `python 1_save_home.py real`이 만든다(실습 1). 값을 모르면 추측해 넣지 말고 강사에게 묻는다. `robot_template.json`은 빈 양식이라 그대로 `robot.json`으로 쓰면 비어 있다고 멈춘다.
 
 ### 오늘 확인받을 것
 
@@ -74,7 +74,7 @@ code/
 
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
-| 1 | `0_make_sample.py`, `1_save_intrinsics.py`, `1_save_home.py` | — | — | 0_make_sample.py가 저장하는 파일 수는? | 만든 파일의 practice 값은 무엇이고, 실습실 로봇 실행에 어떤 영향을 주나? 1_save_home.py는 robot.json에 어떤 두 키를 저장했나? | 5 |
+| 1 | 강사에게 받은 `T_tool_cam.json`·`robot.json`, `0_make_sample.py`, `1_save_intrinsics.py`, `1_save_home.py` | — | — | 0_make_sample.py가 저장하는 파일 수는? | 만든 파일의 practice 값은 무엇이고, 실습실 로봇 실행에 어떤 영향을 주나? 1_save_home.py는 robot.json에 어떤 두 키를 저장했나? | 5 |
 | 2 | `t01_pixel_x.py` | 2 | X 식 (u, cx, Z, fx) | u가 cx보다 작을 때 X의 부호는? | u 427.7 줄의 X 부호는 물체가 사진 어느 쪽에 있다는 뜻인가? | 3 |
 | 3 | `t02_pixel_y.py` | 2 | Y 식 (v, cy, Z, fy) | v 700일 때 Y의 부호는? | v 326.8 줄과 v 700.0 줄 중 \|Y\|가 더 큰 줄은 어느 쪽이고, cy에서 몇 px 떨어졌나? | 3 |
 | 4 | `t03_intrinsics_check.py` | 2 | 값이 0 이하인지 묻기 | False가 나오는 줄은 몇 줄인가? (3줄 중) | False가 나온 줄은 각각 어느 키 때문에 걸렸나? | 3 |
@@ -100,17 +100,17 @@ code/
 
 카메라는 로봇 손목에 달려 있다(eye-in-hand). 로봇이 움직이면 카메라도 같이 움직인다. 그래서 D1~D5에서 찍은 사진, D3 학습 사진, D4 모델, D5 바닥 depth, 오늘 만드는 `T_base_cam`은 모두 **같은 로봇 자세**에서 찍고 계산한 것이어야 한다. 이 자세를 **홈 포즈**라고 부른다. D1~D5에서 로봇은 움직이지 않았다. 강사가 홈 포즈에 세워 둔 채 그대로였다.
 
-> 참고: 실측 사례. 학습 사진을 찍은 자세(카메라가 31° 기울고 작업대에서 약 480 mm)와 다른 자세(수직, 350 mm)에서 검출 사진을 찍었더니 피규어 점수가 0.99에서 0.62로 떨어졌다. 자세가 다르면 같은 물체가 다르게 보이고, 그 자세의 T_base_cam도 다르다.
+> 참고: 다른 수업에서 잰 사례다(우리 사진이 아니다). 우리 D3 학습 사진과 D5 검출 사진은 모두 수직 홈 포즈에서 찍었다. 이 사례에서는 학습 사진을 찍은 자세(카메라가 31° 기울고 작업대에서 약 480 mm)와 다른 자세(수직, 350 mm)에서 검출 사진을 찍었더니 피규어 점수가 0.99에서 0.62로 떨어졌다. 자세가 다르면 같은 물체가 다르게 보이고, 그 자세의 T_base_cam도 다르다.
 
 홈 포즈 조건:
 
-- 끝단(TCP)이 수직으로 아래를 본다(자세 rx 180, ry 0). `1_save_home.py`는 수직에서 2° 넘게 벗어나면 저장하지 않는다.
+- 끝단(TCP, 로봇 끝에 붙은 도구의 기준점)이 수직으로 아래를 본다(자세 rx 180, ry 0). 자세 rx, ry, rz는 베이스 X, Y, Z축 차례로 돈 각도(°)다. `1_save_home.py`는 수직에서 2° 넘게 벗어나면 저장하지 않는다.
 - 작업 범위가 카메라 화면에 다 들어온다.
 - 특이점에서 먼 자세다. 특이점은 팔이 일직선에 가깝게 펴져, 끝단을 직선으로 움직이려면 관절이 한꺼번에 크게 돌아야 하는 자세다.
 
-실습실 홈 포즈 예(강사 장비에서 잰 값이고 우리 장비 값은 다를 수 있다): 끝단 X −120.5, Y 209.8, Z 275.0 mm, 자세 (180, 0, −60)°, 관절 (157.8, −67.9, −47.1, −155.0, 90.0, 127.8)°. 카메라는 작업대 위 약 350 mm에서 약 247 × 198 mm를 본다.
+실습실 홈 포즈 예(강사 장비에서 잰 값이고 우리 장비 값은 다를 수 있다): 끝단 X −120.5, Y 209.8, Z 275.0 mm, 자세 (180, 0, −60)°, 관절 (157.8, −67.9, −47.1, −155.0, 90.0, 127.8)°. 카메라는 작업대 위 약 350 mm에서 약 247 × 198 mm를 본다. 홈 포즈의 Y 209.8은 작업 범위 Y 220~320 밖이지만 오류가 아니다. 작업 범위 검사는 물체 위로 가는 이동에만 쓰고 홈 포즈에는 쓰지 않는다.
 
-강사가 홈 포즈를 잡는 순서(수업 전에 한 번. 학생은 하지 않는다):
+강사가 홈 포즈를 잡는 순서(수업 전에 한 번. 학생은 하지 않는다. 펜던트는 로봇을 조작하는 손에 드는 단말이다):
 
 1. 펜던트로 끝단을 작업대 가운데 위로 옮기고 자세를 rx 180, ry 0(수직)으로 맞춘다.
 2. Mech-Eye 화면으로 작업 범위가 다 보이는 높이로 맞춘다.
@@ -121,7 +121,7 @@ code/
 
 1. 로봇 상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다.
 2. 끝단이 수직인지 확인한다(2° 안).
-3. `T_base_cam = T_base_tool(홈 포즈) @ T_tool_cam`을 계산한다. T_base_tool은 홈 포즈의 끝단 위치·자세로 만든 4×4 행렬이고, T_tool_cam은 카메라 → 끝단 4×4 행렬이다(`T_tool_cam.json`, 앞 단원 손-눈 보정 결과).
+3. `T_base_cam = T_base_tool(홈 포즈) @ T_tool_cam`을 계산한다. T_base_tool은 홈 포즈의 끝단 위치·자세로 만든 4×4 행렬이고, T_tool_cam은 카메라 → 끝단 4×4 행렬이다(`T_tool_cam.json`, 손-눈 보정 결과. 강사에게 받는다). 이름 `T_a_b`는 「b 좌표계의 점을 a 좌표계로 바꾸는 행렬」이라고 읽는다. T_base_cam은 카메라 좌표를 베이스 좌표로 바꾼다.
 4. `robot.json`에 `home_joints_deg`(관절 6개)와 `home_tool_pose`(x, y, z, rx, ry, rz)를, `T_base_cam.json`에 계산한 행렬을 저장한다.
 
 > 참고: 실습실에서 이 계산으로 만든 T_base_cam은 손-눈 보정으로 직접 구한 T_base_cam과 0.04 mm 안에서 같았다. T_tool_cam은 홈 포즈 주변 자세로 구한 값이어야 한다. 홈 포즈 주변 11자세로 구한 값은 검증 중앙값 0.93 mm, 최대 2.21 mm(3장을 뺀 결과)였고, 다른 자세 주변에서 구한 값을 쓰면 3.6~5.9 mm 어긋났다.
@@ -137,14 +137,21 @@ code/
 
 ### 순서
 
-1. 연습 파일 3개를 만든다. 실습실 값 파일(practice가 false)이 이미 있으면 덮어쓰지 않는다.
+1. 강사에게 실습실 파일 두 개를 받아 `code/D6`에 둔다. 조에서 노트북 한 대가 받아 조원에게 나눈다. 연습만 하는 노트북은 이 단계를 건너뛰고 2번으로 간다.
+
+- `T_tool_cam.json`: 손-눈 보정 결과(카메라 → 끝단, 이동 성분 mm). 조마다 장비가 다르면 조별 파일을 받는다.
+- `robot.json`: 안전값(작업 범위, 속도 상한 등). 홈 포즈 칸(`home_joints_deg`, `home_tool_pose`)은 `null`이다. 4번의 `1_save_home.py real`이 채운다.
+
+> 참고: robot.json은 한 번만 받는다. 다시 받아 덮어쓰면 저장한 홈 포즈가 지워진다. 다시 받았다면 로봇이 홈 포즈에 서 있을 때 4번의 `python 1_save_home.py real`을 다시 실행한다.
+
+2. 연습 파일 3개를 만든다. 실습실 값 파일(practice가 false)이 이미 있으면 덮어쓰지 않는다.
 
 ```bash
 cd code/D6
 python 0_make_sample.py
 ```
 
-2. 조에서 카메라를 연결한 노트북 한 대로 실습실 카메라의 내부 파라미터를 저장하고, intrinsics.json을 조원에게 나눈다.
+3. 조에서 카메라를 연결한 노트북 한 대로 실습실 카메라의 내부 파라미터를 저장하고, intrinsics.json을 조원에게 나눈다.
 
 ```bash
 python 1_save_intrinsics.py
@@ -152,16 +159,16 @@ python 1_save_intrinsics.py
 
 > 참고: `1_save_intrinsics.py`는 depth map의 내부 파라미터를 읽는다. target.json의 u, v와 Z가 depth map 기준이고, 컬러 영상과 depth map의 픽셀 위치가 맞는다고 보고 계산한다. 물체가 사진에서 보이는 위치와 계산한 X, Y 부호가 일관되게 어긋나면 강사에게 알린다.
 
-3. 홈 포즈를 저장하고 T_base_cam.json을 만든다. 연습은 인자 없이 실행한다(연습 로봇이 홈 포즈에 서 있다). 실습실은 강사가 로봇을 홈 포즈에 세워 둔 상태에서 조에서 노트북 한 대가 `real`로 실행하고, T_base_cam.json과 robot.json을 조원에게 나눈다.
+4. 홈 포즈를 저장하고 T_base_cam.json을 만든다. 실습실은 강사가 로봇을 홈 포즈에 세워 둔 상태에서 조에서 노트북 한 대가 `real`로 실행하고, T_base_cam.json과 robot.json을 조원에게 나눈다. 인자 없는 줄은 연습 로봇이 서 있는 자세로 계산하는 연습이다. 1번에서 받은 실습실 robot.json이 있으면 화면에 계산만 보여 주고 robot.json과 T_base_cam.json을 덮어쓰지 않는다.
 
 ```bash
 python 1_save_home.py
 python 1_save_home.py real
 ```
 
-> 참고: 두 번째 줄은 실습실에서만 실행한다. T_tool_cam.json이 연습 파일이면 `real`은 멈춘다. 끝단이 수직에서 2° 넘게 기울어 있으면 저장하지 않으니 강사에게 알린다.
+> 참고: 두 번째 줄(`real`)은 실습실에서만 실행한다. T_tool_cam.json이나 robot.json이 연습 파일이면 멈춘다. T_tool_cam의 이동 성분이 모두 10보다 작으면(m 단위로 보임) 멈추니 강사에게 mm 단위 파일을 받는다. 끝단이 수직에서 2° 넘게 기울어 있으면 저장하지 않으니 강사에게 알린다.
 
-4. 2_to_base.py의 `pixel_to_camera()`에서 빈칸 1을 채운다.
+5. 2_to_base.py의 `pixel_to_camera()`에서 빈칸 1을 채운다.
 
 ```python
 x = (u - k["cx"]) * z / k["fx"]
@@ -169,13 +176,13 @@ x = (u - k["cx"]) * z / k["fx"]
 y = ____
 ```
 
-5. 실행한다. 카메라 좌표 줄이 나온 뒤 NameError가 나면 빈칸 2 때문이다. 실습 2에서 채운다.
+6. 실행한다. 카메라 좌표 줄이 나온 뒤 NameError가 나면 빈칸 2 때문이다. 실습 2에서 채운다.
 
 ```bash
 python 2_to_base.py
 ```
 
-6. 우리 target.json 값과 intrinsics.json 값으로 X, Y를 손으로 계산하고 출력과 비교한다.
+7. 우리 target.json 값과 intrinsics.json 값으로 X, Y를 손으로 계산하고 출력과 비교한다.
 
 ### 실행 결과
 
@@ -371,7 +378,7 @@ base_target.json 예시:
 | 1 | `t08_target_z.py` | 3 | 목표 자세 Pose 만들기 (Z = 물체 윗면 Z + CLEARANCE_MM) | 띄움 −20 mm일 때 끝단 Z는 몇 mm인가? | 작업 범위 밖이 나온 두 줄은 범위 끝에서 각각 몇 mm 벗어났나? | 4 |
 | 2 | `t09_practice_gate.py` | 3 | practice가 False가 아닌지 | 거부되는 줄은 몇 줄인가? (4줄 중) | practice 항목이 없는 줄과 글자 'false'인 줄이 거부되는 이유는 무엇인가? | 4 |
 | 3 | `t10_workspace.py` | 3 | low <= value <= high | 거부되는 줄은 몇 줄인가? (4줄 중) | 숫자가 아님(nan) 줄은 왜 거부됐나? | 4 |
-| 4 | `t11_timeout.py` | 3 | 지금 시각이 deadline을 넘었는지 | 20 s 걸리는 이동의 결과는? | 20 s 이동은 대략 몇 s에 세웠나. TIMEOUT_S를 25로 바꾸면 결과가 어떻게 달라지나? | 4 |
+| 4 | `t11_timeout.py` | 3 | 지금 시각이 deadline을 넘었는지 | 20 s 걸리는 이동의 결과는? | 20 s 이동은 도착과 제한 시간 초과 중 어느 쪽이 나왔고, TIMEOUT_S(15.0)와 이동 시간 중 무엇이 더 길어서인가? TIMEOUT_S를 25로 바꾸면 결과가 어떻게 달라지나? | 4 |
 | 5 | `3_move_above.py` 연습 로봇 | — | 빈칸 없음. 값 3개를 바꿔 거부 확인 | 바꾼 값마다 아래 「거부 확인 표」의 출력 마지막 줄을 가리고 먼저 말해 본다 | 바꾼 값마다 어느 검사가 걸렸나. 출력의 어느 숫자가 그 검사의 한계인가? | 10 |
 | 6 | `3_move_above.py real` 실습실 첫 이동 | — | 이동 전에 출력되는 목표 줄을 먼저 보고, 검사 통과 후, 비상정지 옆 사람 확인 후에만 실행 | 이동 전에 출력되는 목표 줄의 Z는 몇 mm인가? | 목표 줄의 Z에서 base_target.json의 z_mm를 빼면 CLEARANCE_MM과 같은가? 자로 잰 뒤 Enter를 누르면 끝단이 홈 포즈로 돌아오는가? | 8 |
 | 7 | 장면 과제 | — | 아래 「장면 과제: CLEARANCE_MM 한계」 | — | — | 8 |
@@ -406,19 +413,11 @@ python 3_move_above.py
 
 > 참고: 3_move_above.py는 robot.json에 홈 포즈가 없으면 「robot.json에 홈 포즈가 없습니다」로 멈춘다. 실습 1의 `1_save_home.py`를 먼저 실행한다.
 
-3. 연습 파일로 계산한 base_target.json으로 실습실 로봇을 부르면 거부되는지 본다.
-
-```bash
-python 3_move_above.py real
-```
-
 > 참고: 모드 인자는 소문자 `real` 하나만 쓴다. `Real`, `--real`처럼 다른 인자를 쓰면 연습 모드로 돌지 않고 「모드는 소문자 real만 쓴다」로 멈춘다. 연습은 인자 없이 실행한다.
 
-4. 강사가 나눠 주는 실습실 robot.json을 `code/D6/robot.json`으로 둔다. 값이 하나라도 비어 있으면 실행하지 않고 멈춘다.
+> 참고: robot.json은 실습 1에서 받았다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. 강사에게 robot.json을 다시 받았다면 홈 포즈가 지워졌으니, 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
 
-> 참고: 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py:24`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py`가 채우므로 처음에는 `null`이어도 된다. 둘은 함께 채우거나 함께 비워야 한다.
-
-5. 실습실 로봇 첫 이동. 아래를 모두 확인한 뒤 실행하고 Enter를 누른다.
+3. 실습실 로봇 첫 이동. 아래를 모두 확인한 뒤 실행하고 Enter를 누른다.
 
 - 강사가 옆에 있다
 - 비상정지 버튼 옆에 한 사람이 서 있다
@@ -451,13 +450,11 @@ python 3_move_above.py real
 홈 포즈로 돌아왔습니다.
 ```
 
-3번에서 거부될 때 나오는 줄:
-
-```text
-base_target.json을 연습 파일로 계산했습니다. 실습실 intrinsics.json, T_base_cam.json으로 다시 계산하세요.
-```
+> 참고: 위 숫자는 연습 파일 기준이다. 실습 1에서 실습실 파일을 받았다면 목표 좌표와 Z 숫자가 다르게 나온다.
 
 ### 거부 확인 표
+
+연습 robot.json 기준 숫자다. 실습실 robot.json(예: 작업 범위 Z 38~220 mm, 안전 높이 하한 38 mm, 속도 상한 20 mm/s)이면 같은 검사가 걸리지만 숫자가 다르다. 출력 마지막 줄의 한계 숫자가 우리 robot.json 값과 같은지 본다.
 
 | 바꾼 값 | 걸리는 검사 | 출력 마지막 줄 |
 |---|---|---|
@@ -530,7 +527,7 @@ python 3_move_above.py real
 
 > 참고: 2단계 통과 기준(5회 모두 거리가 몇 mm 이내여야 하는지)은 강사가 칠판에 적는다. 그 값(mm)을 `submit.py`의 `PASS_LIMIT_MM`에 넣는다.
 
-> 참고: 로봇을 기다리는 동안 D5에서 python 0_make_sample.py 1 처럼 번호를 바꿔 2_to_base.py까지 연습할 수 있다.
+> 참고: 로봇을 기다리는 동안 `2_to_base.py`를 연습 장면으로 다시 실행하지 않는다. 조 파일이 실습실 값이라서, 연습 장면(D5 `0_make_sample.py`의 target.json)으로 실행하면 `base_target.json`이 practice false로 만들어지고 `base_log.csv`에도 실습실 줄로 쌓인다. 다음 `3_move_above.py real`이 그 좌표로 움직인다.
 
 ### 실행 결과
 
@@ -572,7 +569,7 @@ python 3_move_above.py real
 | 1 | `t15_mean_error.py` | 4 | ΔX 부호가 5회 모두 같은지 | ΔX 부호가 모두 같은가? | ΔX 평균 +4.8, ΔY 평균 +0.1이고 부호가 모두 같다. 원인 표의 어느 줄에 가까운가? | 5 |
 | 2 | 평균·최대 | — | `python submit.py`가 보여 주는 5회 평균, 최대 거리 | — | — | 8 |
 | 3 | 장면 과제 | — | 아래 「장면 과제: 원인 줄 고르고 근거 말하기」 | — | — | 15 |
-| 4 | 조 파일 4개를 조원 모두의 `code/D6`에 같은 값으로 맞추고 `2_to_base.py` 다시 실행 (로봇은 움직이지 않는다) | — | 빈칸 없음 | 조원 모두 같은 베이스 좌표가 나오나? | 베이스 좌표가 실습 4 마지막 회와 다르면 어느 조 파일 값이 달라졌나? | 10 |
+| 4 | 조 파일 4개와 D5 `target.json`을 조원 모두의 `code/D6`, `code/D5`에 같은 값으로 맞추고 `2_to_base.py` 다시 실행 (로봇은 움직이지 않는다) | — | 빈칸 없음 | 조원 모두 같은 베이스 좌표가 나오나? | 베이스 좌표가 실습 4 마지막 회와 다르면 어느 파일 값이 달라졌나? | 10 |
 | 5 | 결과 보고 | — | 활동 A1 발표를 말로 준비 | — | — | 14 |
 | 6 | 강사 확인 | — | 질문 1개에 답하기 | — | — | 3 |
 
@@ -584,7 +581,7 @@ python 3_move_above.py real
 
 2. 아래 원인 표에서 맞는 줄을 고른다.
 
-3. 좌표 담당이 실습 3, 4에서 쓴 조 파일 4개를 조원 모두의 code/D6에 같은 값으로 맞춘다. robot.json의 홈 포즈도 같아야 한다. D7부터 이 파일과 robot_io.py를 그대로 쓴다.
+3. 좌표 담당이 실습 1~4에서 쓴 조 파일 4개와 D5 `target.json`을 조원 모두에게 같은 값으로 맞춘다(조 파일은 code/D6에, target.json은 code/D5에). robot.json의 홈 포즈도 같아야 한다. D7부터 이 파일과 robot_io.py를 그대로 쓴다.
 
 4. 조원 모두 `2_to_base.py`를 한 번 실행한다. 「연습 파일로 계산합니다」 줄이 나오지 않는지, 베이스 좌표가 실습 4 마지막 회와 같은지 본다. `python submit.py`가 `captures/base_log.csv` 마지막 줄과 마지막 이동 목표를 비교해 보여 준다. 로봇은 움직이지 않는다.
 
@@ -602,9 +599,9 @@ python 3_move_above.py real
 | 조 파일 | 어디서 |
 |---|---|
 | intrinsics.json | 1_save_intrinsics.py |
-| T_tool_cam.json | 앞 단원 손-눈 보정 결과(강사) |
+| T_tool_cam.json | 강사에게 실습 1에서 받음(손-눈 보정 결과) |
 | T_base_cam.json | 1_save_home.py (홈 포즈 @ T_tool_cam) |
-| robot.json | 강사. 홈 포즈 칸은 1_save_home.py가 채운다 |
+| robot.json | 강사에게 실습 1에서 받음. 홈 포즈 칸은 1_save_home.py가 채운다. 다시 받으면 홈 포즈가 지워지니 `1_save_home.py real`을 다시 실행한다 |
 
 네 파일의 practice가 false인지, robot.json에 홈 포즈가 있는지는 `python submit.py`가 본다.
 
@@ -644,17 +641,20 @@ python 3_move_above.py real
 | intrinsics.json이 없습니다 | 0_make_sample.py 또는 1_save_intrinsics.py를 실행한다 |
 | T_base_cam.json이 없습니다 | `python 1_save_home.py`를 실행한다(연습이면 0_make_sample.py 다음에, 실습실이면 `real`) |
 | 끝단이 수직에서 …° 기울어 있습니다 | 강사가 펜던트로 rx 180, ry 0에 맞춘 뒤 `1_save_home.py`를 다시 실행한다 |
-| T_base_cam의 이동 성분이 모두 10보다 작습니다 | m 단위다. T_tool_cam.json이 mm인지 확인하고 `1_save_home.py`로 다시 만든다 |
+| T_tool_cam의 이동 성분이 모두 10보다 작습니다 | T_tool_cam.json이 m 단위다. 강사에게 mm 단위 파일을 받고 `1_save_home.py real`을 다시 실행한다 |
+| T_base_cam의 이동 성분이 모두 10보다 작습니다 | 손으로 고친 T_base_cam.json이 m 단위다. 손으로 고치지 말고 `1_save_home.py`로 다시 만든다 |
 | T_base_cam의 왼쪽 위 3×3이 회전 행렬이 아닙니다 | T_tool_cam.json 값이 맞는지 확인하고 `1_save_home.py`로 다시 만든다 |
 | robot.json의 …가 비어 있거나 숫자가 아닙니다 | 강사에게 실습실 robot.json을 받는다 |
 | base_target.json을 연습 파일로 계산했습니다 | 실습실 intrinsics.json과 `1_save_home.py real`이 만든 T_base_cam.json으로 2_to_base.py를 다시 실행한다 |
 | 안전 검사: … 작업 범위 … 밖입니다 | 물체를 작업 범위 안쪽으로 옮긴다 |
 | 안전 검사: 비상정지가 눌려 있습니다 | 주변을 확인하고 강사와 함께 비상정지를 푼다 |
-| robot.json이 연습 파일입니다 | 강사에게 실습실 robot.json을 받는다 |
+| robot.json이 연습 파일입니다 / T_tool_cam.json이 연습 파일입니다 | 강사에게 실습실 파일을 받는다(실습 1 순서 1) |
 | robot.json에 홈 포즈가 없습니다 | 실습 1의 `python 1_save_home.py`(실습실이면 `real`)로 홈 포즈를 저장한다 |
 | 로봇이 홈 포즈가 아니었습니다 | 로봇을 홈 포즈로 돌려놓았다. D5 촬영부터 다시 한다 |
 | 끝단 Z …가 안전 높이 하한보다 낮아 홈으로 가지 않습니다 | 강사가 펜던트로 끝단을 올린다 |
 | 펜던트에서 브리지 스크립트를 실행하세요 / 브리지 스크립트가 접속하지 않았습니다 | 강사가 펜던트에서 `robot/hcr_bridge.script`를 실행한다. 스크립트의 PC_IP가 이 PC인지 확인한다 |
+| 로봇 연결 실패: …가 응답하지 않습니다 / 연결을 거부했습니다 | robot.json의 ip가 맞는지, 이 PC가 로봇과 같은 네트워크에 연결돼 있는지 강사에게 확인한다 |
+| 이 PC의 포트 12345를 쓸 수 없습니다 | 앞서 실행한 python 창(3_move_above.py 등)을 닫고 다시 실행한다 |
 | 모드는 소문자 real만 쓴다 | `3_move_above.py`에 `real` 말고 다른 인자를 줬다. 연습은 인자 없이, 실습실은 `real`(소문자)로 실행한다 |
 | code/D6 폴더에서 실행하세요 | `submit.py`를 다른 폴더에서 실행했다. `cd code/D6` 다음에 다시 실행한다 |
 | submit.py에 「base_log.csv에 실습실 값으로 계산한 세 줄 이상」이 없음으로 나온다 | 연습 파일로 계산한 줄은 세지 않는다. 실습실 intrinsics.json, T_base_cam.json으로 `2_to_base.py`를 실행한 줄이 세 줄 필요하다 |

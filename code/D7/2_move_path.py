@@ -28,7 +28,7 @@ robot_io = importlib.import_module("robot_io")
 BASE_PATH = D6_DIR / "base_target.json"
 ROBOT_PATH = D6_DIR / "robot.json"
 PLACE_PATH = Path("place.json")
-SAFE_Z_MM = 200.0  # 옮길 때 끝단 Z(베이스 기준). 작업대 위 가장 높은 물건보다 높게.
+SAFE_Z_MM = 200.0  # 옮길 때 끝단 Z(베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
 DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 그리퍼가 없어 물체에 닿지 않게 둔다
 TRAVEL_MM_S = 20.0  # 안전 높이에서 옮기는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실습실 상한 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
@@ -137,10 +137,12 @@ def main() -> None:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
     print("경로 검사 통과: 경유점 6개 모두 안전 높이, 작업 범위, 속도, 제한 시간 안")
 
-    robot = robot_io.connect(real, limits)
-    where = "홈 포즈 확인"  # 멈춘 곳을 알려 주는 말
+    robot = None
+    where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     times: list[float] = []
     try:
+        robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
@@ -156,8 +158,9 @@ def main() -> None:
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e}\n{where}에 멈췄습니다. 다음 동작으로 가지 않습니다.") from None
     finally:
-        robot.close()
-        append_log(real, target, path, times)
+        if robot is not None:
+            robot.close()
+            append_log(real, target, path, times)
     print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
 
 

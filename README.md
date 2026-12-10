@@ -35,6 +35,7 @@ git pull
 git stash pop
 ```
 
+- 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」를 출력한다. 오류가 아니니 무시하고 다음 줄로 간다.
 - `git stash pop`에서 충돌(conflict)이 나면 강사가 같은 파일을 고친 것이다. 직접 풀지 말고 강사에게 말한다.
 - 찍은 사진과 depth(`captures/`), 학습한 모델(`*.pt`), 데이터셋(`dataset/`)은 `.gitignore`에 들어 있어 저장소에 올라가지 않는다. 조원에게 나눌 때는 강사 안내를 따른다.
 

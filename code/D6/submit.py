@@ -62,8 +62,10 @@ def check_base_target() -> None:
     data = read_json("base_target.json")
     if data is None:
         report("없음", "base_target.json")
+    elif data.get("practice") is not False:
+        report("범위 밖", "base_target.json: 연습 파일로 계산한 값입니다. 실습실 intrinsics.json, T_base_cam.json으로 2_to_base.py를 다시 실행하세요")
     elif all(is_number(data.get(k), -MAX_ABS_MM, MAX_ABS_MM) for k in ("x_mm", "y_mm", "z_mm")):
-        report("통과", "base_target.json의 x_mm, y_mm, z_mm")
+        report("통과", "base_target.json의 x_mm, y_mm, z_mm (실습실 값)")
     else:
         report("범위 밖", "base_target.json의 x_mm, y_mm, z_mm가 숫자가 아니거나 너무 큽니다")
 

@@ -1,33 +1,37 @@
 """D1 3_depth_click — 컬러 영상에서 클릭한 점의 depth와, 드래그한 네모 영역의 depth 중앙값을 출력한다.
 
 실행: python 3_depth_click.py   (2_capture.py를 먼저 실행해 captures 폴더를 만든다)
+연습: python 3_depth_click.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상을 쓰고, 값은 captures/sample/clicks.csv에 쓴다)
 조작: 마우스 오른쪽 버튼 클릭 = 바닥 점의 Z, 왼쪽 버튼 클릭 = 그 점의 Z, 왼쪽 버튼 드래그 = 네모 영역의 Z 중앙값, q 또는 Esc = 종료
-결과: 잰 값을 captures/clicks.csv에 한 줄씩 덧붙인다. 물체 이름은 2_capture.py에 준 이름이다.
+결과: 잰 값을 captures/clicks.csv(연습이면 captures/sample/clicks.csv)에 한 줄씩 덧붙인다. 물체 이름은 2_capture.py에 준 이름이다.
 - 빈칸 1은 t09_pick.py, 빈칸 2는 t11_roi.py와 같은 내용이다.
 """
 
 import csv
 import json
+import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-if not (Path("captures/color.png").exists() and Path("captures/depth.tiff").exists()):
-    raise SystemExit("captures 폴더에 color.png, depth.tiff가 없습니다. 2_capture.py를 먼저 실행하세요. "
-                     "카메라가 없으면 python 0_make_sample.py로 연습용 영상을 만듭니다. 터미널이 code/D1 폴더인지도 확인하세요.")
+PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures/color.png는 건드리지 않는다
+CAP = Path("captures/sample") if PRACTICE else Path("captures")
+if not ((CAP / "color.png").exists() and (CAP / "depth.tiff").exists()):
+    how = "python 0_make_sample.py를 먼저 실행하세요" if PRACTICE else "2_capture.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 3_depth_click.py sample로 연습합니다"
+    raise SystemExit(f"{CAP} 폴더에 color.png, depth.tiff가 없습니다. {how}. 터미널이 code/D1 폴더인지도 확인하세요.")
 if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):  # 빈칸은 클릭할 때 쓰여서, 그냥 두면 창이 뜬 뒤에야 멈춘다
     raise SystemExit("빈칸 두 곳(점의 Z, 영역의 Z 중앙값)을 먼저 채우세요. 빈칸 1은 t09_pick.py, 빈칸 2는 t11_roi.py와 같습니다.")
-color = cv2.imread("captures/color.png")
-depth = cv2.imread("captures/depth.tiff", cv2.IMREAD_UNCHANGED)  # float32, mm
+color = cv2.imread(str(CAP / "color.png"))
+depth = cv2.imread(str(CAP / "depth.tiff"), cv2.IMREAD_UNCHANGED)  # float32, mm
 if color.shape[:2] != depth.shape:
     raise SystemExit(f"컬러 {color.shape[:2]}와 depth {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
 
 RED = (0, 0, 255)
 GREEN = (0, 255, 0)
-LOG = Path("captures/clicks.csv")
+LOG = CAP / "clicks.csv"
 LOG_FIELDS = ["name", "shot", "kind", "u0", "v0", "u1", "v1", "z_mm", "valid_pct"]
-info = Path("captures/capture.json")
+info = CAP / "capture.json"
 shot_info = json.loads(info.read_text(encoding="utf-8")) if info.exists() else {}
 NAME = shot_info.get("name", "noname")
 SHOT = shot_info.get("shot", "")  # 2_capture.py로 찍은 시각. submit.py는 마지막 촬영의 클릭만 쓴다
@@ -41,7 +45,7 @@ def save_row(kind, u0, v0, u1, v1, z, valid_pct):
         writer = csv.DictWriter(f, fieldnames=LOG_FIELDS)
         if new:
             writer.writeheader()
-        row = dict(name=NAME, shot=SHOT, kind=kind, u0=u0, v0=v0, u1=u1, v1=v1, z_mm=round(float(z), 1), valid_pct=valid_pct)
+        row = {"name": NAME, "shot": SHOT, "kind": kind, "u0": u0, "v0": v0, "u1": u1, "v1": v1, "z_mm": round(float(z), 1), "valid_pct": valid_pct}
         writer.writerow(row)
 
 

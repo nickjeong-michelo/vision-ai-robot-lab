@@ -156,7 +156,7 @@ def check_pose(limits: Limits, pose: Pose, speed_mm_s: float) -> None:
         if not low <= value <= high:
             raise SafetyError(f"{axis} {value:.1f} mm가 작업 범위 {low:.0f}~{high:.0f} mm 밖입니다.")
     if not 0 < speed_mm_s <= limits.speed_max_mm_s:
-        raise SafetyError(f"속도 {speed_mm_s:.0f} mm/s가 0보다 크고 상한 {limits.speed_max_mm_s:.0f} mm/s 이하여야 합니다.")
+        raise SafetyError(f"속도 {round(speed_mm_s, 3):g} mm/s가 0보다 크고 상한 {round(limits.speed_max_mm_s, 3):g} mm/s 이하여야 합니다.")
 
 
 def move_to(robot: Robot, limits: Limits, pose: Pose, speed_mm_s: float) -> None:
@@ -279,7 +279,10 @@ class RealRobot:
 
     def __init__(self, ip: str, bridge: bool = True) -> None:
         """bridge가 False면 상태 포트만 읽는다(펜던트 스크립트 없이 위치만 볼 때). 이동·DO 명령은 보낼 수 없다."""
-        self._sock = socket.create_connection((ip, STATUS_PORT), timeout=3)
+        try:
+            self._sock = socket.create_connection((ip, STATUS_PORT), timeout=3)
+        except OSError as e:
+            raise SafetyError(_connect_failure(ip, e)) from None
         self._sock.settimeout(STATUS_STALE_S)
         self._latest = {}  # 주제 이름 -> (받은 시각, data)
         self._lock = threading.Lock()
@@ -301,7 +304,10 @@ class RealRobot:
 
     def _connect_bridge(self, ip: str) -> None:
         """브리지 스크립트가 접속할 때까지 기다린다. 로봇 IP가 아닌 곳의 접속은 끊는다."""
-        server = socket.create_server(("0.0.0.0", BRIDGE_PORT))
+        try:
+            server = socket.create_server(("0.0.0.0", BRIDGE_PORT))
+        except OSError:
+            raise SafetyError(f"이 PC의 포트 {BRIDGE_PORT}를 쓸 수 없습니다. 앞서 실행한 python 창(3_move_above.py 등)이 아직 떠 있으면 닫고 다시 실행하세요.") from None
         deadline = time.monotonic() + BRIDGE_WAIT_S
         print(f"펜던트에서 브리지 스크립트를 실행하세요. 포트 {BRIDGE_PORT}에서 {BRIDGE_WAIT_S:.0f} s 기다립니다.")
         try:
@@ -310,7 +316,7 @@ class RealRobot:
                 try:
                     conn, (peer, _) = server.accept()
                 except TimeoutError:
-                    raise SafetyError("브리지 스크립트가 접속하지 않았습니다. 펜던트에서 실행했는지, 스크립트의 PC_IP가 이 PC인지 확인하세요.") from None
+                    raise SafetyError(f"펜던트의 브리지 스크립트가 {BRIDGE_WAIT_S:.0f} s 안에 접속하지 않았습니다. 강사가 펜던트에서 robot/hcr_bridge.script를 실행했는지, 스크립트의 PC_IP가 이 PC의 IP인지 확인하세요.") from None
                 if peer != ip:
                     print(f"로봇이 아닌 곳({peer})의 접속을 끊었습니다.")
                     conn.close()
@@ -494,15 +500,37 @@ def _check_real(limits: Limits) -> None:
         raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
 
 
+def _connect_failure(ip: str, error: OSError) -> str:
+    """로봇 상태 포트에 연결하지 못했을 때 학생에게 보여 줄 안내."""
+    where = f"로봇({ip})의 상태 포트({STATUS_PORT})"
+    if isinstance(error, TimeoutError):
+        return f"{where}가 응답하지 않습니다. robot.json의 ip가 맞는지, 이 PC가 로봇과 같은 네트워크에 연결돼 있는지 강사에게 확인하세요."
+    if isinstance(error, ConnectionRefusedError):
+        return f"{where}가 연결을 거부했습니다. 로봇 컨트롤러가 켜져 있는지, robot.json의 ip가 맞는지 강사에게 확인하세요."
+    return f"{where}에 연결하지 못했습니다({error}). robot.json의 ip와 네트워크 연결을 강사에게 확인하세요."
+
+
+def _open_real(limits: Limits, bridge: bool) -> "RealRobot":
+    """실습실 로봇에 연결하고 첫 상태가 올 때까지 기다린다. 못 하면 안내를 SystemExit으로 낸다(호출한 스크립트가 따로 잡지 않아도 한국어 안내만 나온다)."""
+    try:
+        robot = RealRobot(limits.ip, bridge)
+        try:
+            robot.wait_ready()
+        except BaseException:
+            robot.close()
+            raise
+    except SafetyError as e:
+        raise SystemExit(f"로봇 연결 실패: {e}") from None
+    return robot
+
+
 def connect(real: bool, limits: Limits) -> Robot:
     """real이 아니면 연습 로봇. 연습 robot.json으로는 실습실 로봇에 연결하지 않는다."""
     if not real:
         print("연습 로봇으로 실행합니다. 실습실 로봇은 움직이지 않습니다.")
         return FakeRobot(limits)
     _check_real(limits)
-    robot = RealRobot(limits.ip)
-    robot.wait_ready()
-    return robot
+    return _open_real(limits, True)
 
 
 def read_now(real: bool, limits: Limits) -> tuple[Pose, tuple[float, ...]]:
@@ -511,9 +539,8 @@ def read_now(real: bool, limits: Limits) -> tuple[Pose, tuple[float, ...]]:
         robot = FakeRobot(limits)
         return robot.tool_pose(), robot.joints_deg()
     _check_real(limits)
-    robot = RealRobot(limits.ip, bridge=False)
+    robot = _open_real(limits, False)
     try:
-        robot.wait_ready()
         return robot.tool_pose(), robot.joints_deg()
     finally:
         robot.close()

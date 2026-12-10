@@ -67,7 +67,7 @@ code/D2/
 
 ### 0-1. 코드 받기
 
-1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. D1 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 자세한 방법은 저장소 맨 위 README.md에 있다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. D1 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다.
 
 2. 터미널에서 그 폴더로 이동한다.
 
@@ -387,7 +387,7 @@ python 3_find_objects.py
 
 `submit.py`가 가운데와 가장자리의 높이, 각도, 면적을 출력한다. 가장 많이 달라진 값과 그 이유는 강사 확인에서 말로 답한다.
 
-> 다 하고 나면 물체를 원래 배치로 돌려놓고 `1_capture_pair.py`를 다시 실행한다. D3가 captures/scene_color.png로 카메라가 보는 범위를 확인한다.
+> 다 하고 나면 물체를 원래 배치로 돌려놓고 `1_capture_pair.py`를 다시 실행한다. D3가 captures/scene_color.png로 카메라가 보는 범위를 확인한다. `center`, `edge` 실행은 제출물 `objects.png`, `mask.png`, `objects.json`을 덮어쓰지 않는다. 그 그림은 `objects_center.png`, `objects_edge.png`로 따로 저장된다. 제출용 `objects.png`는 물체를 모두 놓고 `python 3_find_objects.py`(인자 없이)로 실행한 마지막 결과다.
 
 `python submit.py`에서 「실습 4」 줄이 모두 통과이면 끝이다.
 

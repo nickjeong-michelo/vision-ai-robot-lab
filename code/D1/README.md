@@ -2,7 +2,7 @@
 
 오늘은 `1_live_view.py`부터 `5_jitter_map.py`까지 차례로 실행한다. 앞의 세 파일로 컬러와 depth map을 찍어 `captures/`에 저장하고, 클릭한 점과 영역의 depth로 물체 높이를 잰다. 뒤의 두 파일은 같은 장면을 여러 장 찍어 픽셀마다 depth가 얼마나 달라지는지 노이즈 사진으로 보여 준다. 카메라와 노트북만 쓰고 로봇은 움직이지 않는다. 카메라는 로봇 손목에 달려 있고(eye-in-hand), 로봇은 수업 전에 강사가 세워 둔 홈 포즈(카메라가 작업대를 수직으로 내려다보는 자세)에 그대로 있다. 로봇이 움직이면 사진 기준이 바뀌므로 D5까지 로봇을 건드리지 않는다.
 
-D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. depth map은 픽셀마다 카메라에서 잰 거리(mm)를 담는다. 카메라가 거리를 못 잰 픽셀을 이 안내에서는 빈 픽셀이라고 부른다. 빈 픽셀의 값은 NaN이고, 색을 입힌 그림에서는 검게 보인다.
+D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. depth map은 픽셀마다 **카메라 정면 방향의 거리 z**(mm)를 담는다. 카메라 앞면과 나란한 면에서 그 점까지 수직으로 잰 거리이고, 카메라에서 점까지 비스듬히 그은 선의 길이가 아니다. 그래서 카메라가 바닥을 똑바로 내려다볼 때 평평한 바닥은 가운데도 구석도 같은 값이다. 카메라가 거리를 못 잰 픽셀을 이 안내에서는 빈 픽셀이라고 부른다. 빈 픽셀의 값은 NaN이고, 색을 입힌 그림에서는 검게 보인다.
 
 1부 · 비전 인공지능의 이해와 실습 · 12/11(금)
 
@@ -17,6 +17,7 @@ D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. 
 - AI를 써도 된다. 예상은 AI에게 묻기 전에 말하고, 장면 과제의 값은 직접 잰다.
 - 시간은 필수 단계 기준이다. 남는 시간에는 각 실습 끝의 「도전」을 한다.
 - 0-1에서 Python 3.11을 새로 깔았으면 이 안내의 `python`을 모두 `py -3.11`로 바꿔 친다. 그냥 `python`으로 치면 다른 판 Python이 실행되어 `import mecheye`에서 멈춘다.
+- 터미널은 Windows 시작 메뉴에서 `PowerShell`을 검색해 연다. 안내의 명령은 모두 PowerShell에 친다. 명령 블록에 `bash`라고 적혀 있어도 그대로 PowerShell에 치면 된다.
 
 ## 카메라가 없을 때
 
@@ -25,10 +26,10 @@ D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. 
 | 카메라 없이 된다 | 카메라가 있어야 된다 |
 |---|---|
 | `t01`~`t16` | `t17` |
-| `python 0_make_sample.py`로 연습용 영상을 만든 뒤 `python 3_depth_click.py` (실습 2 연습) | `1_live_view.py` (오전 실습) |
+| `python 0_make_sample.py`로 연습용 영상을 만든 뒤 `python 3_depth_click.py sample` (실습 2 연습) | `1_live_view.py` (오전 실습) |
 | `python 5_jitter_map.py sample` (실습 3 연습) | `2_capture.py` (실습 1, 실습 2), `4_capture_series.py` (실습 3) |
 
-연습용 영상으로 잰 값은 `submit.py`가 세지 않는다. 카메라가 생기면 실제로 찍고 다시 잰다.
+연습용 영상은 `captures/sample/` 폴더에만 만든다. 카메라로 이미 찍은 `captures/color.png`, `depth.tiff`는 덮어쓰지 않는다. 연습용 영상으로 잰 값(`captures/sample/clicks.csv`)은 `submit.py`가 세지 않는다. 카메라가 생기면 실제로 찍고 다시 잰다.
 
 ## 목차
 
@@ -48,7 +49,7 @@ D9 시연에서 로봇은 물체를 집을 때마다 depth map부터 찍는다. 
 ```text
 code/D1/
 ├── t01_array.py ~ t17_exposure_read.py   짧은 연습 파일, 빈칸 1곳씩
-├── 0_make_sample.py      카메라 없이 연습용 영상 만들기 (실습 2, 3 연습)
+├── 0_make_sample.py      카메라 없이 연습용 영상 만들기 (captures/sample, 실습 2, 3 연습)
 ├── 1_live_view.py        컬러·depth를 계속 찍어 보기 (오전)
 ├── 2_capture.py          한 장 찍어 저장하고 다시 읽어 확인 (실습 1)
 ├── 3_depth_click.py      클릭한 점·드래그한 영역의 depth (실습 2)
@@ -77,11 +78,19 @@ code/D1/
 
 ### 0-1. Python 버전 확인
 
+PowerShell을 열어 버전을 본다.
+
 ```bash
 python --version
 ```
 
-64비트 Python 3.10 또는 3.11을 쓴다. 실습 코드가 3.10부터 생긴 문법(`itertools.pairwise`, `X | None` 표기)을 쓰고, Mech-Eye Python API는 3.11까지만 지원한다.
+「Python을 찾을 수 없습니다」가 나오거나 Microsoft Store 창이 열리면 Python이 없는 것이다. python.org에서 Python 3.11의 Windows installer (64-bit)를 받아 설치한다. 설치 첫 화면 아래쪽의 「Add python.exe to PATH」에 체크한 뒤 Install Now를 누른다. 설치가 끝나면 PowerShell을 닫고 새로 열어 `python --version`을 다시 친다.
+
+64비트 Python 3.10 또는 3.11을 쓴다. 64비트인지는 아래 명령이 `64`를 출력하는지로 확인한다. 실습 코드가 3.10부터 생긴 문법(`itertools.pairwise`, `X | None` 표기)을 쓰고, Mech-Eye Python API는 3.11까지만 지원한다.
+
+```bash
+python -c "import struct; print(struct.calcsize('P') * 8)"
+```
 
 3.12 이상이 나오면 python.org에서 Python 3.11의 Windows installer (64-bit)를 받아 설치한다. 이미 깔린 다른 판은 지우지 않아도 된다. 설치한 뒤 아래 명령이 3.11을 출력하는지 본다. 그 뒤로는 이 안내와 슬라이드에 나오는 `python`을 모두 `py -3.11`로 바꿔 쓴다. `python -m pip install …`은 `py -3.11 -m pip install …`, `python submit.py`는 `py -3.11 submit.py`가 된다.
 
@@ -99,13 +108,15 @@ py -3.11 --version
 https://downloads.mech-mind.com
 ```
 
-설치할 SDK 버전은 강사가 수업 전에 공지한 판이다. 공지를 못 받았으면 설치하기 전에 강사에게 묻는다.
+설치할 SDK 버전은 강사가 수업 전에 공지한 판이다. 공지를 못 받았으면 설치하기 전에 강사에게 묻는다. MechEyeAPI(0-3)의 판도 SDK 판과 같이 공지받는다.
 
 ### 0-3. 패키지 설치
 
 ```bash
 python -m pip install MechEyeAPI opencv-python numpy
 ```
+
+강사가 MechEyeAPI 판을 공지했으면 판을 붙여 설치한다. 예: `python -m pip install MechEyeAPI==2.6.0 opencv-python numpy`(2.6.0은 형식을 보이는 예다. 공지한 판을 쓴다). 공지가 없으면 위 명령 그대로 설치한다.
 
 설치된 판을 확인한다. `Version:` 줄이 2로 시작해야 한다. 1로 시작하면 Python이 3.12 이상이다. 0-1로 돌아간다.
 
@@ -117,7 +128,7 @@ python -m pip show MechEyeAPI
 
 1. Mech-Eye Viewer를 실행해 우리 조 카메라(Mech-Eye NANO-GL)가 목록에 보이는지 확인한다.
 2. Viewer에서 한 장 찍어 depth 화면에 작업대만 들어오는지 본다. 작업대 밖(벽, 방 바닥)이 많이 보이거나 작업대 위 depth가 많이 비어 있으면 강사에게 알린다.
-3. Viewer에서 카메라 연결을 끊는다. Python 파일을 실행할 때는 Viewer 연결을 끊어 둔다.
+3. Viewer에서 연결된 카메라의 Disconnect(연결 끊기) 버튼을 눌러 연결을 끊는다. 버튼을 못 찾으면 Viewer를 종료한다. Python 파일을 실행할 때는 Viewer 연결을 끊어 둔다.
 
 조별 카메라 IP와 노트북 네트워크 설정은 강사가 알려 준다.
 
@@ -135,6 +146,8 @@ cd vision-ai-robot-lab/code/D1
 저장소 맨 위 README.md를 보고 이미 받았다면 다시 받지 않는다. 지금 터미널이 `vision-ai-robot-lab` 폴더 안이면 `cd code/D1`만 한다.
 
 D2부터는 매일 아침 저장소 폴더에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「local changes would be overwritten」을 띄우고 멈추기 때문에 이 순서로 한다. 자세한 방법은 저장소 맨 위 README.md에 있다.
+
+고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나온다. 이 메시지는 오류가 아니다. 무시하고 다음 줄로 간다.
 
 ## 오전 실습. 배열과 depth map 보기 (10:10–11:45)
 
@@ -323,7 +336,7 @@ python 2_capture.py metal
 python 3_depth_click.py
 ```
 
-> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`로 연습용 영상을 만들어 먼저 해 볼 수 있다. 물체 이름은 sample로 나오고, `submit.py`는 이 클릭을 세지 않는다. 연습용 상자 높이는 60 mm다. 연습용 영상도 바닥이 기울어 있어서, 바닥은 상자 바로 옆을 눌러야 60 mm에 가깝게 나온다. 확인받을 값은 `2_capture.py`로 실제로 찍은 뒤 다시 잰다.
+> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`로 연습용 영상을 만든 뒤 `python 3_depth_click.py sample`로 먼저 해 볼 수 있다. 연습 영상은 `captures/sample/`에만 만들어지므로 `2_capture.py`로 이미 찍은 사진은 그대로 남는다. 물체 이름은 sample로 나오고, 클릭한 값은 `captures/sample/clicks.csv`에 써서 `submit.py`가 세지 않는다. 연습용 상자 높이는 60 mm다. 연습용 영상도 바닥이 기울어 있어서, 바닥은 상자 바로 옆을 눌러야 60 mm에 가깝게 나온다. 확인받을 값은 `2_capture.py`로 실제로 찍은 뒤 다시 잰다.
 
 2. 물체 바로 옆 작업대 바닥을 **마우스 오른쪽 버튼으로 클릭**하고, 물체 윗면을 왼쪽 버튼으로 드래그해 네모를 그린다. 바닥이 조금 기울어 있을 수 있어서, 물체에서 먼 바닥을 찍으면 높이가 몇 mm 틀린다. 끝낼 때는 q 또는 Esc를 누른다.
 
@@ -383,7 +396,7 @@ RULER_HEIGHT_MM = {"box": 52, "cup": 95, "block": 30}
 | 3 | `t15_nanstd.py` | 3 | 장 방향 표준편차 | 한 장에서만 잰 픽셀의 표준편차는? | 잰 장 수가 1인 픽셀의 노이즈 출력은 몇인가? 그 값을 믿어도 되나 | 4 |
 | 4 | `t16_valid_ratio.py` | 4 | 평균 낼 축 | 1번 장의 빈 픽셀 비율은? | 빈 픽셀 비율이 가장 큰 장은 몇 번 장인가? 그 장에서 비어 있는 v=1, u=0 자리(`stack[:, 1, 0]`)는 t15처럼 노이즈를 잴 때 몇 장으로 계산되나 | 3 |
 | 5 | `t17_exposure_read.py` | 4 | 파라미터 이름 | — | 읽은 노출 횟수와 값이 Viewer 화면에 설정한 값과 같은가 | 5 |
-| 6 | `4_capture_series.py` | 5 | t13과 같은 줄 | — | — | 8 |
+| 6 | `4_capture_series.py` | 5 | t13, t17과 같은 줄 | — | — | 8 |
 | 7 | `5_jitter_map.py` | 5 | t14, t15와 같은 줄 | 노이즈 중앙값이 1 mm보다 클까? | 출력된 노이즈 중앙값은 예상과 얼마나 다른가? 노이즈 사진에서 빨강이 모인 곳은 어디인가 | 8 |
 | 8 | 노출 비교 | — | 아래 순서 6~8 | exp_b의 노이즈 중앙값이 exp_a보다 커질까, 같을까, 작아질까? | exp_b의 노이즈 중앙값이 exp_a보다 커졌나 작아졌나? 예상과 다르면 왜 그런가 | 25 |
 | 9 | 장면 과제 | — | 아래 「장면 과제: 노이즈가 큰 곳」 | 금속 물체로 바꾸면 노이즈 중앙값과 모든 장에서 잰 픽셀이 어떻게 바뀔까? | exp_c에서 exp_a와 달라진 곳과 그 이유는 무엇인가 | 12 |
@@ -395,7 +408,7 @@ RULER_HEIGHT_MM = {"box": 52, "cup": 95, "block": 30}
 - `np.stack`은 새 축을 만든다. 새 축이 어느 위치에 생기는지는 출력된 shape로 확인한다.
 - 표준편차는 값이 평균에서 흩어진 정도다. 단위는 값과 같은 mm다. 표준편차를 구할 축은 `stack.shape`에서 장 수가 있는 자리다.
 - 노출은 코드로 읽기만 한다. 바꿀 때는 Viewer를 쓴다. 코드로 바꾸고 되돌리기를 빠뜨리면 다음 조 촬영에도 영향이 남는다.
-- t17의 파라미터 이름은 글자로 직접 쓰지 않는다. 파일 위쪽 `import` 줄에서 가져온 파라미터 클래스 이름 뒤에 `.name`을 붙인다.
+- t17의 파라미터 이름은 글자로 직접 쓰지 않는다. 파일 위쪽 `import` 줄에서 가져온 파라미터 클래스 이름 뒤에 `.name`을 붙인다. `4_capture_series.py`의 두 번째 빈칸도 같은 줄이다.
 
 ### 순서
 
@@ -420,7 +433,7 @@ python 5_jitter_map.py exp_a
 
 > 위 숫자는 가짜 카메라로 만든 예시다. 95백분위는 픽셀 노이즈를 작은 것부터 줄 세웠을 때 95% 자리에 있는 값이다. 픽셀 95%의 노이즈가 이 값 이하다.
 
-> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`를 실행한 뒤 `python 5_jitter_map.py sample`로 먼저 해 볼 수 있다. sample 폴더는 제출물로 세지 않는다. 연습용 영상은 위 예시와 숫자가 다르다(최댓값이 4~5 mm로 크다). 물체 가장자리 노이즈를 일부러 크게 만들어서다.
+> 카메라 차례를 기다리는 동안에는 `python 0_make_sample.py`를 실행한 뒤 `python 5_jitter_map.py sample`로 먼저 해 볼 수 있다. 연습 영상은 `captures/sample/`에만 만들어지고, sample 폴더는 제출물로 세지 않는다. 연습용 영상은 위 예시와 숫자가 다르다(최댓값이 4~5 mm로 크다). 물체 가장자리 노이즈를 일부러 크게 만들어서다.
 
 처음 실행할 때는 출력이 나오기까지 10초쯤 걸릴 수 있다. 멈춘 것이 아니니 기다린다. 창이 뜨면 아무 키나 눌러 닫는다. 닫기 전에는 터미널이 멈춘 것처럼 보인다. 노이즈 사진 파일은 창이 뜨기 전에 이미 저장된다.
 
@@ -471,7 +484,7 @@ python 5_jitter_map.py exp_c
 | t08 실행 때 `OpenCV TIFF: … 32-bit samples` 경고 | 정상이다. 옵션 없이 TIFF를 읽을 때 나온다 |
 | 「No cameras are available.」만 나오고 프로그램이 끝난다 (카메라 목록이 비어 있다) | 카메라 전원과 랜선, 노트북과 카메라가 같은 네트워크 대역인지, Viewer가 아직 연결 중인지. 기다리는 동안은 `0_make_sample.py`로 연습한다 |
 | depth_vis.png가 거의 다 검다 | 카메라에서 작업대까지 300~600 mm인지 (카메라 측정 거리) |
-| 3_depth_click.py가 「captures 폴더에 … 없습니다」 | `2_capture.py`나 `0_make_sample.py`를 먼저 실행했는지, 터미널이 code/D1 폴더에 있는지 |
+| 3_depth_click.py가 「captures 폴더에 … 없습니다」 | `2_capture.py`를 먼저 실행했는지(카메라 없이 연습이면 `0_make_sample.py` 다음 `python 3_depth_click.py sample`), 터미널이 code/D1 폴더에 있는지 |
 | 5_jitter_map.py가 「… 폴더가 없습니다」 | `4_capture_series.py`에 준 폴더 이름과 같은 이름을 적었는지, 터미널이 code/D1 폴더에 있는지. 연습용 sample 폴더는 `0_make_sample.py`가 만든다 |
 | 5_jitter_map.py가 「2장 이상 있어야 합니다」 | `4_capture_series.py`가 촬영 중간에 멈춘 것이다(위 「No cameras are available.」 줄). 다시 찍는다 |
 | 연결할 때 「Failed to obtain the IP address of the computer Ethernet port …」 | 바로 뒤에 「Successfully connected to the camera.」가 나오면 무시한다. 연결이 안 되면 강사에게 알린다 |

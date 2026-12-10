@@ -91,6 +91,11 @@ def lesson3(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
         check(f"captures/io_screen_{n}.jpg (I/O 화면에서 DO가 켜진 사진, png도 가능)", any(Path(f"captures/io_screen_{n}{e}").exists() for e in (".jpg", ".jpeg", ".png")))
 
 
+def place_restored(place: dict) -> bool:
+    """연습 place.json(practice true)이 D7 0_make_sample.py가 만드는 값(X 680.0, Y 260.0)으로 돌아왔는가. 실습실 값 파일은 0_make_sample.py가 덮어쓰지 않으므로 따지지 않는다."""
+    return place.get("practice") is not True or (place.get("x_mm"), place.get("y_mm")) == (680.0, 260.0)
+
+
 def lesson4(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
     print("\n[실습 4] 일부러 망가뜨리고 멈춘 단계 찾기")
     for stage in ("2단계", "3단계", "4단계"):
@@ -102,6 +107,7 @@ def lesson4(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
     check("되돌림: D5 TARGET = 1", d5.exists(), d5.exists() and re.search(r"^TARGET\s*=\s*1\b", d5.read_text(encoding="utf-8"), re.M) is not None)
     check("되돌림: D6 T_base_cam.json", Path("../D6/T_base_cam.json").exists())
     check("되돌림: D7 place.json y_mm가 -400이 아님", place.exists(), place.exists() and json.loads(place.read_text(encoding="utf-8")).get("y_mm") != -400)
+    check("되돌림: D7 place.json이 연습 값(X 680.0, Y 260.0)", place.exists(), place.exists() and place_restored(json.loads(place.read_text(encoding="utf-8"))))
 
 
 def lesson5(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:

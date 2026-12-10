@@ -77,17 +77,20 @@ def main() -> None:
     print("경로 검사 통과: 경유점 6개 모두 안전 높이, 작업 범위, 속도, 제한 시간 안")
 
     seconds = [s for s in move_path.segment_seconds(path) if s is not None]  # 2~6번 예상 시간
-    robot = robot_io.connect(real, limits)
+    robot = None
     gripper = None
     do_on = False
     on_n = off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
     done = False
     started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(빈칸 등)은 로그에 남기지 않는다
-    where = "홈 포즈 확인"  # 멈춘 곳을 알려 주는 말
+    where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     try:
+        robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        where = "그리퍼 연결"
         gripper = gripper_io.connect_gripper(real, limits, robot)
         # TODO(빈칸 2): RELEASE_AT에 도착하면 DO를 끄는 gripper 메서드 이름. gripper.grip과 짝이고, 이름은 gripper_io.py에 있다.
         do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.____, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태
+        where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
@@ -109,6 +112,9 @@ def main() -> None:
         robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
         done = True
     except robot_io.SafetyError as e:
+        if not started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
+            again = "위 안내대로 한 뒤 D5 촬영부터 다시 실행합니다" if where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
+            raise SystemExit(f"안전 검사: {e}\n{where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}.") from None
         state = "DO가 켜진 채" if do_on else "DO가 꺼진 채"
         raise SystemExit(
             f"안전 검사: {e}\n강사가 펜던트로 끝단을 SAFE_Z_MM 높이로 올리고, DO가 켜져 있으면 I/O 화면에서 끈 뒤 처음부터 다시 실행합니다.\n"
@@ -117,7 +123,8 @@ def main() -> None:
     finally:
         if gripper is not None:
             gripper.disconnect()
-        robot.close()
+        if robot is not None:
+            robot.close()
         if started:
             write_pick_log(
                 {

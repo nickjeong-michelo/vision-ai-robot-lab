@@ -83,7 +83,7 @@ code/
 | 4 | `t02_left_out.py` | left_out에 있는 사진인지 묻기 | 2 | 뺀 사진 이름은? | 뺌 줄에 든 두 사진은 각각 labeled, left_out 중 어디에 있나 | 4 |
 | 5 | 터미널 (확인 명령) | — | — | — | — | 4 |
 | 6 | 장면 과제 | 아래 「장면 과제: 우리 노트북 GPU」 | — | — | — | 8 |
-| 7 | 폴더 배치 | 위 「0. 준비」 폴더 배치 2번 | — | — | — | 5 |
+| 7 | 폴더 배치 | 위 「0. 준비」 폴더 배치 1번(code/D4가 code/D3 옆에 있는지)과 2번(H_MIN, MIN_AREA) | — | — | — | 5 |
 | 8 | 강사 확인 | 질문 1개에 답하기 | — | — | — | 3 |
 
 예제 코드: `t01_val_split.py`, `t02_left_out.py` (설치는 터미널 명령만 입력한다.)
@@ -92,13 +92,13 @@ code/
 
 ### 순서
 
-1. Python 버전을 본다. 3.10 또는 3.11이어야 한다(torch 2.9는 3.10 이상, Mech-Eye API는 3.11까지). D1~D3에서 `py -3.11`을 썼다면 `python` 대신 `py -3.11 --version`으로 본다.
+1. Python 버전을 본다. 3.10 또는 3.11이어야 한다(최신 torch는 3.10 이상, Mech-Eye API는 3.11까지). D1~D3에서 `py -3.11`을 썼다면 `python` 대신 `py -3.11 --version`으로 본다.
 
 ```bash
 python --version
 ```
 
-2. 드라이버가 지원하는 CUDA 버전을 본다. 출력 맨 위 줄의 CUDA Version을 확인한다. 드라이버 595판부터는 같은 값이 `CUDA UMD Version`이라는 이름으로 나온다. 같은 출력을 `gpu_check.txt`에도 저장한다.
+2. 드라이버가 지원하는 CUDA 버전을 본다. 출력 표 오른쪽 위의 CUDA Version을 확인한다(맨 위 줄은 날짜다). 새 드라이버에서는 같은 값이 `CUDA UMD Version`이라는 이름으로 나온다. 같은 출력을 `gpu_check.txt`에도 저장한다.
 
 ```bash
 nvidia-smi
@@ -113,7 +113,7 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 
 > 참고: 설치 파일은 크고 인터넷이 느리면 오래 걸린다. `No matching distribution` 오류가 나면 먼저 명령의 `cu128`을 철자 그대로 썼는지 본다(`cu` 뒤 숫자를 잘못 쓰면 같은 오류가 난다). 맞는데도 나면 노트북 Python 버전에 맞는 torch 판이 없는 것이니 강사에게 알린다.
 >
-> 참고: 위 명령을 그대로 쓴다. `--index-url`을 빼고 그냥 `python -m pip install torch torchvision`만 치면 CPU판(버전 끝이 `+cpu`, 예: `2.x.x+cpu`)이 깔려 확인 명령이 False가 된다.
+> 참고: 위 명령을 그대로 쓴다. `--index-url`을 빼고 그냥 `python -m pip install torch torchvision`만 치면 CPU판(버전 끝이 `+cpu`, 예: `2.x.x+cpu`)이 깔려 확인 명령이 False가 된다. 위 명령은 그 시점의 최신 판을 깐다(예: torch 2.11.0+cu128). 확인 명령의 버전 숫자가 이 안내와 달라도 끝이 `+cu128`이고 마지막 단어가 True면 된다.
 >
 > 참고: CUDA Version이 12.4 이상 12.8 미만이면 아래 명령으로 판을 정해 설치한다. RTX 4060 PC에서 이 판을 깔고 10바퀴 학습을 시험했다(손실 2.059 → 0.153).
 >
@@ -182,7 +182,7 @@ cd code/D4
 python 1_export_dataset.py
 ```
 
-3. 뺀 사진과 이유가 화면에 나온다. 같은 내용이 `dataset/export_report.json`에도 저장된다. 빼는 사진이 많으면 강사와 원인을 찾는다.
+3. 뺀 사진과 이유가 화면에 나온다. 같은 내용이 `dataset/export_report.json`에도 저장된다. 빼는 사진이 많으면 강사와 원인을 찾는다. 학습용 사진이나 검증용 사진이 하나도 없으면 「학습용과 검증용 사진이 모두 있어야 합니다」로 멈추고 `dataset`의 학습 파일을 지운다. 이때는 D3 사진을 더 찍어 다시 하고, `2_train_maskrcnn.py`는 실행하지 않는다.
 
 4. 클래스마다 학습, 검증용 개수도 같은 파일에 저장된다.
 
@@ -435,7 +435,7 @@ SCORE_MIN = 0.3  # 이 점수보다 낮은 검출은 버린다 (0~1)
 
 5. `python submit.py`를 실행해 세 문턱의 네 수와 정밀도, 재현율을 본다.
 
-   > 참고: 연습 데이터(사진 5장)에서는 0.3, 0.5, 0.9의 세 결과가 같을 수 있다. 차이는 실제 조 데이터에서 난다.
+   > 참고: 연습 데이터에서는 검증용 사진이 1장뿐이라 0.3, 0.5, 0.9의 세 결과가 같을 수 있다. 차이는 실제 조 데이터에서 난다.
 
 ### 저장되는 파일
 
@@ -476,6 +476,7 @@ D5에서 목표가 아닌 물체로 가면 위험하다. 정밀도와 재현율 
 | `python D4/1_export_dataset.py`가 `No module named 'find_objects'`로 멈추거나 「../D3/find_objects.py가 없습니다」가 나온다. 「can't open file」도 같은 원인이다 | 터미널이 code/D4 폴더가 아니다. 저장소 맨 위 폴더에서는 `cd code/D4`, code 폴더에서는 `cd D4`로 옮긴 뒤 다시 실행한다 |
 | 「../D3/… 에 채우지 않은 빈칸이 있습니다」 | D3의 find_objects.py나 2_crop_blobs.py에 빈칸이 남았다. D3에서 그 파일의 빈칸을 채운 뒤 다시 실행한다 |
 | 「dataset/split.json이 없습니다」 | `python 1_export_dataset.py`를 아직 실행하지 않았다. 예비 model.pt를 받았어도 이 명령은 먼저 해야 한다 |
+| 「학습용과 검증용 사진이 모두 있어야 합니다」 | D3 사진이 너무 적어 검증용 사진(5장마다 1장)이 없다. `dataset`의 학습 파일을 지웠으니 `2_train_maskrcnn.py`는 하지 말고 D3 사진을 더 찍어 `1_export_dataset.py`부터 다시 한다 |
 | 다시 찾은 덩어리 N개, 라벨 M개. … 로 빠진 사진이 많다 | find_objects.py의 H_MIN, MIN_AREA를 D3 라벨링 때 값으로 되돌린다 |
 | NameError: name '____' is not defined | t파일이나 3_evaluate.py 빈칸을 아직 채우지 않았다 |
 | model.pt가 없습니다 | 2_train_maskrcnn.py가 끝까지 돌았는지. code/D4 폴더에서 실행했는지 |

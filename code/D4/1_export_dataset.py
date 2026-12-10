@@ -142,7 +142,9 @@ def main() -> None:
     for k, name in classes.items():
         print(f"  {k} {name}: 학습 {counts['train'][k]}개, 검증용 {counts['val'][k]}개")
     if not split["train"] or not split["val"]:
-        raise SystemExit("학습용과 검증용 사진이 모두 있어야 합니다. 사진을 더 찍어 D3를 다시 하세요.")
+        for old in (*DATA_DIR.glob("s*.npz"), DATA_DIR / "classes.json", DATA_DIR / "split.json"):  # 2_train_maskrcnn.py가 모자란 데이터로 학습하지 않게
+            old.unlink(missing_ok=True)
+        raise SystemExit("학습용과 검증용 사진이 모두 있어야 합니다. 사진을 더 찍어 D3를 다시 하세요. 학습 파일은 지웠으니 2_train_maskrcnn.py는 아직 실행하지 마세요.")
 
 
 if __name__ == "__main__":
