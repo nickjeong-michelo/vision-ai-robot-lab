@@ -10,7 +10,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 
 실습마다 아래 순서로 푼다.
 
-1. t파일 연습 (로봇·카메라 없이): `t01`~`t15`는 15~25줄짜리 짧은 파일이다. 빈칸(`____`)이 한 곳 있고, 그 위 `# TODO(빈칸)` 주석이 무엇을 쓸지 알려 준다. 실행하기 전에 표의 「실행 전에 말해 볼 것」 칸의 질문에 조원에게 말로 예상하고, 빈칸을 채워 실행해 예상과 비교한다. 실행한 뒤에는 「실행 뒤 볼 것」 칸의 질문에 출력을 보고 답해 본다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. `t07`만 `code/D6`의 `robot_io.py`와 `robot.json`을 읽으므로 D6 폴더에서 `python 0_make_sample.py`를 먼저 실행하고 `cd code/D7`로 옮겨 실행한다. `code/D7` 밖에서 실행하면 「../D6/robot_io.py가 없습니다」가 나온다.
+1. t파일 연습 (로봇·카메라 없이): `t01`~`t15`는 11~35줄짜리 짧은 파일이다. 빈칸(`____`)이 한 곳 있고, 그 위 `# TODO(빈칸)` 주석이 무엇을 쓸지 알려 준다. 실행하기 전에 표의 「실행 전에 말해 볼 것」 칸의 질문에 조원에게 말로 예상하고, 빈칸을 채워 실행해 예상과 비교한다. 실행한 뒤에는 「실행 뒤 볼 것」 칸의 질문에 출력을 보고 답해 본다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. `t07`만 `code/D6`의 `robot_io.py`를 읽는다. 연습 `robot.json` 값은 `t07` 안에 적혀 있어 `robot.json`은 읽지 않으므로 실습실 값 파일이 있는 노트북에서도 같은 출력이 나온다. `cd code/D7`로 옮겨 실행하고, `code/D7` 밖에서 실행하면 「../D6/robot_io.py가 없습니다」가 나온다.
    - 표의 「난이도」는 1~5이고 번호가 커질수록 어렵다. 1은 출력 읽기·값 하나 쓰기, 2는 식 하나, 3은 함수 호출 하나, 4는 조건이나 반복이 든 줄, 5는 앞 파일 둘을 합치거나 `2_move_path.py`에 옮겨 연결하는 것이다.
 2. 실습에서 실행하는 파일: `1_save_place.py`, `2_move_path.py`는 로봇·카메라로 돌린다. `2_move_path.py`의 빈칸 2곳은 앞에서 푼 t파일의 줄과 같다.
 3. 장면 과제: 실습마다 하나씩 있다. 우리 조 장비로 재야 답이 나오므로 조마다 답이 다르다. 로봇을 움직이지 않고 나오는 출력(좌표 계산, 경유점 표, 이동 전 검사)만 쓴다.
@@ -42,7 +42,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 
 ### 폴더 배치
 
-저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. `code/D7`은 `code/D6` 옆에 이미 있다. `2_move_path.py`는 `../D6`의 `robot_io.py`, `robot.json`, `base_target.json`을 그대로 읽는다.
+저장소 폴더에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. `code/D7`은 `code/D6` 옆에 이미 있다. `2_move_path.py`는 `../D6`의 `robot_io.py`, `robot.json`, `base_target.json`을 그대로 읽는다.
 
 ```text
 code/
@@ -56,6 +56,8 @@ code/
 > - D5 `2_pick_target.py`는 torch가 필요하다. `ModuleNotFoundError: No module named 'torch'`가 나면 D4 README 실습 1의 설치 명령을 실행한다: `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`
 > - D5 `2_pick_target.py`는 `code/D5` 폴더의 `model.pt`도 읽는다. D4에서 만든 `model.pt`를 `code/D5`에 복사하고(`copy ..\D4\model.pt .`), 없으면 강사가 나눠 주는 예비 `model.pt`를 `code/D5`에 `model.pt`라는 이름으로 둔다.
 > - D6 `2_to_base.py`에는 빈칸(`____`) 2개가 있다. 채우지 않으면 `NameError: name '____' is not defined`가 난다. D6 파일의 주석 힌트와 D6 README로 채운다. 채우지 않은 채 `1_save_place.py`를 실행하면 `base_target.json`이 없다는 안내가 나온다.
+
+> 참고: D1에서 Python 3.11을 따로 깔았다면 이 README의 `python`을 모두 `py -3.11`로 바꿔 친다(`py -3.11 2_move_path.py`, `py -3.11 submit.py`, `py -3.11 -m pip install …`).
 
 ### 오늘 확인받을 것
 
@@ -219,11 +221,11 @@ code/
    robot_io.____(limits, pose, speed)
    ```
 
-   > 참고: 빈칸 1을 채우지 않으면 NameError, 빈칸 2를 채우지 않으면 경유점 표가 나온 뒤 AttributeError가 난다.
+   > 참고: 빈칸이 남아 있으면 `main()`이 시작하자마자 「2_move_path.py N번째 줄에 빈칸이 남아 있습니다」로 멈춘다. 빈칸 1만 채우면 빈칸 2의 줄 번호로 같은 문구가 나온다. 로봇은 움직이지 않는다.
 
 3. 연습 로봇으로 실행한다. 로봇은 움직이지 않고 보낼 명령만 출력한다.
 
-   > 아래 「실행 결과」의 숫자는 연습 파일(물체 X 535.5, Y 98.0, Z 42.3 / 놓을 곳 X 680.0, Y 260.0, Z 40.0) 기준이다. 실습 1에서 실습실 값을 저장했다면 `place.json`과 `../D6/base_target.json`의 값이 달라 숫자와 거부 문구도 다르다. 형식(어느 경유점에서 어떤 검사에 걸리는가)을 비교한다.
+   > 아래 「실행 결과」의 숫자는 연습 파일(물체 X 535.5, Y 98.0, Z 42.3 / 놓을 곳 X 680.0, Y 260.0, Z 40.0) 기준이다. 실습 1에서 실습실 값을 저장했다면 `place.json`과 `../D6/base_target.json`의 값이 달라 숫자와 거부 문구도 다르다. 형식(어느 경유점에서 어떤 검사에 걸리는가)을 비교한다. 연습 검출은 `model.pt`에 따라 물체 좌표가 0.x mm 다를 수 있다. 아래 숫자는 D5 README의 target.json 예시로 돌린 값이다.
 
    > 검사를 통과해 이동을 시작한 실행은 `captures/path_log.csv`에 한 줄 남는다. 연습 로봇 실행은 `mode` 칸이 `practice`이고 실습실 로봇 실행은 `real`이다.
 
@@ -297,7 +299,7 @@ code/
 
 ### 도전 (4분)
 
-`SAFE_Z_MM`을 300과 450으로 바꿔 연습 로봇으로 실행하고 예상 합계와 거부 문구를 말한다. 통과하면 「예상 합계 2~6번」 줄이, 거부되면 「안전 검사: 경유점 n 이름: …」 줄이 나온다.
+`SAFE_Z_MM`을 300과 450으로 바꿔 연습 로봇으로 실행하고 예상 합계와 거부 문구를 말한다. 「예상 합계 2~6번」 줄은 통과해도 거부돼도 나온다. 거부되면 「안전 검사: 경유점 n 이름: …」 줄이 더 나온다.
 
 ## 실습 3. 강사와 함께 실습실 로봇으로 완주 (13:15–14:25)
 
@@ -317,7 +319,7 @@ code/
 | 6 | 실행 전 확인 | — | 아래 「실행 전 확인」. 이동 전 표를 먼저 보고, 경로 검사 통과, 비상정지 옆 사람 확인 | 2~6번 예상 합계는 몇 s인가? (이동 전 표) | — | 5 |
 | 7 | `2_move_path.py real` | — | 순서 2, 4. 강사 입회, 조마다 한 번씩 완주 | — | — | 10 |
 | 8 | 구간별 시간과 사진 | — | 순서 3 | — | — | 5 |
-| 9 | 로봇 대기 중 연습 | — | D5 `python 0_make_sample.py 1`처럼 번호를 바꾸고 `2_pick_target.py sample`, D6 `2_to_base.py sample`을 거쳐 연습 로봇으로 `2_move_path.py`까지 | 장면 번호의 예상 합계는 몇 s인가? | — | 8 |
+| 9 | 로봇 대기 중 연습 (실행 중인 노트북이 아닌 노트북에서) | — | D5 `python 0_make_sample.py 1`처럼 번호를 바꾸고 `2_pick_target.py sample`, D6 `2_to_base.py sample`을 거쳐 연습 로봇으로 `2_move_path.py`까지 | 장면 번호의 예상 합계는 몇 s인가? | — | 8 |
 | 10 | 강사 확인 | — | — | — | — | 3 |
 
 필수 합계 3+3+3+3+6+5+10+5+8+3 = 49분. 8번은 구간별 시간 3분과 사진 2분이다. 로봇 차례를 기다리는 조원은 1~5번과 9번을 먼저 한다.
@@ -426,7 +428,7 @@ code/
 
    3단계 통과 기준: 5회 모두 경유점 6개 완주
 
-   > 참고: 로봇을 기다리는 동안 D5에서 `python 0_make_sample.py 1`처럼 번호를 바꾸고 D5 `python 2_pick_target.py sample`, D6 `python 2_to_base.py sample`을 실행해 `2_move_path.py`까지 연습할 수 있다. 연습 장면 0~4번의 2~6번 예상 합계는 아래 「실행 결과」와 같다.
+   > 참고: 로봇을 기다리는 동안 D5에서 `python 0_make_sample.py 1`처럼 번호를 바꾸고 D5 `python 2_pick_target.py sample`, D6 `python 2_to_base.py sample`을 실행해 `2_move_path.py`까지 연습할 수 있다. 이 연습은 `../D6/base_target.json`을 연습 값으로 덮어써서 다음 `real`이 「연습 파일입니다」로 멈추므로, 실습실 로봇을 움직이는 노트북에서는 하지 않는다. 연습 장면 0~4번의 2~6번 예상 합계는 D6 연습 파일(`robot.json`, `T_base_cam.json`이 연습 값)로 돌렸을 때 아래 「실행 결과」와 같다. 물체 좌표는 `model.pt`에 따라 0.x mm 다를 수 있고, 아래 숫자는 D5 README의 target.json 예시로 돌린 값이다.
 
 ### 실행 결과
 
@@ -538,12 +540,11 @@ code/
 
 | 증상 | 확인할 것 |
 |---|---|
-| ../D6/robot_io.py가 없습니다 | code/D7을 code/D6 옆에 둔다 |
 | 2_move_path.py N번째 줄에 빈칸이 남아 있습니다 | 빈칸 1, 2를 채운다 |
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다 (t파일이면 그 파일의 빈칸, D6 `2_to_base.py`이면 D6 파일의 빈칸 2개) |
-| AttributeError: module 'robot_io' has no attribute '____' | 빈칸 2를 아직 채우지 않았다 |
-| 모드는 real만 쓴다 | `python 2_move_path.py real`로 쓴다(소문자 `real`만). 연습은 인자 없이 실행한다 |
-| ../D6 폴더가 없습니다 / ../D6/robot_io.py가 없습니다 | `cd code/D7` 폴더에서 실행한다 |
+| AttributeError: module 'robot_io' has no attribute '____' | `t07`의 빈칸을 아직 채우지 않았다 |
+| 모드는 소문자 real만 쓴다 … | `python 2_move_path.py real`로 쓴다(소문자 `real`만). 연습은 인자 없이 실행한다 |
+| ../D6 폴더가 없습니다 / ../D6/robot_io.py가 없습니다 | `cd code/D7` 폴더에서 실행한다. 그래도 나오면 code/D7을 code/D6 옆에 둔다 |
 | place.json이 깨져 있습니다 | `place.json`을 지우고 연습이면 `python 0_make_sample.py`, 실습실이면 `python 1_save_place.py`를 실행한다 |
 | place.json이 없습니다 | 연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 실행한다 |
 | 물체와 놓을 곳이 같은 자리입니다 | 물체를 집을 자리로 옮기고 D5, D6을 다시 실행한다. 연습이면 D5에서 `python 0_make_sample.py 1`처럼 다른 장면 번호로 다시 만든 뒤 D5 `python 2_pick_target.py sample`, D6 `python 2_to_base.py sample`을 다시 실행한다 |

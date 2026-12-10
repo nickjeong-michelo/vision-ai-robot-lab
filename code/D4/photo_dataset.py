@@ -25,7 +25,7 @@ def read_json(name: str):
     path = DATA_DIR / name
     if not path.exists():
         raise SystemExit(
-            f"{path}가 없습니다. code/D4 폴더에서 python 1_export_dataset.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요. "
+            f"{path.as_posix()}이 없습니다. code/D4 폴더에서 python 1_export_dataset.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요. "
             "예비 model.pt를 받았어도 이 단계는 필요합니다."
         )
     return json.loads(path.read_text(encoding="utf-8"))

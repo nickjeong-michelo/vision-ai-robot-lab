@@ -38,7 +38,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 
 ### 폴더 배치
 
-1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D6은 code/D5 옆에 이미 있다. 2_to_base.py는 ../D5/target.json을 읽는다. 연습(`python 2_to_base.py sample`)은 ../D5/captures/sample/target.json을 읽는다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. code/D6은 code/D5 옆에 이미 있다. 2_to_base.py는 ../D5/target.json을 읽는다. 연습(`python 2_to_base.py sample`)은 ../D5/captures/sample/target.json을 읽는다.
 
 ```text
 code/
@@ -159,7 +159,7 @@ python 1_save_intrinsics.py
 
 > 참고: `1_save_intrinsics.py`는 depth map의 내부 파라미터를 읽는다. target.json의 u, v와 Z가 depth map 기준이고, 컬러 영상과 depth map의 픽셀 위치가 맞는다고 보고 계산한다. 물체가 사진에서 보이는 위치와 계산한 X, Y 부호가 일관되게 어긋나면 강사에게 알린다.
 
-4. 홈 포즈를 저장하고 T_base_cam.json을 만든다. 실습실은 강사가 로봇을 홈 포즈에 세워 둔 상태에서 조에서 노트북 한 대가 `real`로 실행하고, T_base_cam.json과 robot.json을 조원에게 나눈다. 인자 없는 줄은 연습 로봇이 서 있는 자세로 계산하는 연습이다. 1번에서 받은 실습실 robot.json이 있으면 화면에 계산만 보여 주고 robot.json과 T_base_cam.json을 덮어쓰지 않는다.
+4. 홈 포즈를 저장하고 T_base_cam.json을 만든다. 실습실은 강사가 로봇을 홈 포즈에 세워 둔 상태에서 조에서 노트북 한 대가 `real`로 실행하고, T_base_cam.json과 robot.json을 조원에게 나눈다. 인자 없는 줄은 연습 로봇이 서 있는 자세로 계산하는 연습이다. 1번에서 받은 실습실 robot.json이 있으면 robot.json을 덮어쓰지 않고, T_base_cam.json도 실습실 값(practice가 false)이면 덮어쓰지 않는다. 덮어쓰지 않는 파일은 화면에 계산만 보여 준다. T_base_cam.json이 없으면 연습 값(practice가 true)으로 새로 만들고, 뒤의 `real` 실행이 그 파일을 덮는다.
 
 ```bash
 python 1_save_home.py
@@ -226,6 +226,8 @@ T_base_cam = T_base_tool(홈) @ T_tool_cam
 식에 넣는 값은 `../D5/target.json`의 u, v, Z와 `intrinsics.json`의 fx, fy, cx, cy다. X와 Y를 손으로 계산해 출력과 비교한다. 출력한 카메라 좌표는 `base_target.json`의 `camera_mm`에 저장된다.
 
 > 참고: 연습 예: X = (427.7 − 640) × 553.7 / 1200 = -98.0 mm. 손계산과 출력이 0.1 mm 안에서 같으면 맞다.
+
+> 참고: 이 README의 연습 숫자(-98.0, 535.5, 42.3 등)는 D5 README의 target.json 예시(u 427.7, v 326.8, Z 553.7 mm)에서 나온 값이다. 연습 장면에는 점수가 비슷한 상자가 둘 있어서 어느 쪽이 목표가 될지는 model.pt마다 다르므로, 내 출력이 이 숫자와 달라도 오류가 아니다. 숫자를 맞춰 보려면 D5 README의 target.json 예시를 `../D5/captures/sample/target.json`으로 저장하고 `python 2_to_base.py sample`을 실행한다.
 
 > 참고: RealSense 예제 [3_click_to_3d.py](https://github.com/portal301/ur-python-tutorial/blob/main/Session2_openCV_and_3D_camera/2_3d_data/3_click_to_3d.py)는 이 계산을 `rs.rs2_deproject_pixel_to_point(intrin, [x, y], depth)` 한 줄로 한다. 함수 안에서는 X = (u − cx)·Z / fx와 같은 방식으로 계산한다(Y는 세로 방향이라 v, cy, fy를 쓴다). 단위는 m이다(우리 코드는 mm).
 >
@@ -349,7 +351,7 @@ base_target.json 예시:
 
 ### 남는 파일
 
-`2_to_base.py`를 실행할 때마다 `captures/base_log.csv`에 이름, 베이스 X, Y, Z, practice가 한 줄 덧붙는다. 검산은 마지막 세 줄의 차이(옮긴 뒤 − 옮기기 전)로 본다. `python submit.py`는 practice가 False인 줄(실습실 값으로 계산한 줄)만 센다. 연습 파일로 계산한 줄은 세지 않는다. `python submit.py`가 그 차이를 ΔX, ΔY로 보여 준다. +X로 옮긴 줄은 ΔX가 약 +50이고 ΔY가 거의 0이면 맞다. +Y로 옮긴 줄은 반대다.
+`2_to_base.py`를 실행할 때마다 `captures/base_log.csv`에 이름, 베이스 X, Y, Z, practice가 한 줄 덧붙는다. 검산은 마지막 세 줄의 차이(옮긴 뒤 − 옮기기 전)로 본다. `python submit.py`는 practice가 False인 줄(실습실 값으로 계산한 줄)만 센다. 연습 파일로 계산한 줄은 세지 않는다. `python submit.py`가 그 차이를 ΔX, ΔY로 보여 준다. 이 차이는 base_log.csv의 마지막 세 줄로 계산하므로, 검산을 끝낸 직후 submit 화면으로 확인한다. 그 뒤 실습 4와 5에서 `2_to_base.py`를 또 실행하면 마지막 세 줄이 바뀌어 ΔX, ΔY도 달라진다. 「base_log.csv에 실습실 값으로 계산한 세 줄 이상」 통과 판정은 줄이 더 쌓여도 그대로다. +X로 옮긴 줄은 ΔX가 약 +50이고 ΔY가 거의 0이면 맞다. +Y로 옮긴 줄은 반대다.
 
 > 참고: 카메라를 어디에 붙이느냐에 따라 좌표를 로봇에 넘기는 방법이 달라진다.
 >
@@ -398,7 +400,7 @@ base_target.json 예시:
 - `move_to()` (robot_io.py): 비상정지 상태와 `check_pose()`를 통과하면 직선 이동을 시작하고, 도착을 기다리며 비상정지와 제한 시간을 계속 본다. 제한 시간을 넘으면 정지 명령을 보내고 멈춘다. 연습 로봇은 이 정지가 듣지만, 실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다.
 - `connect()` (robot_io.py): 연습 로봇(`FakeRobot`)이나 실습실 로봇(`RealRobot`)에 연결한다. practice가 true인 robot.json으로는 실습실 로봇에 연결하지 않는다.
 - `FakeRobot` (robot_io.py): 이동 명령을 화면에 출력만 하는 연습 로봇이다.
-- `RealRobot` (robot_io.py): 실습실 HCR-3A 로봇이다. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 비상정지·위치·관절 상태는 컨트롤러의 상태 포트에서 읽고, 이동 명령은 펜던트에서 실행 중인 브리지 스크립트(`robot/hcr_bridge.script`)로 보낸다. 그래서 `python 3_move_above.py real`을 실행하면 「펜던트에서 브리지 스크립트를 실행하세요」가 나오고, 강사가 펜던트에서 그 스크립트를 실행해야 접속한다. 위치만 읽는 `1_save_home.py real`은 브리지 스크립트가 필요 없다.
+- `RealRobot` (robot_io.py): 실습실 HCR-3A 로봇이다. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 비상정지·위치·관절 상태는 컨트롤러의 상태 포트에서 읽고, 이동 명령은 펜던트에서 실행 중인 브리지 스크립트(강사가 펜던트에 넣어 둔 스크립트)로 보낸다. 그래서 `python 3_move_above.py real`을 실행하면 「펜던트에서 브리지 스크립트를 실행하세요」가 나오고, 강사가 펜던트에서 그 스크립트를 실행해야 접속한다. 위치만 읽는 `1_save_home.py real`은 브리지 스크립트가 필요 없다.
 - `at_home()`, `require_home()`, `move_home()` (robot_io.py): `at_home()`은 관절 6개가 robot.json의 홈 관절값과 0.5° 안인지 본다. `require_home()`은 홈이 아니면 홈으로 돌려놓고 「홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요」로 멈춘다(사진을 홈 포즈에서 찍어야 T_base_cam이 맞아서). `move_home()`은 지금 X, Y에서 작업 범위 Z 최대까지 곧게 올린 뒤 홈 관절값으로 관절 이동한다(관절 이동은 작업 범위를 검사하지 않아서, 작업대 가까이에서 바로 가면 물체를 칠 수 있다). 직선 이동은 특이점에 걸릴 수 있어서 홈으로는 관절 이동으로 간다. 이미 홈이면 움직이지 않는다.
 
 ### 순서
@@ -654,7 +656,7 @@ python 3_move_above.py real
 | robot.json에 홈 포즈가 없습니다 | 실습 1의 `python 1_save_home.py`(실습실이면 `real`)로 홈 포즈를 저장한다 |
 | 로봇이 홈 포즈가 아니었습니다 | 로봇을 홈 포즈로 돌려놓았다. D5 촬영부터 다시 한다 |
 | 끝단 Z …가 안전 높이 하한보다 낮아 홈으로 가지 않습니다 | 강사가 펜던트로 끝단을 올린다 |
-| 펜던트에서 브리지 스크립트를 실행하세요 / 브리지 스크립트가 접속하지 않았습니다 | 강사가 펜던트에서 `robot/hcr_bridge.script`를 실행한다. 스크립트의 PC_IP가 이 PC인지 확인한다 |
+| 펜던트에서 브리지 스크립트를 실행하세요 / 브리지 스크립트가 접속하지 않았습니다 | 강사가 펜던트에 넣어 둔 스크립트를 실행한다. 스크립트의 PC_IP가 이 PC인지 확인한다 |
 | 로봇 연결 실패: …가 응답하지 않습니다 / 연결을 거부했습니다 | robot.json의 ip가 맞는지, 이 PC가 로봇과 같은 네트워크에 연결돼 있는지 강사에게 확인한다 |
 | 이 PC의 포트 12345를 쓸 수 없습니다 | 앞서 실행한 python 창(3_move_above.py 등)을 닫고 다시 실행한다 |
 | 모드는 소문자 real만 쓴다 | `3_move_above.py`에 `real` 말고 다른 인자를 줬다. 연습은 인자 없이, 실습실은 `real`(소문자)로 실행한다 |

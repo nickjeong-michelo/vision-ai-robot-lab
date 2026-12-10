@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 mask = np.zeros((100, 100), np.uint8)
-cv2.rectangle(mask, (60, 50), (89, 89), 1, -1)  # 큰 조각 30 × 40 px
+cv2.rectangle(mask, (60, 50), (89, 89), 1, -1)  # 큰 조각 30 × 40 px (윤곽선 면적은 29 × 39 = 1131)
 cv2.rectangle(mask, (10, 80), (14, 84), 1, -1)  # 작은 조각 5 × 5 px
 
 contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)

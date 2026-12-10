@@ -40,7 +40,7 @@ Project ⑦은 물체 하나를 찾아 옮기는 4단계(1 검출, 2 좌표, 3 �
 
 ### 폴더 배치
 
-1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D5는 code/D3 옆에 이미 있다. D5 스크립트는 D3의 각도 계산(find_objects.py)과 연습 장면(0_make_sample.py)을 쓴다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. code/D5는 code/D3 옆에 이미 있다. D5 스크립트는 D3의 각도 계산(find_objects.py)과 연습 장면(0_make_sample.py)을 쓴다.
 
 ```text
 code/
@@ -114,7 +114,7 @@ t03은 captures/t03_floor.tiff를 남긴다. 장면 파일과 이름이 달라 �
 
 ```text
 cd code/D5
-cp ../D4/model.pt .
+copy ..\D4\model.pt .
 ```
 
 4. 조에서 카메라를 연결한 노트북 한 대로 찍는다. 로봇은 D3 사진을 찍을 때와 같은 홈 포즈(강사가 세워 둔 자세) 그대로 둔다. 카메라가 로봇 손목에 달려 있어서 로봇이 움직이면 사진 기준이 바뀐다. D3 학습 사진과 다른 자세에서 찍으면 점수가 떨어진다(다른 수업 실측: 점수 0.99 → 0.62). 처음 실행하면 빈 작업대를 먼저 찍고, 물체를 놓으라는 안내가 나오면 섞어 놓는다.
@@ -364,10 +364,12 @@ target.json 예시:
   "v": 326.8,
   "z_mm": 553.7,
   "angle_deg": -27.9,
-  "color": "captures/scene_color.png",
-  "depth": "captures/scene_depth.tiff"
+  "color": "captures/sample/scene_color.png",
+  "depth": "captures/sample/scene_depth.tiff"
 }
 ```
+
+> 참고: 연습 장면마다 상자가 두 개이고 점수가 둘 다 1.00 근처라서, 어느 상자가 목표 물체로 뽑힐지는 model.pt마다 다르다. 내 화면의 u, v, Z가 위 예시와 달라도 오류가 아니다. D6 연습의 숫자를 맞춰 보려면 위 target.json 예시를 `captures/sample/target.json`으로 저장해서 쓴다.
 
 6번에서 목표 물체를 치웠을 때 나오는 줄:
 
@@ -489,7 +491,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 
 1. 실패한 회마다 captures/target.png와 3_check_with_depth.py 출력을 보고 원인을 찾는다. 원인은 강사 확인과 활동 A1에서 말로 답한다.
 
-2. 필요하면 설정을 바꿔 같은 장면으로 다시 실행한다. 다른 조원의 model.pt로 바꾸거나 detector.py의 SCORE_MIN을 바꾼다. 오검출이 많으면 SCORE_MIN을 올리고, 미검출이 많으면 내린다.
+2. 필요하면 설정을 바꿔 같은 장면으로 다시 실행한다. 다른 조원의 model.pt로 바꾸거나 detector.py의 SCORE_MIN을 바꾼다. 오검출이 많으면 SCORE_MIN을 올리고, 미검출이 많으면 내린다. 이 실행도 runs.csv에 한 줄 덧붙는다. `python submit.py`는 같은 SCORE_MIN의 마지막 줄을 쓰므로, 같은 값으로 실행하면 장면 과제에서 센 물체 수가 이 값으로 바뀐다. 장면 과제의 물체 수는 따로 적어 둔다.
 
 3. 조 설정을 정한다. model.pt는 code/D5 폴더의 `model.pt`, TARGET은 2_pick_target.py 맨 위, SCORE_MIN은 detector.py에 고쳐 둔다. `python submit.py`가 두 값을 읽어 보여 준다. 검출 담당이 이 값과 model.pt를 조 폴더에 정리하고 조원에게 알린다.
 
@@ -509,7 +511,7 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 
 ### 장면 과제: SCORE_MIN을 올리면
 
-실패한 회와 같은 장면(captures를 바꾸지 않는다)으로, detector.py의 SCORE_MIN을 0.3, 0.5, 0.7, 0.9 네 값으로 차례로 바꿔 가며 `python 2_pick_target.py`를 실행한다. 출력에서 「찾은 물체:」로 시작하는 줄의 개수를 본다(그 앞에 「제외: …」 줄이나 GPU 경고 줄이 나올 수 있다). 실행할 때마다 SCORE_MIN과 찾은 물체 수가 runs.csv에 한 줄씩 저장된다. `python submit.py`는 네 값이 모두 있는지 본다. 끝나면 SCORE_MIN을 조 설정값으로 되돌리고, 순서 4의 다시 실행은 그 뒤에 한다.
+실패한 회와 같은 장면(captures를 바꾸지 않는다)으로, detector.py의 SCORE_MIN을 0.3, 0.5, 0.7, 0.9 네 값으로 차례로 바꿔 가며 `python 2_pick_target.py`를 실행한다. 출력에서 「찾은 물체:」 줄에 적힌 물체 수를 본다(그 앞에 「제외: …」 줄이나 GPU 경고 줄이 나올 수 있다). 실행할 때마다 SCORE_MIN과 찾은 물체 수가 runs.csv에 한 줄씩 저장된다. `python submit.py`는 네 값이 모두 있는지 본다. 끝나면 SCORE_MIN을 조 설정값으로 되돌리고, 순서 4의 다시 실행은 그 뒤에 한다.
 
 `python submit.py`의 실습 5 줄이 SCORE_MIN 네 값의 찾은 물체 수를 보여 준다. 찾은 물체 수가 처음 줄어드는 SCORE_MIN과, 점수가 가장 낮은 물체의 클래스와 점수(SCORE_MIN 0.5의 물체 표에서 본다)는 강사 확인에서 말로 답한다.
 

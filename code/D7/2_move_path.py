@@ -89,7 +89,7 @@ def print_path(path: list[tuple]) -> None:
     seconds = segment_seconds(path)
     for n, ((name, pose, speed), s) in enumerate(zip(path, seconds), 1):
         time_text = "   —" if s is None else f"{s:4.1f} s"
-        print(f"{n}  X {pose.x_mm:6.1f}  Y {pose.y_mm:7.1f}  Z {pose.z_mm:6.1f} mm  {speed:3.0f} mm/s  예상 {time_text}  {name}")
+        print(f"{n}  X {pose.x_mm:6.1f}  Y {pose.y_mm:7.1f}  Z {pose.z_mm:6.1f} mm  {speed:3g} mm/s  예상 {time_text}  {name}")
     print(f"예상 합계 2~6번: {sum(s for s in seconds if s is not None):.1f} s (거리 ÷ 속도. 빨라지고 느려지는 시간은 뺐다)")
 
 

@@ -20,7 +20,7 @@ from mecheye.shared import show_error
 fo = importlib.import_module("3_find_objects")  # 파일 이름이 숫자로 시작해 import 문으로는 읽지 못한다
 FLOOR_PATH = "captures/floor_depth.tiff"
 LOG_PATH = Path("captures/live_log.csv")
-EXPERIMENT_KEYS = "abcdefgh"  # README 실습 5 기록 표의 실험 글자
+EXPERIMENT_KEYS = "abcdefgh"  # README 실습 5 실험 표의 실험 글자
 
 
 def capture(camera: Camera):
@@ -57,7 +57,8 @@ def main() -> None:
     camera = Camera()
     if not find_and_connect(camera):
         return
-    saved = 0
+    nums = [int(p.stem[5:]) for p in Path("captures").glob("live_[0-9][0-9][0-9].png")]
+    saved = max(nums, default=-1) + 1  # 다시 실행해도 앞에서 저장한 화면을 덮어쓰지 않는다
     cv2.namedWindow("live", cv2.WINDOW_NORMAL)
     s = min(1000 / floor.shape[1], 640 / floor.shape[0])  # 창이 작게 뜨지 않게 화면에 맞춰 키운다
     cv2.resizeWindow("live", int(floor.shape[1] * s), int(floor.shape[0] * s))

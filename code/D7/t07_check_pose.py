@@ -12,8 +12,10 @@ if not Path("../D6/robot_io.py").exists():
 sys.path.insert(0, "../D6")  # code/D6 폴더의 robot_io.py를 읽는다
 import robot_io
 
-limits = robot_io.load_limits(Path("../D6/robot.json"))
-# (이름, Y, Z, 속도): 연습 robot.json 값(Z 하한 30, Y -350~350, 속도 100)으로 짠 사례
+# 연습 robot.json 값을 직접 적었다. 실습실 robot.json은 읽지 않는다
+# 순서: 연습 여부, IP, Z 하한 30, 작업 범위 X 250~750 · Y -350~350 · Z 30~400, 속도 상한 100, 제한 시간 60 s, 끝단 자세
+limits = robot_io.Limits(True, None, 30.0, ((250, 750), (-350, 350), (30, 400)), 100.0, 60.0, (180.0, 0.0, 0.0))
+# (이름, Y, Z, 속도): 위 연습 값으로 짠 사례
 cases = [("정상", 260, 200, 80), ("낮음", 98, 22.3, 20), ("범위 밖", -400, 200, 80), ("빠름", 260, 200, 150)]
 for name, y, z, speed in cases:
     pose = robot_io.Pose(680.0, y, z, limits.tool_rotation_deg)

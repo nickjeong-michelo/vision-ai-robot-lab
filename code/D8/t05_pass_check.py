@@ -12,6 +12,6 @@ missing = ____
 if returncode != 0:
     print("멈춤: 종료 코드", returncode)
 elif missing:
-    print(f"멈춤: {', '.join(sorted(missing))}이 만들어지지 않았습니다")
+    print(f"멈춤: 출력 파일이 만들어지지 않았습니다: {', '.join(sorted(missing))}")
 else:
     print("통과")

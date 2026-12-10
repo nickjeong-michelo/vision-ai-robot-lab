@@ -1,7 +1,7 @@
 """D4 실습 — D3 라벨을 학습 파일로 내보낸다. 사진 한 장 = 컬러 + 물체마다 마스크와 클래스 번호.
 
 실행: python 1_export_dataset.py   (code/D4 폴더에서. D3 폴더는 바로 옆 ../D3)
-연습: python 1_export_dataset.py sample   (D3의 python 0_make_sample.py와 2_crop_blobs.py, 3_label_blobs.py, 4_review_labels.py에 sample을 붙여 만든 ../D3/captures/sample의 연습 사진과 라벨을 읽고, 결과를 sample/dataset에 쓴다. 실제 dataset은 건드리지 않는다)
+연습: python 1_export_dataset.py sample   (D3의 python 0_make_sample.py와 2_crop_blobs.py, 3_label_blobs.py에 sample을 붙여 만든 ../D3/captures/sample의 연습 사진과 라벨을 읽고, 결과를 sample/dataset에 쓴다. 실제 dataset은 건드리지 않는다)
 결과: dataset/s000.npz ..., dataset/classes.json, dataset/split.json  (photo_dataset.py 참고)
       dataset/export_report.json  (뺀 사진과 이유, 클래스별 학습·검증용 개수. 제출 파일)
 
@@ -29,9 +29,9 @@ D3_DIR = Path("../D3")
 for name in ("find_objects.py", "2_crop_blobs.py"):
     path = D3_DIR / name
     if not path.exists():
-        raise SystemExit(f"{path}가 없습니다. 터미널이 code/D4 폴더인지 확인하고 `cd code/D4`로 옮긴 뒤 다시 실행하세요. 폴더가 맞으면 D3 파일이 있는지 본다.")
+        raise SystemExit(f"{path.as_posix()}가 없습니다. 터미널이 code/D4 폴더인지 확인하고 `cd code/D4`로 옮긴 뒤 다시 실행하세요. 폴더가 맞으면 D3 파일이 있는지 확인하세요.")
     if "_" * 4 in path.read_text(encoding="utf-8"):
-        raise SystemExit(f"{path}에 채우지 않은 빈칸이 있습니다. D3에서 이 파일의 빈칸을 채운 뒤 다시 실행하세요.")
+        raise SystemExit(f"{path.as_posix()}에 채우지 않은 빈칸이 있습니다. D3에서 이 파일의 빈칸을 채운 뒤 다시 실행하세요.")
 sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 find_objects = importlib.import_module("find_objects").find_objects  # D3 조 값(H_MIN, MIN_AREA) 그대로
 MARGIN = importlib.import_module("2_crop_blobs").MARGIN  # D3에서 자른 것과 같은 여백으로 비교한다

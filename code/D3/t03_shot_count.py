@@ -6,7 +6,7 @@
 import math
 
 classes = 3  # 클래스 수
-per_class = 32  # 클래스마다 모을 덩어리 수 ([N]의 예)
+per_class = 32  # 클래스마다 모을 덩어리 수 (칠판의 목표 개수 TARGET_PER_CLASS의 예)
 per_shot = 5  # 한 장에 놓는 물체 수
 need = classes * per_class
 

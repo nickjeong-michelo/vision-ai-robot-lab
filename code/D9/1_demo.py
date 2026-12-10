@@ -38,7 +38,7 @@ def check_d8() -> None:
         raise SystemExit("../D8/2_run_all.py가 없습니다. code/D9를 code/D8 옆에 두세요.")
     for rel in ("../D8/1_pick_place.py", "../D7/2_move_path.py"):  # D8 4단계가 D7 2_move_path.py를 가져다 쓴다
         if not Path(rel).exists():
-            raise SystemExit(f"{rel}이 없습니다. code/D9를 code/D5~D8 옆에 두세요.")
+            raise SystemExit(f"{rel}가 없습니다. code/D9를 code/D5~D8 옆에 두세요.")
         with Path(rel).open("rb") as f:  # 문자열·주석 안의 ____는 빈칸이 아니다. 코드 이름으로 쓴 것만 센다
             names = [t.string for t in tokenize.tokenize(f.readline) if t.type == tokenize.NAME]
         if "____" in names:

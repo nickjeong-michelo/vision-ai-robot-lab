@@ -17,4 +17,4 @@ for (_, before, _), (name, pos, speed) in itertools.pairwise(path):
     distance = math.dist(before, pos)  # 앞 경유점에서 이 경유점까지 거리 (mm)
     # TODO(빈칸): 예상 시간(s) = 거리 ÷ 속도
     seconds = ____
-    print(f"{name}: 예상 {seconds:.1f} s")
+    print(f"{name}: 거리 {distance:.1f} mm, 예상 {seconds:.1f} s")

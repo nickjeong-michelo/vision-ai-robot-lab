@@ -60,7 +60,8 @@ def main() -> None:
     table = np.zeros((max(classes) + 1, max(classes) + 1), int)  # [정답, 예측], 0번 행 = 오검출
     ious = []
     if (OUT_DIR / "summary.txt").exists():
-        print("주의: results 폴더에 지난 결과가 있고, 이번 실행이 덮어씁니다. 남기려면 지금 멈추고 `ren results results_0.5`처럼 폴더 이름을 바꾼 뒤 다시 실행하세요.")
+        out = OUT_DIR.as_posix()
+        print(f"주의: {out} 폴더에 지난 결과가 있고, 이번 실행이 덮어씁니다. 남기려면 다음부터 실행하기 전에 `mv {out} {out}_0.5`처럼 폴더 이름을 바꿔 두세요.")
     OUT_DIR.mkdir(exist_ok=True)
     for shot in load_split()["val"]:
         color, true_masks, true_labels = load_photo(shot)

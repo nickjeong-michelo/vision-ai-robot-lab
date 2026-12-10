@@ -4,7 +4,7 @@
       python 2_summarize_log.py ../D8/run_log.csv   D8 실행 기록 (시연 열이 없어 모드마다 따로)
 - 완주 = 4단계를 끝까지 갔고, DO 확인이 「아니오」가 아니다. 연습은 DO 순서를 화면 출력으로 대신한다
 - 시간은 결과가 「완주」인 회로 낸다(DO 확인 「아니오」인 회 포함). 멈춘 회는 뒤 단계 시간이 비어 있다
-- 결과는 captures/summary_<파일 이름>.json에도 저장한다 (submit.py가 읽는다). 실패 사례(failure_case)는 처음 멈춘 회이고, 멈춘 회가 없으면 가장 오래 걸린 회다
+- 결과는 captures/summary_<파일 이름>.json에도 저장한다 (submit.py가 읽는다). 실패 사례(failure_case)는 처음 멈춘 회나 DO 순서가 틀린 회이고, 둘 다 없으면 가장 오래 걸린 회다
 """
 
 import csv
@@ -58,9 +58,11 @@ def summarize(name: str, rows: list[dict[str, str]]) -> dict:
         "slowest_stage": "",
         "failure_case": {},
     }
-    stopped = [r for r in rows if r["결과"] != "완주"]
+    stopped = [r for r in rows if r["결과"] != "완주" or r.get("DO 확인") == "아니오"]  # 멈춘 회와 DO 순서가 틀린 회
     if stopped:
-        result["failure_case"] = {"result": stopped[0]["결과"], "reason": stopped[0]["멈춘 이유"], "time": stopped[0].get("시각", "")}
+        first = stopped[0]
+        wrong_do = first["결과"] == "완주"
+        result["failure_case"] = {"result": "DO 순서 틀림" if wrong_do else first["결과"], "reason": "4단계는 끝났지만 DO 확인이 「아니오」" if wrong_do else first["멈춘 이유"], "time": first.get("시각", "")}
 
     if not finished:
         print("완주한 회가 없어 단계별 시간을 내지 않습니다.")

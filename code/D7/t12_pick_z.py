@@ -12,4 +12,4 @@ place_down_z = 40.0 + DOWN_MM  # 놓을 곳 윗면 Z 40.0 mm는 그대로
 pick_z = ____
 for n, z in enumerate(pick_z, 1):
     print(f"{n}회  2번 Z {z:.1f} mm  5번 Z {place_down_z:.1f} mm")
-print("2번 Z가 가장 낮은 회:", pick_z.index(min(pick_z)) + 1, "회")
+print(f"2번 Z가 가장 낮은 회: {pick_z.index(min(pick_z)) + 1}회")

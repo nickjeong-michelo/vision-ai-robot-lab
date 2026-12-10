@@ -547,7 +547,7 @@ def read_now(real: bool, limits: Limits) -> tuple[Pose, tuple[float, ...]]:
 
 
 if __name__ == "__main__":
-    # 강사용 연결 확인: python robot_io.py 192.168.3.88  (로봇은 움직이지 않는다)
+    # 연결 확인: python robot_io.py <로봇 IP>  (로봇은 움직이지 않는다)
     # 상태 포트를 받고, 브리지 스크립트가 접속하면 get_state만 보낸다. 이동 명령은 보내지 않는다
     import sys
 

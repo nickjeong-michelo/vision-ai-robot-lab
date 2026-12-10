@@ -45,7 +45,7 @@ def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
     """한 단계를 실행한다. 통과하면 "", 멈추면 멈춘 이유 한 줄."""
     script = folder / args[0]
     if not script.exists():
-        return f"{script.as_posix()}이 없습니다"
+        return f"{script.as_posix()}가 없습니다"
     if any("_" * 4 in line.split("#")[0] for line in script.read_text(encoding="utf-8").splitlines()):
         return f"{script.as_posix()}에 빈칸(밑줄 4개)이 남아 있습니다. 그 파일의 TODO 빈칸을 먼저 채우세요"
     for out in outputs:
@@ -75,7 +75,7 @@ def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
         return reason
     missing = [out.as_posix() for out in outputs if not out.exists()]
     if missing:
-        return f"{', '.join(missing)}이 만들어지지 않았습니다"
+        return f"출력 파일이 만들어지지 않았습니다: {', '.join(missing)}"
     return ""
 
 

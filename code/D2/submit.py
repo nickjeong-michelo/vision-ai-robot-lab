@@ -97,7 +97,7 @@ def lab3() -> None:
         ok = len(tried) >= 2
         if not ok:
             MISSING.append(f"{name} 바꿔 보기")
-        print(f"  {'통과' if ok else '없음':<4} {name}를 바꿔 본 값 {len(tried)}가지, 개수가 맞은 값 {found[:1] + found[-1:] if found else '-'}")
+        print(f"  {'통과' if ok else '없음':<4} {name} 값을 바꿔 본 것 {len(tried)}가지, 개수가 맞은 값 {found[:1] + found[-1:] if found else '-'}")
 
 
 def lab4() -> None:

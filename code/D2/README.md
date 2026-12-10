@@ -10,7 +10,7 @@ D9 시연은 4단계로 이어서 실행하고, 1단계가 물체를 찾는 검�
 
 - `t01`~`t14`: 16~23줄짜리 짧은 파일이다. 한 파일에 빈칸 한 곳, 개념 하나다. **실행하기 전에** 표의 「실행 전에 말해 볼 것」 칸의 질문에 조원에게 말로 예상한다. 그다음 빈칸(`____`) 한 곳을 채우고 실행해 예상과 비교하고 출력을 보며 「실행 뒤 볼 것」 칸의 질문에 말로 답한다. 정답 코드와 출력은 강사가 슬라이드로 보여 준다. 카메라가 없어도 된다.
 - 번호가 클수록 어렵다. 「난이도」 열: 1 출력 읽기·값 하나 바꾸기, 2 식 하나(산술·비교), 3 함수 호출 하나·인자, 4 조건(`if`·`while`)이나 반복 안에 든 줄, 5 `1_`~`4_` 파일의 빈칸에 옮겨 연결하기.
-- `1_`~`4_`: t파일을 이어 만든 실행 파일이다. `1_`과 `4_`는 카메라로, `2_`와 `3_`은 captures 폴더의 영상으로 실행한다. 빈칸 1~2곳은 앞의 t파일에서 채운 줄과 같다.
+- `1_`~`4_`: t파일을 이어 만든 실행 파일이다. `1_`과 `4_`는 카메라로, `2_`와 `3_`은 captures 폴더의 영상으로 실행한다. `1_`~`3_`의 빈칸은 앞의 t파일에서 채운 줄과 같고, `4_`의 빈칸 두 곳(함수 호출 한 줄, H_MIN을 1 올리는 한 줄)은 t파일에 없는 새 줄이다.
 - **빈 픽셀**: 카메라가 depth를 못 잰 픽셀이다. 값은 NaN이고, 색을 입힌 그림에서는 검게 보인다.
 - **장면 과제**: 실습마다 하나씩 있는 필수 과제다. 우리 조 카메라와 작업대로 재야 답이 나온다. 조마다 답이 다르다.
 - **강사 확인**: 실습이 끝날 때 강사가 조마다 질문 1개를 한다. 조원 누구나 우리 조 파일과 코드로 답할 수 있어야 한다.
@@ -52,14 +52,16 @@ code/D2/
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 4가지를 조별로 확인받는다.
+오늘 18시 전에 아래 6가지를 조별로 확인받는다.
 
 | 제출물 | 해당 실습 |
 |---|---|
-| `objects.png`, `objects.json`: 작업대에 놓은 물체를 모두 찾은 화면과 물체 표 | 실습 3, 4 |
-| `clicks.csv`, `height_summary.json`: 높이 맵으로 잰 물체 높이(자로 잰 값과 비교)와 바닥 높이 다섯 곳 | 실습 2 |
+| `floor_depth.tiff`, `scene_color.png`, `scene_depth.tiff`, `floor_points.json`: 빈 작업대와 물체 장면 사진, 바닥 depth 다섯 곳. `submit.py`의 `TAPE_CENTER_MM`(줄자로 잰 가운데 거리) | 실습 1 |
+| `objects.png`, `objects.json`, `mask.png`: 작업대에 놓은 물체를 모두 찾은 화면과 물체 표, 물체로 본 영역 | 실습 3, 4 |
+| `objects_center.json`, `objects_edge.json`: 물체 하나를 작업대 가운데와 가장자리에 놓고 찾은 표 | 실습 4 |
+| `height_vis.png`, `clicks.csv`, `height_summary.json`: 높이 맵으로 잰 물체 높이(자로 잰 값과 비교)와 바닥 높이 다섯 곳 | 실습 2 |
 | `threshold_log.csv`: H_MIN(물체로 볼 최소 높이)과 MIN_AREA(물체로 볼 최소 면적)를 바꿔 본 값과 찾은 개수 | 실습 3 |
-| `live_log.csv`, `live_a.png`~`live_h.png`: 확인 실험 8칸 | 실습 5 |
+| `live_log.csv`, `live_a.png`~`live_h.png`: 확인 실험 8칸. 그리고 s로 저장한 `live_000.png` 이상 1장(활동 A1) | 실습 5 |
 
 오늘 모든 실습을 끝낸 뒤 `python submit.py`가 맨 끝에 `모두 통과`를 출력하면 끝이다.
 
@@ -95,7 +97,7 @@ python 2_height_map.py sample
 python 3_find_objects.py sample
 ```
 
-> `0_make_sample.py`는 카메라 없이 가짜 영상을 `captures/sample/` 폴더에만 만든다. 명령 끝에 `sample`을 붙이면 `2_height_map.py`, `3_find_objects.py`가 그 영상을 읽고, 결과(`height_vis.png`, `clicks.csv`, `objects.png`, `objects.json`, `threshold_log.csv` 등)도 `captures/sample/`에 쓴다. 실제로 찍은 `captures/` 파일은 건드리지 않고 `submit.py`도 `captures/sample/`을 세지 않는다. 확인받을 결과는 실제 카메라 영상으로 만든다.
+> `0_make_sample.py`는 카메라 없이 연습 영상을 `captures/sample/` 폴더에만 만든다. 명령 끝에 `sample`을 붙이면 `2_height_map.py`, `3_find_objects.py`가 그 영상을 읽고, 결과(`height_vis.png`, `clicks.csv`, `objects.png`, `objects.json`, `threshold_log.csv` 등)도 `captures/sample/`에 쓴다. 실제로 찍은 `captures/` 파일은 건드리지 않고 `submit.py`도 `captures/sample/`을 세지 않는다. 확인받을 결과는 실제 카메라 영상으로 만든다.
 
 3. 실제 영상은 연습과 상관없이 그대로 찍는다. 연습 영상이 `captures/sample/`에만 있어서 `captures` 폴더를 지우지 않아도 되고, `1_capture_pair.py`가 연습 바닥을 쓰는 일도 없다. 연습이 끝나면 `captures/sample` 폴더만 지우면 된다.
 
@@ -150,7 +152,7 @@ python 1_capture_pair.py
 
 6. 터미널에 바닥 depth 다섯 곳(네 구석과 가운데)이 나온다. 같은 값이 captures/floor_points.json에 저장된다. 「빈 픽셀」인 곳이 있으면 그 자리는 카메라가 depth를 못 잰 것이다. 화면에 작업대 밖이 들어왔거나 바닥이 빛을 반사하는 곳이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤, captures/floor_depth.tiff를 지우고 다시 실행한다.
 
-7. captures 폴더에 파일 4개가 있는지 확인한다.
+7. captures 폴더에 위 「실행 결과」의 파일 4개가 있는지 확인한다.
 
 > 다시 실행하면 물체 장면만 새로 찍는다. 바닥 depth 다섯 곳은 실행할 때마다 나온다.
 
@@ -421,7 +423,7 @@ python 3_find_objects.py
 
 - `4_live_find.py`: `3_find_objects.py`의 `find_objects`, `draw`를 불러 쓴다. 카메라로 실시간으로 찍으며 찾은 물체를 화면에 그린다. **3_find_objects.py 빈칸을 먼저 채워야 한다.**
   - `]` 키: H_MIN +1 mm, `[` 키: H_MIN −1 mm(최소 1). 실행 중에만 바뀌고 파일 값은 그대로다.
-  - `s` 키: 지금 화면을 captures/live_000.png, live_001.png …로 저장한다.
+  - `s` 키: 지금 화면을 captures/live_000.png, live_001.png …로 저장한다. 다시 실행하면 이미 있는 가장 큰 번호의 다음 번호부터 저장해서 앞에서 저장한 화면을 덮어쓰지 않는다.
   - `a`~`h` 키: 지금 화면을 captures/live_a.png ~ live_h.png로 저장하고, 찾은 개수·H_MIN·각도를 captures/live_log.csv 끝에 덧붙인다. 같은 실험을 다시 하면 마지막 줄을 쓴다.
   - q 또는 Esc: 끝낸다.
 - `long_side_angle(w, h, angle)`: 실험 b, e에서 각도 값이 어떻게 나오는지 정한다.
@@ -483,14 +485,14 @@ python 4_live_find.py
 
 | 증상 | 확인할 것 |
 |---|---|
-| captures 폴더에 영상이 없다는 메시지 | `cd code/D2`로 code/D2 폴더 안에서 실행했는지(code 폴더에서 `0_make_sample.py`를 실행했으면 code/captures가 따로 생긴다. 지우고 code/D2에서 다시 실행). `1_capture_pair.py`를 먼저 실행했는지. 카메라 없이 연습이면 `0_make_sample.py` 다음 `python 2_height_map.py sample`처럼 `sample`을 붙였는지 |
+| captures 폴더에 영상이 없다는 메시지 | `cd code/D2`로 code/D2 폴더 안에서 실행했는지(code 폴더에서 `1_capture_pair.py`를 실행했으면 code/captures가 따로 생긴다. 지우고 code/D2에서 다시 실행). `1_capture_pair.py`를 먼저 실행했는지. 카메라 없이 연습이면 `0_make_sample.py` 다음 `python 2_height_map.py sample`처럼 `sample`을 붙였는지 |
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다 |
 | `python submit.py`가 `없음`이나 `범위 밖`을 낸다 | 그 줄의 파일을 만드는 스크립트를 실행했는지. 값은 `submit.py` 맨 위 변수에 숫자로 넣었는지 |
 | 물체를 하나도 못 찾는다 | H_MIN이 물체보다 크지 않은지. 바닥을 찍을 때 물체가 놓여 있지 않았는지 |
 | 작업대 넓은 곳이 물체로 잡힌다 | 카메라나 작업대가 움직였는지(바닥 다시 찍기). H_MIN이 바닥 노이즈보다 작지 않은지 |
 | 물체 하나가 여러 조각으로 나온다 | mask.png에서 물체 안에 검은 구멍이 있는지. 반사가 심하거나 반투명한 물체인지. 큰 조각 안쪽에 들어간 조각은 `inside_larger`가 빼지만, 나란히 나뉜 조각은 그대로 남는다 |
 | 물체 두 개가 하나로 나온다 | 물체가 닿아 있는지. 떨어뜨려 놓는다 |
-| `ModuleNotFoundError: No module named '3_find_objects'` | code/D2 폴더 안에서 `python 4_live_find.py`로 실행했는지 |
+| `captures/floor_depth.tiff가 없습니다` | code/D2 폴더 안에서 실행했는지, `1_capture_pair.py`로 바닥을 먼저 찍었는지 |
 | 4_live_find.py가 NameError로 멈추거나 「빈칸이 남았습니다」를 낸다 | 4_live_find.py 빈칸 1, 2와 3_find_objects.py 빈칸 1, 2를 모두 채웠는지 |
 
 ## 마무리

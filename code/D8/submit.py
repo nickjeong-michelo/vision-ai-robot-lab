@@ -55,11 +55,11 @@ def lesson1(pick: list[dict[str, str]]) -> None:
     rows = [r for r in pick if r["mode"] == "practice" and r["completed"] == "true"]
     check("captures/pick_place_log.csv에 연습 완주 줄", bool(rows))
     if rows:
-        r = rows[-1]
+        r = rows[0]  # 실습 1에서 처음 완주한 줄. 뒤 실습의 장면·60 mm 실행 줄은 우리 조 경로가 아니다
         ok = row_ok(r) and is_num(r["expected_do_on_s"], 0, 600)
         check("DO 켠·끈 경유점 번호(1~6), 2번 Z, DO 켜져 있을 예상 시간", True, ok)
         if ok:
-            print(f"    마지막 연습 줄: DO 켬 {r['do_on_waypoint']}번, 끔 {r['do_off_waypoint']}번, 2번 Z {float(r['grip_z_mm']):.1f} mm, DO 켜져 있을 예상 {float(r['expected_do_on_s']):.1f} s")
+            print(f"    첫 연습 완주 줄: DO 켬 {r['do_on_waypoint']}번, 끔 {r['do_off_waypoint']}번, 2번 Z {float(r['grip_z_mm']):.1f} mm, DO 켜져 있을 예상 {float(r['expected_do_on_s']):.1f} s")
 
 
 def lesson2(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
@@ -74,7 +74,7 @@ def lesson2(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
             print("    5장면 평균: " + " / ".join(f"{s} {a:.1f}" for s, a in zip(STAGES, avg)) + f" s   가장 오래 걸린 단계: {STAGES[avg.index(max(avg))]}")
             practice = [r for r in pick if r["mode"] == "practice" and r["completed"] == "true"]
             if practice:
-                print(f"    실습실 1회 예상: {sum(avg[:3]) + float(practice[-1]['expected_total_s']) + 1.0:.1f} s")
+                print(f"    실습실 1회 예상: {sum(avg[:3]) + float(practice[0]['expected_total_s']) + 1.0:.1f} s")
 
 
 def lesson3(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
@@ -104,7 +104,8 @@ def lesson4(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
     near = [r for r in pick if r["completed"] == "true" and abs(((float(r["object_x_mm"]) - float(r["place_x_mm"])) ** 2 + (float(r["object_y_mm"]) - float(r["place_y_mm"])) ** 2) ** 0.5 - 60) < 1.0]
     check("pick_place_log.csv에 놓을 곳과 60 mm 떨어진 완주 줄", bool(near))
     d5, place = Path("../D5/2_pick_target.py"), Path("../D7/place.json")
-    check("되돌림: D5 TARGET = 1", d5.exists(), d5.exists() and re.search(r"^TARGET\s*=\s*1\b", d5.read_text(encoding="utf-8"), re.M) is not None)
+    target = re.search(r"^TARGET\s*=\s*(\d+)\b", d5.read_text(encoding="utf-8"), re.MULTILINE) if d5.exists() else None
+    check("되돌림: D5 TARGET이 망가뜨린 값 9가 아닌 정수", d5.exists(), target is not None and int(target.group(1)) != 9)
     check("되돌림: D6 T_base_cam.json", Path("../D6/T_base_cam.json").exists())
     check("되돌림: D7 place.json y_mm가 -400이 아님", place.exists(), place.exists() and json.loads(place.read_text(encoding="utf-8")).get("y_mm") != -400)
     check("되돌림: D7 place.json이 연습 값(X 680.0, Y 260.0)", place.exists(), place.exists() and place_restored(json.loads(place.read_text(encoding="utf-8"))))

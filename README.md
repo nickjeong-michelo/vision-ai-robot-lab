@@ -14,6 +14,17 @@
 | D8 | [code/D8](code/D8/README.md) | 4단계: 그리퍼 통합 |
 | D9 | [code/D9](code/D9/README.md) | 통합 시연 |
 
+## 필요한 것
+
+실습 노트북에는 아래가 미리 설치돼 있다. D1 아침에 설치가 아니라 확인만 한다(D1 README 「0. 준비」).
+
+- 64비트 Python 3.10 또는 3.11. Mech-Eye Python API가 3.11까지만 된다. 3.12 이상만 있으면 3.11을 따로 깔고, 안내의 `python`을 모두 `py -3.11`로 바꿔 친다(D1 README 0-1).
+- Mech-Eye SDK(Mech-Eye Viewer 포함)와 패키지 `MechEyeAPI`(2.x), `opencv-python`, `numpy`(D1 README 0-2, 0-3).
+- D4부터 GPU판 `torch`, `torchvision`. D4 실습 1에서 설치한다(D4 README).
+- Git(저장소 받기와 매일 아침 고친 내용 받기).
+
+명령은 Windows PowerShell에 친다. 안내의 명령 칸 이름이 `bash`로 보여도 PowerShell에 그대로 친다.
+
 ## 처음 한 번: 저장소 받기
 
 D1 아침에 노트북마다 한 번 한다.
@@ -37,9 +48,32 @@ git stash pop
 
 - 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」를 출력한다. 오류가 아니니 무시하고 다음 줄로 간다.
 - `git stash pop`에서 충돌(conflict)이 나면 강사가 같은 파일을 고친 것이다. 직접 풀지 말고 강사에게 말한다.
-- 찍은 사진과 depth(`captures/`), 학습한 모델(`*.pt`), 데이터셋(`dataset/`)은 `.gitignore`에 들어 있어 저장소에 올라가지 않는다. 조원에게 나눌 때는 강사 안내를 따른다.
+- 찍은 사진과 depth(`captures/`), 학습한 모델(`*.pt`), 데이터셋(`dataset/`), 날마다 만드는 결과 파일(`labels/`, `target.json`, `robot.json`, `run_log.csv` 같은 것)은 `.gitignore`에 들어 있어 저장소에 올라가지 않고 `git pull`과도 부딪히지 않는다. 조원에게 나눌 때는 강사 안내를 따른다.
+
+## 폴더 구조
+
+날마다 앞 날 폴더의 파일을 `../D3/find_objects.py`, `../D6/robot.json`처럼 읽는다. `code/` 안의 폴더 이름과 위치를 바꾸지 않는다.
+
+| 만드는 날 | 파일 | 쓰는 날 |
+|---|---|---|
+| D3 | 클래스별로 나눈 덩어리 사진(`labels/`) | D4 |
+| D4 | 학습한 모델 `model.pt` | D5부터(복사해서 쓴다) |
+| D5 | 목표 물체 `target.json` | D6 |
+| D6 | 로봇 좌표 `base_target.json`, 로봇 설정 `robot.json`, `robot_io.py` | D7, D8 |
+| D7 | 놓을 곳 `place.json` | D8 |
+| D8 | 실행 기록 `run_log.csv` | D9 |
+
+## 카메라·로봇 없이 연습
+
+카메라와 로봇은 조에 1대다. 차례를 기다리는 동안에는 연습 파일로 같은 실습을 한다. 대부분의 날은 `python 0_make_sample.py`로 연습 영상을 만들고, 실행 명령 끝에 `sample`을 붙인다(예: `python 2_pick_target.py sample`). 연습 결과는 `captures/sample/`처럼 따로 생겨 실제로 찍은 파일을 건드리지 않는다. 명령은 날마다 조금 다르니 그날 README를 따른다.
+
+## 잘 안 될 때
+
+날마다 README 맨 아래 「잘 안 될 때」 표에 오류 문구별로 할 일이 있다. 표에 없는 오류는 메시지 전체를 복사해 강사에게 보여 준다.
 
 ## 큰 파일
 
+- Mech-Eye SDK: 실습 노트북에 이미 깔려 있다. 없을 때만 강사에게 알리고 받는다(설치 파일이 커서 수업 시간 안에 끝나지 않는다).
+- GPU판 torch: D4 실습 1에서 설치한다. 설치 파일이 커서 인터넷이 느리면 오래 걸린다.
 - 사전학습 가중치(약 170 MB): D4에서 처음 학습할 때 torchvision이 인터넷에서 받는다.
 - 예비 model.pt와 예비 라벨 데이터: D4 학습이 안 됐을 때 쓴다. 저장소에는 없고 강사가 나눠 준다. 둘 위치는 D4·D5 README에 적혀 있다.
