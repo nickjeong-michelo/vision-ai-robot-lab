@@ -60,7 +60,7 @@ def save_model(model: torch.nn.Module, classes: dict[int, str]) -> None:
 def load_model(dev: torch.device) -> tuple[torch.nn.Module, dict[int, str]]:
     """2_train_maskrcnn.py가 저장한 model.pt를 읽는다. (모델, 클래스 번호 → 이름)."""
     if not MODEL_PATH.exists():
-        raise SystemExit(f"{MODEL_PATH.as_posix()}가 없습니다. 2_train_maskrcnn.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
+        raise SystemExit(f"{MODEL_PATH.as_posix()}가 없습니다. 2_train_maskrcnn.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요.")
     saved = torch.load(MODEL_PATH, map_location=dev)
     classes = {int(k): name for k, name in saved["classes"].items()}
     model = build_model(max(classes) + 1, pretrained=False)

@@ -66,7 +66,7 @@ def main() -> None:
     if not todo:
         if any(LABEL_DIR.rglob("*.npz")) or any(EXCLUDE_DIR.glob("*.npz")):
             raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 남은 덩어리가 없습니다. 이미 모두 라벨링했습니다. 4_review_labels.py{' sample' if PRACTICE else ''}로 점검하세요.")
-        raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 덩어리가 없습니다. cd code/D3 폴더에서 2_crop_blobs.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
+        raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 덩어리가 없습니다. cd code/D3 폴더에서 2_crop_blobs.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요.")
 
     print("키: " + ", ".join(f"{k}={name}" for k, name in CLASSES.items()) + ", x=제외, z=되돌리기, q=끝")
     moved: list[tuple[Path, Path]] = []  # (원래 자리, 옮긴 자리)

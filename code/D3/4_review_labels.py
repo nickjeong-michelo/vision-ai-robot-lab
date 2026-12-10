@@ -45,7 +45,7 @@ def sheet(paths: list[Path]) -> np.ndarray:
 
 def main() -> None:
     if not LABEL_DIR.is_dir():
-        raise SystemExit(f"{LABEL_DIR.as_posix()} 폴더가 없습니다. 3_label_blobs.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
+        raise SystemExit(f"{LABEL_DIR.as_posix()} 폴더가 없습니다. 3_label_blobs.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요.")
     OUT_DIR.mkdir(exist_ok=True)
     folders = sorted(d for d in LABEL_DIR.iterdir() if d.is_dir())
     if EXCLUDE_DIR.is_dir():
