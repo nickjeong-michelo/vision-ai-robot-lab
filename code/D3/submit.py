@@ -3,8 +3,7 @@
 실행: python submit.py   (code/D3 폴더에서. 카메라는 쓰지 않고 captures, blobs, labels, excluded, review 폴더만 읽는다)
 """
 
-import math
-import re
+import math, re
 from collections import Counter
 from pathlib import Path
 

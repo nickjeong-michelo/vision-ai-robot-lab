@@ -45,7 +45,7 @@ def save_row(kind, u0, v0, u1, v1, z, valid_pct):
         writer = csv.DictWriter(f, fieldnames=LOG_FIELDS)
         if new:
             writer.writeheader()
-        row = {"name": NAME, "shot": SHOT, "kind": kind, "u0": u0, "v0": v0, "u1": u1, "v1": v1, "z_mm": round(float(z), 1), "valid_pct": valid_pct}
+        row = dict(name=NAME, shot=SHOT, kind=kind, u0=u0, v0=v0, u1=u1, v1=v1, z_mm=round(float(z), 1), valid_pct=valid_pct)
         writer.writerow(row)
 
 
