@@ -74,7 +74,7 @@ code/D1/
 
 `python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. 높이 오차, 빈 픽셀 비율, 노이즈 중앙값은 `submit.py`가 파일에서 읽어 출력한다.
 
-0-1~0-3은 수업 전에 해 둔다. 설치 파일이 커서 수업 시간 10분 안에 끝나지 않는다. 0-5에 쓰는 Git도 수업 전에 깔아 둔다. 수업 시간에는 0-1의 버전 확인, 0-3의 `pip show` 확인, 0-4, 0-5를 한다.
+실습 노트북에는 Python, Mech-Eye SDK(Viewer 포함), 패키지가 이미 설치돼 있다. 수업 시간에는 0-1의 버전 확인, 0-2의 Viewer 확인, 0-3의 `pip show` 확인, 0-4, 0-5를 한다. 0-1~0-3의 설치 명령은 확인에서 빠진 것이 나왔을 때만 쓰고, 그때는 먼저 강사에게 알린다(설치 파일이 커서 수업 시간 10분 안에 끝나지 않는다). 0-5에 쓰는 Git이 없으면 수업 전에 깔아 둔다.
 
 ### 0-1. Python 버전 확인
 
@@ -100,29 +100,33 @@ py -3.11 --version
 
 > 주의: 3.12 이상에서 `pip install MechEyeAPI`를 하면 오류 없이 옛 1.x 판이 깔린다. 이 판은 패키지 이름이 달라 `import mecheye`가 `ModuleNotFoundError`로 멈춘다.
 
-### 0-2. Mech-Eye SDK 설치
+### 0-2. Mech-Eye SDK 확인
 
-1. Mech-Mind 다운로드 센터에서 Mech-Eye SDK 설치 파일을 받아 설치한다. Mech-Eye Viewer도 함께 설치된다.
+시작 메뉴에 Mech-Eye Viewer가 있으면 SDK가 설치돼 있다. 판은 맞추지 않는다. 노트북에 깔린 판을 그대로 쓴다.
+
+Viewer가 없을 때만 강사에게 알린 뒤 Mech-Mind 다운로드 센터에서 Mech-Eye SDK 설치 파일을 받아 설치한다. Mech-Eye Viewer도 함께 설치된다.
 
 ```text
 https://downloads.mech-mind.com
 ```
 
-설치할 SDK 버전은 강사가 수업 전에 공지한 판이다. 공지를 못 받았으면 설치하기 전에 강사에게 묻는다. MechEyeAPI(0-3)의 판도 SDK 판과 같이 공지받는다.
+### 0-3. 패키지 확인
 
-### 0-3. 패키지 설치
+설치된 판을 확인한다. `Version:` 줄이 2로 시작하면 이미 설치된 것이니 설치 명령은 건너뛴다.
+
+```bash
+python -m pip show MechEyeAPI
+```
+
+「Package(s) not found」가 나오면 설치한다. 판은 붙이지 않는다.
 
 ```bash
 python -m pip install MechEyeAPI opencv-python numpy
 ```
 
-강사가 MechEyeAPI 판을 공지했으면 판을 붙여 설치한다. 예: `python -m pip install MechEyeAPI==2.6.0 opencv-python numpy`(2.6.0은 형식을 보이는 예다. 공지한 판을 쓴다). 공지가 없으면 위 명령 그대로 설치한다.
+`opencv-python`, `numpy`가 없을 때도 같은 명령을 쓴다(`python -m pip show opencv-python numpy`로 확인).
 
-설치된 판을 확인한다. `Version:` 줄이 2로 시작해야 한다. 1로 시작하면 Python이 3.12 이상이다. 0-1로 돌아간다.
-
-```bash
-python -m pip show MechEyeAPI
-```
+`Version:` 줄이 1로 시작하면 Python이 3.12 이상이다. 0-1로 돌아간다.
 
 ### 0-4. 카메라 연결 확인
 
