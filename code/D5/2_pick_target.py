@@ -1,6 +1,6 @@
 """D5 실습 — 섞어 놓은 장면에서 모델로 물체를 찾고, 목표 물체 하나의 (u, v, Z, 각도)를 target.json에 저장한다.
 
-Project ⑦ 1단계(vision 검출). D6 좌표변환이 target.json을 읽는다.
+픽앤플레이스 1단계(vision 검출). D6 좌표변환이 target.json을 읽는다.
 실행: python 2_pick_target.py   (1_capture_scene.py를 먼저 실행한다)
 연습: python 2_pick_target.py sample   (카메라 없이. python 0_make_sample.py 번호로 만든 captures/sample의 연습 장면을 쓰고, 결과 파일도 모두 captures/sample 폴더에 쓴다. D6는 python 2_to_base.py sample로 그 target.json을 읽는다)
 준비: 조에서 고른 model.pt를 code/D5 폴더에 복사한다. TARGET을 목표 물체의 클래스 번호로 고친다.
