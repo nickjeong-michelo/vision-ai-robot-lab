@@ -105,7 +105,7 @@ python 4_review_labels.py sample
 
 2. 연습 때문에 미리 지울 것은 없다. 촬영 노트북은 그대로 `1_capture_shots.py`를 실행하고, 조 사진을 받는 노트북은 받은 captures를 그대로 복사한다. 연습 사진은 `captures/sample/`에만 있어서 조 사진과 섞이지 않고, `1_capture_shots.py`가 연습 바닥을 쓰는 일도 없다. 연습이 끝나면 `captures/sample` 폴더만 지우면 된다.
 
-> 연습 사진과 라벨은 D4에 쓰지 않는다. 조 사진을 아직 받지 못했거나 라벨링이 덜 끝났으면 D4 README 0에 적힌 강사의 예비 라벨 데이터로 D4를 시작한다.
+> 연습 사진과 라벨로 D4를 학습까지 이어 갈 수 있다. D4 폴더에서 `python 1_export_dataset.py sample`, `python 2_train_maskrcnn.py sample`, `python 3_evaluate.py sample`을 치면 `captures/sample`의 연습 라벨을 읽고 결과(dataset, model.pt, train_log.csv, results)를 `code/D4/sample` 폴더에만 만든다(D4 README 0 「연습」). 실제 dataset과 model.pt는 건드리지 않는다. 조 사진을 아직 받지 못했거나 라벨링이 덜 끝나 실제 D4를 해야 하면 D4 README 0에 적힌 강사의 예비 라벨 데이터로 D4를 시작한다.
 
 ### 0-3. 안전
 

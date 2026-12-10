@@ -9,8 +9,6 @@
   처음 학습할 때 사전학습 가중치(약 170 MB)를 인터넷에서 받는다.
 """
 
-from pathlib import Path
-
 import numpy as np
 import torch
 from torchvision.models.detection import (
@@ -20,7 +18,9 @@ from torchvision.models.detection import (
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from torchvision.models.detection.mask_rcnn import MaskRCNNPredictor
 
-MODEL_PATH = Path("model.pt")
+from photo_dataset import PRACTICE, WORK_DIR  # 연습(sample)이면 sample 폴더
+
+MODEL_PATH = WORK_DIR / "model.pt"  # 연습(sample)이면 sample/model.pt. 실제 model.pt는 건드리지 않는다
 SCORE_MIN = 0.5  # 이 점수보다 낮은 검출은 버린다 (0~1)
 # 두 마스크가 작은 쪽 넓이의 이 비율 이상 겹치면 같은 물체로 보고 점수 낮은 쪽을 버린다 (0~1).
 # 모델은 클래스마다 따로 겹침을 걸러서, 한 물체를 두 클래스로 찾으면 둘 다 남는다. 붙어 놓인 다른 물체끼리는
@@ -60,7 +60,7 @@ def save_model(model: torch.nn.Module, classes: dict[int, str]) -> None:
 def load_model(dev: torch.device) -> tuple[torch.nn.Module, dict[int, str]]:
     """2_train_maskrcnn.py가 저장한 model.pt를 읽는다. (모델, 클래스 번호 → 이름)."""
     if not MODEL_PATH.exists():
-        raise SystemExit("model.pt가 없습니다. 2_train_maskrcnn.py를 먼저 실행하세요.")
+        raise SystemExit(f"{MODEL_PATH.as_posix()}가 없습니다. 2_train_maskrcnn.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
     saved = torch.load(MODEL_PATH, map_location=dev)
     classes = {int(k): name for k, name in saved["classes"].items()}
     model = build_model(max(classes) + 1, pretrained=False)

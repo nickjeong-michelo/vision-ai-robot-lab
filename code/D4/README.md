@@ -39,7 +39,7 @@ D9 시연의 1단계 검출은 오늘 만든 model.pt로 물체를 찾는다.
 
 ### 폴더 배치
 
-1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D4는 code/D3 옆에 이미 있다. D4 스크립트는 ../D3의 labels, captures, blobs, excluded 폴더와 find_objects.py, 2_crop_blobs.py를 읽는다.
+1. 저장소 폴더에서 `git pull`을 실행해 강사가 고친 내용을 받는다. code/D4는 code/D3 옆에 이미 있다. D4 스크립트는 ../D3의 labels, captures, blobs, excluded 폴더와 find_objects.py, 2_crop_blobs.py를 읽는다. 명령 끝에 `sample`을 붙이면(연습) ../D3/captures/sample의 연습 사진과 라벨을 읽는다.
 
 ```text
 code/
@@ -54,6 +54,24 @@ code/
 > 예비 라벨 데이터와 예비 model.pt는 강사가 나눠 준다. 받은 `captures`(floor_depth.tiff 포함)와 `labels` 폴더는 code/D3 안에 두고(`1_export_dataset.py`가 ../D3에서 읽는다), `blobs`와 `excluded` 폴더도 받았으면 같은 곳에 둔다. 받은 model.pt는 code/D4 폴더에 둔다(`detector.py`의 MODEL_PATH가 읽는 위치).
 >
 > 예비 model.pt만 받았어도 실습 2의 `python 1_export_dataset.py`는 해야 한다. `3_evaluate.py`는 그 명령이 만드는 `dataset` 폴더(검증용 사진)를 읽는다. 없으면 「dataset/split.json이 없습니다」로 멈춘다. 예비 model.pt를 쓰면 `train_log.csv`가 없어 `python submit.py`의 실습 3 항목이 「없음」으로 나온다. 이 항목을 어떻게 확인받을지는 강사가 정한다.
+
+### 연습: D3 연습 라벨로 학습까지 해 보기
+
+카메라나 조 라벨이 아직 없을 때, 또는 실습 전에 흐름을 먼저 해 보고 싶을 때 쓴다. D3에서 연습 사진과 라벨을 만들었으면(D3 README 실습 3의 `python 0_make_sample.py`, `python 2_crop_blobs.py sample`, `python 3_label_blobs.py sample`) 명령 끝에 `sample`을 붙여 D4를 끝까지 돌린다. `sample`을 안 붙인 명령은 실제 D3 라벨과 `dataset`, `model.pt`를 쓴다.
+
+```bash
+cd code/D4
+python 1_export_dataset.py sample
+python 2_train_maskrcnn.py sample
+python 3_evaluate.py sample
+```
+
+- `1_export_dataset.py sample`은 ../D3/captures/sample의 사진, blobs, labels, excluded를 읽고 결과(`dataset`의 사진, classes.json, split.json, export_report.json)를 `sample/dataset`에 쓴다.
+- `2_train_maskrcnn.py sample`은 `sample/dataset`으로 학습해 `sample/model.pt`와 `sample/train_log.csv`에 저장한다. GPU가 없으면 `python 2_train_maskrcnn.py sample --cpu`로 돌린다(매우 느리다).
+- `3_evaluate.py sample`은 `sample/model.pt`와 `sample/dataset`을 읽고 결과를 `sample/results`에 쓴다.
+- 연습 결과는 `sample` 폴더 안에만 생긴다. 실제 `dataset`, `model.pt`, `train_log.csv`, `results`는 건드리지 않고, D5가 읽는 `model.pt`(code/D4 폴더의 것)도 그대로다. `python submit.py`는 `sample` 폴더를 읽지 않아 연습은 제출물로 세지 않는다.
+- 연습이 끝나면 `code/D4/sample` 폴더만 지우면 된다. D3의 연습 사진과 라벨은 `code/D3/captures/sample` 안에 있다.
+- 연습 `model.pt`는 연습용이다. D5에는 연습이 아닌 실행으로 만든 `model.pt`나 강사의 예비 `model.pt`를 쓴다.
 
 ### 오늘 확인받을 것
 
@@ -472,14 +490,14 @@ D5에서 목표가 아닌 물체로 가면 위험하다. 정밀도와 재현율 
 | 확인 명령이 False | CPU판이 깔렸다. python -m pip uninstall -y torch torchvision 후 실습 1의 3번 설치 명령으로 다시 설치한다 |
 | 2_train_maskrcnn.py가 「GPU 없이는 학습하지 않습니다」로 멈춘다 | 위 줄과 같다. torch를 다시 설치한다. GPU가 없는 노트북이면 강사에게 알린다 |
 | CUDA out of memory | 먼저 강사에게 알린다. 강사가 허락하면 2_train_maskrcnn.py의 BATCH를 1로 바꿔 다시 실행한다 |
-| ../D3에 … labels 폴더가 없습니다 | code/D4가 code/D3 옆에 있는지. D3 라벨링을 끝냈는지 |
+| 「…floor_depth.tiff나 …labels 폴더가 없습니다」 | code/D4가 code/D3 옆에 있는지. D3 라벨링을 끝냈는지. 연습(`sample`)이면 D3에서 `python 0_make_sample.py`, `python 2_crop_blobs.py sample`, `python 3_label_blobs.py sample`을 먼저 했는지 |
 | `python D4/1_export_dataset.py`가 `No module named 'find_objects'`로 멈추거나 「../D3/find_objects.py가 없습니다」가 나온다. 「can't open file」도 같은 원인이다 | 터미널이 code/D4 폴더가 아니다. 저장소 맨 위 폴더에서는 `cd code/D4`, code 폴더에서는 `cd D4`로 옮긴 뒤 다시 실행한다 |
 | 「../D3/… 에 채우지 않은 빈칸이 있습니다」 | D3의 find_objects.py나 2_crop_blobs.py에 빈칸이 남았다. D3에서 그 파일의 빈칸을 채운 뒤 다시 실행한다 |
-| 「dataset/split.json이 없습니다」 | `python 1_export_dataset.py`를 아직 실행하지 않았다. 예비 model.pt를 받았어도 이 명령은 먼저 해야 한다 |
+| 「dataset/split.json이 없습니다」 (연습이면 「sample/dataset/split.json이 없습니다」) | `python 1_export_dataset.py`(연습은 `python 1_export_dataset.py sample`)를 아직 실행하지 않았다. 예비 model.pt를 받았어도 이 명령은 먼저 해야 한다. `sample`을 붙인 3_evaluate.py는 sample 폴더의 dataset만 읽는다 |
 | 「학습용과 검증용 사진이 모두 있어야 합니다」 | D3 사진이 너무 적어 검증용 사진(5장마다 1장)이 없다. `dataset`의 학습 파일을 지웠으니 `2_train_maskrcnn.py`는 하지 말고 D3 사진을 더 찍어 `1_export_dataset.py`부터 다시 한다 |
 | 다시 찾은 덩어리 N개, 라벨 M개. … 로 빠진 사진이 많다 | find_objects.py의 H_MIN, MIN_AREA를 D3 라벨링 때 값으로 되돌린다 |
 | NameError: name '____' is not defined | t파일이나 3_evaluate.py 빈칸을 아직 채우지 않았다 |
-| model.pt가 없습니다 | 2_train_maskrcnn.py가 끝까지 돌았는지. code/D4 폴더에서 실행했는지 |
+| model.pt가 없습니다 (연습이면 「sample/model.pt가 없습니다」) | 2_train_maskrcnn.py(연습은 `python 2_train_maskrcnn.py sample`)가 끝까지 돌았는지. code/D4 폴더에서 실행했는지. 3_evaluate.py에 `sample`을 붙였으면 sample 폴더의 model.pt를 읽는다 |
 | 가중치 내려받기 실패 | 인터넷 연결. 강사가 준 maskrcnn_resnet50_fpn_coco-bf2d0c1e.pth를 사용자 폴더(%USERPROFILE%) 아래 .cache → torch → hub → checkpoints 폴더에 넣는다. 폴더가 없으면 명령 프롬프트는 `mkdir %USERPROFILE%\.cache\torch\hub\checkpoints`, 파워셸은 `mkdir $env:USERPROFILE\.cache\torch\hub\checkpoints`로 만든다. `.cache`의 점을 빼지 않는다 |
 
 ## 마무리

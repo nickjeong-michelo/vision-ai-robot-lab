@@ -5,14 +5,19 @@ dataset 폴더:
   classes.json  클래스 번호와 이름 (D3 labels 폴더 이름에서 읽은 것)
   split.json    학습용(train)·검증용(val) 사진 이름
   export_report.json  뺀 사진과 이유, 클래스별 개수 (읽지 않는다. 제출 파일)
+
+연습(명령 끝에 sample): dataset, model.pt, train_log.csv, results를 모두 sample 폴더 안에 만들고 읽는다. 실제 파일은 건드리지 않는다.
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
-DATA_DIR = Path("dataset")
+PRACTICE = "sample" in sys.argv[1:]  # D3 연습 라벨로 연습: 실제 dataset, model.pt, train_log.csv, results는 건드리지 않는다. 2_train_maskrcnn.py의 --cpu와 같이 줘도 sample을 놓치지 않게 자리를 따지지 않는다
+WORK_DIR = Path("sample") if PRACTICE else Path(".")  # dataset, model.pt, train_log.csv, results가 있는 곳
+DATA_DIR = WORK_DIR / "dataset"
 
 
 def read_json(name: str):
@@ -20,7 +25,7 @@ def read_json(name: str):
     path = DATA_DIR / name
     if not path.exists():
         raise SystemExit(
-            f"{path}가 없습니다. code/D4 폴더에서 python 1_export_dataset.py를 먼저 실행하세요. "
+            f"{path}가 없습니다. code/D4 폴더에서 python 1_export_dataset.py{' sample' if PRACTICE else ''}를 먼저 실행하세요. "
             "예비 model.pt를 받았어도 이 단계는 필요합니다."
         )
     return json.loads(path.read_text(encoding="utf-8"))

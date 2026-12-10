@@ -1,22 +1,21 @@
 """D4 실습 — 학습에 쓰지 않은 검증용 사진(val)으로 model.pt를 확인한다.
 
 실행: python 3_evaluate.py   (2_train_maskrcnn.py를 먼저 실행한다)
+연습: python 3_evaluate.py sample   (python 2_train_maskrcnn.py sample이 만든 sample/model.pt와 sample/dataset을 읽고, 결과도 sample/results에 쓴다. 실제 model.pt와 results는 건드리지 않는다)
 결과: 화면과 results/summary.txt에 정검출·오분류·미검출·오검출 수와 표,
       results/s004.png ...에 사진마다 결과 그림
 그림의 선 색: 초록 = 정검출, 주황 = 오분류, 빨강 = 오검출(모델만 찾음), 파랑 = 미검출(정답에만 있음)
 선 옆 글자: 모델이 낸 클래스 번호와 점수. 놓친 물체는 정답 클래스 번호.
 """
 
-from pathlib import Path
-
 import cv2
 import numpy as np
 
 from detector import detect, device, load_model
-from photo_dataset import load_photo, load_split
+from photo_dataset import WORK_DIR, load_photo, load_split
 
 IOU_MIN = 0.5  # 모델 마스크가 정답 마스크와 IoU(겹친 정도, 0~1)가 이 값 이상이어야 같은 물체로 본다
-OUT_DIR = Path("results")
+OUT_DIR = WORK_DIR / "results"  # 연습(sample)이면 sample/results
 GREEN, ORANGE, RED, BLUE = (0, 160, 0), (0, 120, 255), (0, 0, 220), (220, 80, 0)
 
 
@@ -98,7 +97,7 @@ def main() -> None:
     text = "\n".join(lines)
     print(text)
     (OUT_DIR / "summary.txt").write_text(text + "\n", encoding="utf-8")
-    print(f"그림: {OUT_DIR}/ 폴더")
+    print(f"그림: {OUT_DIR.as_posix()}/ 폴더")
 
 
 if __name__ == "__main__":

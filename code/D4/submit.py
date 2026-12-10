@@ -1,6 +1,6 @@
 """D4 제출 확인 — 오늘 낼 파일이 있는지 보고, 파일에서 읽은 값을 요약한다.
 
-실행: python submit.py   (code/D4 폴더에서)
+실행: python submit.py   (code/D4 폴더에서. 연습(sample 폴더)의 dataset, model.pt, train_log.csv, results는 읽지 않고 세지 않는다)
 - 손으로 적거나 재서 넣을 값은 없다. 모든 값은 스크립트가 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 """
