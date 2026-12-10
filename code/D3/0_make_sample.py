@@ -3,6 +3,8 @@
 물체 3종(상자, 원통, 판)을 사진마다 다른 자리·각도로 놓은 사진 8장을 만든다.
 - 6번 사진: 상자와 판이 맞붙어 있다 (덩어리 하나로 잡힌다)
 - 7번 사진: 상자 하나가 화면 왼쪽 가장자리에 잘려 있다
+- 사진마다 상자·원통 색을 흐리게 칠한 종이 조각 5장이 바닥에 붙어 있다. 높이가 없어 depth로는 덩어리가 안 되지만 컬러로는 물체처럼 보인다
+  (D4 연습에서 모델이 이 종이를 낮은 점수로 찾아, SCORE_MIN을 바꾸면 오검출 수가 달라진다)
 실행: python 0_make_sample.py
 결과: captures/sample/floor_depth.tiff, captures/sample/color_000.png ~ color_007.png, captures/sample/depth_000.tiff ~ depth_007.tiff
 연습: python 2_crop_blobs.py sample → python 3_label_blobs.py sample → python 4_review_labels.py sample (연습 덩어리, 라벨, 점검 그림도 captures/sample 폴더 안에 만든다)
@@ -28,6 +30,8 @@ KINDS = {
     "원통": ("circle", (150, 150), 45.0, (190, 120, 40)),
     "판": ("rect", (260, 80), 12.0, (60, 160, 60)),
 }
+DECOYS = [("상자", 0.3), ("원통", 0.3), ("상자", 0.35), ("상자", 0.4), ("상자", 0.45)]  # 종이 조각: (닮은 물체, 색을 바닥 회색 170으로 섞는 비율)
+DECOY_GAP = 200  # px. 종이 조각 중심을 물체·다른 조각 중심과 이만큼 떨어뜨린다
 # 일부러 넣는 경우: 사진 번호: [(이름, 중심, 각도)]
 FIXED = {
     6: [("상자", (300, 300), 0), ("판", (530, 300), 0)],  # 상자 오른쪽 끝(x=400)에 판 왼쪽 끝이 닿는다
@@ -56,8 +60,29 @@ def draw(height: np.ndarray, color: np.ndarray, name: str, center, angle: float,
         cv2.fillPoly(color, [corners], bgr)
 
 
+def add_decoys(rng: np.random.Generator, color: np.ndarray, taken: list[tuple[float, float]]) -> None:
+    """높이 없는 종이 조각을 컬러에만 칠한다. 자리를 못 찾으면 그 조각은 건너뛴다."""
+    for name, mix in DECOYS:
+        shape, size, _, bgr = KINDS[name]
+        bgr = tuple(int(c * (1 - mix) + 170 * mix) for c in bgr)
+        for _ in range(500):
+            center = (float(rng.uniform(120, W - 120)), float(rng.uniform(120, H - 120)))
+            if all(np.hypot(center[0] - t[0], center[1] - t[1]) > DECOY_GAP for t in taken):
+                break
+        else:
+            continue
+        taken.append(center)
+        scale = float(rng.uniform(0.6, 1.0))
+        if shape == "circle":
+            cv2.circle(color, (round(center[0]), round(center[1])), int(size[0] * scale) // 2, bgr, -1)
+        else:
+            corners = cv2.boxPoints((center, (size[0] * scale, size[1] * scale), float(rng.uniform(-90, 90)))).astype(np.int32)
+            cv2.fillPoly(color, [corners], bgr)
+
+
 def main() -> None:
     rng = np.random.default_rng(0)
+    rng_decoy = np.random.default_rng(1)  # 종이 조각은 따로 뽑아 물체 자리는 종이가 없을 때와 같게 둔다
     u = np.arange(W, dtype=np.float32)[None, :]
     v = np.arange(H, dtype=np.float32)[:, None]
     floor = 560.0 + 0.04 * u + 0.02 * v  # 카메라가 기울어 바닥 depth가 픽셀마다 다르다
@@ -80,6 +105,7 @@ def main() -> None:
                 center = place(rng, taken)
                 taken.append(center)
                 draw(height, color, name, center, float(rng.uniform(-90, 90)), int(rng.integers(-15, 16)))
+        add_decoys(rng_decoy, color, taken)
 
         scene = (floor - height + rng.normal(0, 0.3, (H, W))).astype(np.float32)
         on_object = (height > 0).astype(np.uint8)

@@ -14,7 +14,7 @@ def wait_arrival(arrive_after_s: float) -> str:
     while now < arrive_after_s:  # 아직 도착하지 않음
         # TODO(빈칸): 지금 시각이 deadline을 넘었으면 True.
         if ____:
-            return "제한 시간 초과: 로봇을 세웠습니다"
+            return f"제한 시간 초과 ({now:.1f} s): 로봇을 세웠습니다"
         now += POLL_S
     return f"도착 ({now:.1f} s)"
 

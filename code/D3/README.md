@@ -101,7 +101,7 @@ python 3_label_blobs.py sample
 python 4_review_labels.py sample
 ```
 
-> `0_make_sample.py`는 카메라 없이 가짜 사진 8장을 `captures/sample/` 폴더에만 만든다. 상자, 원통, 판 3종을 놓았고, 6번에는 맞붙은 물체, 7번에는 가장자리에서 잘린 물체가 있다. 명령 끝에 `sample`을 붙이면 `2_crop_blobs.py`, `3_label_blobs.py`, `4_review_labels.py`가 그 사진을 읽고, 덩어리와 라벨, 점검 그림(`blobs`, `labels`, `excluded`, `review` 폴더)도 `captures/sample/` 안에 만든다. 실제 `captures`, `blobs`, `labels`, `excluded`, `review` 폴더는 건드리지 않고 `submit.py`도 `captures/sample/`을 세지 않는다. `3_label_blobs.py`는 맨 위 CLASSES를 채워야 실행된다.
+> `0_make_sample.py`는 카메라 없이 가짜 사진 8장을 `captures/sample/` 폴더에만 만든다. 상자, 원통, 판 3종을 놓았고, 6번에는 맞붙은 물체, 7번에는 가장자리에서 잘린 물체가 있다. 바닥에는 상자·원통 색을 흐리게 칠한 종이 조각도 붙어 있다. 높이가 없어 덩어리로 잘리지 않으니 라벨을 붙이지 않는다(D4 연습에서 모델이 이 종이를 물체로 잘못 찾는지 본다). 명령 끝에 `sample`을 붙이면 `2_crop_blobs.py`, `3_label_blobs.py`, `4_review_labels.py`가 그 사진을 읽고, 덩어리와 라벨, 점검 그림(`blobs`, `labels`, `excluded`, `review` 폴더)도 `captures/sample/` 안에 만든다. 실제 `captures`, `blobs`, `labels`, `excluded`, `review` 폴더는 건드리지 않고 `submit.py`도 `captures/sample/`을 세지 않는다. `3_label_blobs.py`는 맨 위 CLASSES를 채워야 실행된다.
 
 2. 연습 때문에 미리 지울 것은 없다. 촬영 노트북은 그대로 `1_capture_shots.py`를 실행하고, 조 사진을 받는 노트북은 받은 captures를 그대로 복사한다. 연습 사진은 `captures/sample/`에만 있어서 조 사진과 섞이지 않고, `1_capture_shots.py`가 연습 바닥을 쓰는 일도 없다. 연습이 끝나면 `captures/sample` 폴더만 지우면 된다.
 
