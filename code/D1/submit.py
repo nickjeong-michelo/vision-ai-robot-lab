@@ -117,7 +117,7 @@ def lab3():
             points.setdefault(r["name"], []).append(float(r["z_mm"]))
     five = {name: z for name, z in points.items() if len(z) >= 5}
     detail = ", ".join(f"{name}: 한 점 {len(z)}번 최대 − 최소 {max(z) - min(z):.1f} mm" for name, z in five.items())
-    detail = detail or "2_capture.py로 찍은 물체를 4_depth_click.py에서 한 점 5번 클릭한다. 0_make_sample.py 연습 클릭은 세지 않는다"
+    detail = detail or "2_capture.py로 마지막에 찍은 물체를 4_depth_click.py에서 한 점 5번 클릭한다. 「빈 픽셀」이 뜬 클릭과 0_make_sample.py 연습 클릭은 세지 않는다"
     check("장면 과제: 한 물체 윗면 한 점 클릭 5번 이상", bool(five), detail)
 
 
