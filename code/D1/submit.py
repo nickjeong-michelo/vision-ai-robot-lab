@@ -61,6 +61,8 @@ def height_detail(name, ruler, floor, top, last_shot):
         return f"{', '.join(lack)} 값이 없다. 마지막 촬영 뒤에 4_depth_click.py로 잰다", False
     height = floor[-1] - top[-1]
     detail = f"바닥 {floor[-1]:.1f} − 윗면 {top[-1]:.1f} = 높이 {height:.1f} mm, 자 {ruler} mm"
+    if height <= 0:
+        return detail + ". 높이가 0 이하다. 바닥은 마우스 오른쪽 버튼 클릭, 윗면은 드래그인데 거꾸로 눌렀는지 보고 다시 잰다", False
     if not isinstance(ruler, (int, float)):
         return detail, False
     error = height - ruler
@@ -105,7 +107,7 @@ def lab3():
         mine = [r for r in clicks if r["name"] == name and r.get("shot") == last_shot.get(name)]
         floor = [float(r["z_mm"]) for r in mine if r["kind"] == "floor"]
         top = [float(r["z_mm"]) for r in mine if r["kind"] == "region"]
-        ok = bool(floor and top) and in_range(ruler, 1, 300)
+        ok = bool(floor and top) and floor[-1] > top[-1] and in_range(ruler, 1, 300)
         detail, big_error = height_detail(name, ruler, floor, top, last_shot)
         passed = "통과(오차 큼)" if big_error else "통과"
         check(f"{name} 높이 (바닥 마우스 오른쪽 버튼 클릭 + 윗면 드래그)", ok, detail, passed=passed)
