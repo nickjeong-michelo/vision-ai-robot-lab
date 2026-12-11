@@ -13,7 +13,7 @@ from pathlib import Path
 RULER_FLOOR_MM = None
 # 오전 장면 과제: 손이 depth 창에서 검게 바뀐 높이에서 카메라 앞면까지 (mm)
 RULER_NEAR_MM = None
-# 실습 2: 자로 잰 물체 높이 (mm). 이름은 2_capture.py에 준 이름과 같게. 물체는 50 mm 이하. 예: {"box": 45, "tape": 42, "block": 30}
+# 실습 3: 자로 잰 물체 높이 (mm). 이름은 2_capture.py에 준 이름과 같게. 물체는 50 mm 이하. 예: {"box": 45, "tape": 42, "block": 30}
 RULER_HEIGHT_MM = {}
 
 CAP = Path("captures")
@@ -58,7 +58,7 @@ def height_detail(name, ruler, floor, top, last_shot):
         return f"capture_log.csv에 {name} 촬영 기록이 없다. python 2_capture.py {name}부터 한다", False
     if not floor or not top:
         lack = [label for label, values in (("바닥(마우스 오른쪽 버튼 클릭)", floor), ("윗면(드래그)", top)) if not values]
-        return f"{', '.join(lack)} 값이 없다. 마지막 촬영 뒤에 3_depth_click.py로 잰다", False
+        return f"{', '.join(lack)} 값이 없다. 마지막 촬영 뒤에 4_depth_click.py로 잰다", False
     height = floor[-1] - top[-1]
     detail = f"바닥 {floor[-1]:.1f} − 윗면 {top[-1]:.1f} = 높이 {height:.1f} mm, 자 {ruler} mm"
     if not isinstance(ruler, (int, float)):
@@ -95,8 +95,8 @@ def lab1():
         check("컬러와 depth 크기가 같다", same, f"컬러 {r['color_h']}x{r['color_w']}, depth {r['depth_h']}x{r['depth_w']}")
 
 
-def lab2():
-    print("실습 2")
+def lab3():
+    print("실습 3")
     clicks = read_csv(CAP / "clicks.csv")
     last_shot = {r["name"]: r.get("shot") for r in read_csv(CAP / "capture_log.csv")}  # 물체마다 마지막 촬영 시각
     check("RULER_HEIGHT_MM에 물체 3개", len(RULER_HEIGHT_MM) >= 3, str(RULER_HEIGHT_MM))
@@ -115,12 +115,12 @@ def lab2():
             points.setdefault(r["name"], []).append(float(r["z_mm"]))
     five = {name: z for name, z in points.items() if len(z) >= 5}
     detail = ", ".join(f"{name}: 한 점 {len(z)}번 최대 − 최소 {max(z) - min(z):.1f} mm" for name, z in five.items())
-    detail = detail or "2_capture.py로 찍은 물체를 3_depth_click.py에서 한 점 5번 클릭한다. 0_make_sample.py 연습 클릭은 세지 않는다"
+    detail = detail or "2_capture.py로 찍은 물체를 4_depth_click.py에서 한 점 5번 클릭한다. 0_make_sample.py 연습 클릭은 세지 않는다"
     check("장면 과제: 한 물체 윗면 한 점 클릭 5번 이상", bool(five), detail)
 
 
-def lab3():
-    print("실습 3")
+def lab4():
+    print("실습 4")
     series = {}
     for folder in ["exp_a", "exp_b", "exp_c"]:
         d = CAP / folder
@@ -139,6 +139,6 @@ if __name__ == "__main__":
         raise SystemExit("터미널이 code/D1 폴더가 아닙니다. cd code/D1로 옮긴 뒤 다시 실행하세요.")
     morning()
     lab1()
-    lab2()
     lab3()
+    lab4()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")

@@ -1,6 +1,6 @@
-"""D1 t11 — 영역의 depth를 한 값으로 줄인다. 평균과 중앙값을 비교한다.
+"""D1 t13 — 영역의 depth를 한 값으로 줄인다. 평균과 중앙값을 비교한다.
 
-실행: python t11_roi.py
+실행: python t13_roi.py
 """
 
 import numpy as np

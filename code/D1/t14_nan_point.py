@@ -1,6 +1,6 @@
-"""D1 t12 — 빈 픽셀을 클릭했을 때를 따로 처리한다.
+"""D1 t14 — 빈 픽셀을 클릭했을 때를 따로 처리한다.
 
-실행: python t12_nan_point.py
+실행: python t14_nan_point.py
 """
 
 import numpy as np

@@ -1,6 +1,6 @@
-"""D1 t16 — 장마다 빈 픽셀의 비율을 구한다. 여기서는 NaN만 빈 픽셀로 센다. 카메라 depth는 0 이하도 빈 픽셀로 본다(2_capture.py).
+"""D1 t18 — 장마다 빈 픽셀의 비율을 구한다. 여기서는 NaN만 빈 픽셀로 센다. 카메라 depth는 0 이하도 빈 픽셀로 본다(2_capture.py).
 
-실행: python t16_valid_ratio.py
+실행: python t18_valid_ratio.py
 """
 
 import numpy as np

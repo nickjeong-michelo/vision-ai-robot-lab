@@ -1,6 +1,6 @@
-"""D1 t18 — depth map 한 칸 (u, v, Z)를 내부 파라미터로 3D 점 (X, Y, Z)로 바꾼다. 6_depth_to_ply.py 빈칸 2와 같은 식이다.
+"""D1 t09 — depth map 한 칸 (u, v, Z)를 내부 파라미터로 3D 점 (X, Y, Z)로 바꾼다. 3_depth_to_ply.py 빈칸 2와 같은 식이다.
 
-실행: python t18_to_xyz.py
+실행: python t09_to_xyz.py
 - 내부 파라미터: 카메라마다 정해진 값이다. fx, fy는 초점거리(px), cx, cy는 렌즈 중심이 비치는 픽셀이다.
 """
 

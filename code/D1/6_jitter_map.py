@@ -1,10 +1,10 @@
-"""D1 5_jitter_map — 4_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 노이즈와 빈 픽셀을 그림으로 보여 준다.
+"""D1 6_jitter_map — 5_capture_series.py로 찍은 depth 여러 장에서, 픽셀마다 노이즈와 빈 픽셀을 그림으로 보여 준다.
 
-실행: python 5_jitter_map.py exp_a
+실행: python 6_jitter_map.py exp_a
 결과: 창 하나에 왼쪽 노이즈 사진, 오른쪽 빈 픽셀 사진. 같은 그림을 captures/exp_a/jitter_map.png로, 출력한 수치를 captures/exp_a/jitter.json으로 저장
 - 노이즈 사진: 픽셀마다 장 사이 표준편차. 파랑 0 mm ~ 빨강 JITTER_MAX 이상. 한 번이라도 빈 픽셀이었던 픽셀은 검정
 - 빈 픽셀 사진: 픽셀마다 빈 픽셀이었던 장의 비율. 검정 0% ~ 흰색 100%
-- 빈칸 1은 t14_stack.py, 빈칸 2는 t15_nanstd.py와 같은 내용이다.
+- 빈칸 1은 t16_stack.py, 빈칸 2는 t17_nanstd.py와 같은 내용이다.
 """
 
 import json
@@ -22,14 +22,14 @@ JITTER_MAX = 2.0  # 노이즈 사진 색 범위 (mm)
 warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장이 빈 픽셀인 자리는 nanstd가 경고를 낸다
 
 if len(sys.argv) < 2:
-    raise SystemExit("폴더 이름을 적어 주세요. 예: python 5_jitter_map.py exp_a (카메라 없이 연습할 때: python 5_jitter_map.py sample)")
+    raise SystemExit("폴더 이름을 적어 주세요. 예: python 6_jitter_map.py exp_a (카메라 없이 연습할 때: python 6_jitter_map.py sample)")
 folder = Path("captures") / sys.argv[1]
 if not folder.is_dir():
-    raise SystemExit(f"{folder} 폴더가 없습니다. 4_capture_series.py에 준 폴더 이름과 같은지, 터미널이 code/D1 폴더인지 확인하세요. "
+    raise SystemExit(f"{folder} 폴더가 없습니다. 5_capture_series.py에 준 폴더 이름과 같은지, 터미널이 code/D1 폴더인지 확인하세요. "
                      "카메라 없이 연습하려면 python 0_make_sample.py를 먼저 실행합니다.")
 files = sorted(folder.glob("depth_*.tiff"))
 if len(files) < 2:
-    raise SystemExit(f"{folder}에 depth_*.tiff가 {len(files)}장 있습니다. 2장 이상 있어야 합니다. 4_capture_series.py 촬영이 끝났는지 확인하세요.")
+    raise SystemExit(f"{folder}에 depth_*.tiff가 {len(files)}장 있습니다. 2장 이상 있어야 합니다. 5_capture_series.py 촬영이 끝났는지 확인하세요.")
 frames = [cv2.imread(str(f), cv2.IMREAD_UNCHANGED) for f in files]
 
 # TODO(빈칸 1): 여러 장을 한 배열로 쌓는다.

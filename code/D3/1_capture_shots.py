@@ -1,6 +1,6 @@
 """D3 실습 2 — 빈 작업대를 한 번 찍고, 물체를 바꿔 놓을 때마다 한 장씩 찍어 저장한다.
 
-D1 4_capture_series.py처럼 번호를 붙여 저장하되 Enter를 누를 때마다 한 장씩 찍고, D2 1_capture_pair.py의 바닥 찍기를 더했다.
+D1 5_capture_series.py처럼 번호를 붙여 저장하되 Enter를 누를 때마다 한 장씩 찍고, D2 1_capture_pair.py의 바닥 찍기를 더했다.
 실행: python 1_capture_shots.py
 조작: 물체를 바꿔 놓고 Enter = 한 장 촬영·저장, q 입력 후 Enter = 종료
 결과: captures/floor_depth.tiff (처음 한 번), captures/color_000.png, captures/depth_000.tiff, ...

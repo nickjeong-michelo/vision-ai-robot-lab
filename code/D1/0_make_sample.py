@@ -1,8 +1,8 @@
 """D1 — 카메라 차례를 기다리는 동안 쓸 연습용 영상을 만든다. 실제 카메라 영상이 아니다.
 
 실행: python 0_make_sample.py
-결과: captures/sample/color.png, depth.tiff, capture.json (3_depth_click.py 연습용: python 3_depth_click.py sample, 물체 이름 sample)
-      captures/sample/depth_000.tiff ~ depth_004.tiff (5_jitter_map.py 연습용: python 5_jitter_map.py sample)
+결과: captures/sample/color.png, depth.tiff, capture.json (3_depth_to_ply.py, 4_depth_click.py 연습용: python 3_depth_to_ply.py sample, python 4_depth_click.py sample, 물체 이름 sample)
+      captures/sample/depth_000.tiff ~ depth_004.tiff (6_jitter_map.py 연습용: python 6_jitter_map.py sample)
 - 연습 영상은 captures/sample 폴더에만 만든다. 2_capture.py로 실제로 찍은 captures/color.png, depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
 - capture_log.csv에는 쓰지 않는다. 연습 클릭은 captures/sample/clicks.csv에 쓰므로 submit.py는 연습용 영상을 제출물로 세지 않는다.
 """
@@ -64,7 +64,7 @@ def main() -> None:
     for i in range(FRAMES):
         cv2.imwrite(str(SAVE_DIR / f"depth_{i:03d}.tiff"), shot())
     print("연습용 영상 저장:", SAVE_DIR.resolve())
-    print("실습 2 연습: python 3_depth_click.py sample / 실습 3 연습: python 5_jitter_map.py sample")
+    print("실습 2 연습: python 3_depth_to_ply.py sample / 실습 3 연습: python 4_depth_click.py sample / 실습 4 연습: python 6_jitter_map.py sample")
 
 
 if __name__ == "__main__":

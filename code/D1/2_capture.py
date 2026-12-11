@@ -38,10 +38,10 @@ def depth_to_color(depth: np.ndarray) -> np.ndarray:
 
 
 def save_log(name: str, color: np.ndarray, depth: np.ndarray, nan_ratio: float) -> None:
-    """이번 촬영의 크기와 빈 픽셀 비율을 capture_log.csv에 한 줄 덧붙이고, 3_depth_click.py가 읽을 capture.json을 쓴다."""
+    """이번 촬영의 크기와 빈 픽셀 비율을 capture_log.csv에 한 줄 덧붙이고, 4_depth_click.py가 읽을 capture.json을 쓴다."""
     row = {
         "name": name,
-        "shot": datetime.now().isoformat(timespec="seconds"),  # 촬영 시각. 3_depth_click.py가 클릭 기록에 같이 적는다
+        "shot": datetime.now().isoformat(timespec="seconds"),  # 촬영 시각. 4_depth_click.py가 클릭 기록에 같이 적는다
         "color_h": color.shape[0],
         "color_w": color.shape[1],
         "depth_h": depth.shape[0],

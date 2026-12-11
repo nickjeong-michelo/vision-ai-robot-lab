@@ -1,6 +1,6 @@
-"""D1 t17 — 카메라에 설정된 3D 노출 값을 읽기만 한다. 값은 바꾸지 않는다.
+"""D1 t19 — 카메라에 설정된 3D 노출 값을 읽기만 한다. 값은 바꾸지 않는다.
 
-실행: python t17_exposure_read.py
+실행: python t19_exposure_read.py
 - 값을 바꿀 때는 Mech-Eye Viewer를 쓴다. 코드로 바꾸면 다른 조의 촬영에도 영향이 남을 수 있다.
 """
 

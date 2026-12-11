@@ -1,6 +1,6 @@
-"""D1 t14 — depth map 여러 장을 한 배열로 쌓는다.
+"""D1 t16 — depth map 여러 장을 한 배열로 쌓는다.
 
-실행: python t14_stack.py
+실행: python t16_stack.py
 """
 
 import numpy as np

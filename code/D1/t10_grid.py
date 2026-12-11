@@ -1,6 +1,6 @@
-"""D1 t19 — depth map 전체를 한 번에 (X, Y, Z) 점으로 바꾼다. 픽셀마다 반복하지 않고 배열 계산으로 한다. 6_depth_to_ply.py 빈칸 1과 같은 줄이다.
+"""D1 t10 — depth map 전체를 한 번에 (X, Y, Z) 점으로 바꾼다. 픽셀마다 반복하지 않고 배열 계산으로 한다. 3_depth_to_ply.py 빈칸 1과 같은 줄이다.
 
-실행: python t19_grid.py
+실행: python t10_grid.py
 """
 
 import numpy as np

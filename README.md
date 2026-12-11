@@ -36,7 +36,7 @@ git clone https://github.com/nickjeong-michelo/vision-ai-robot-lab.git
 cd vision-ai-robot-lab
 ```
 
-실습 파일은 그날 폴더 안에서 실행한다. D1이면 이어서 `cd code/D1`을 한다. 다른 폴더에서 `python 3_depth_click.py`처럼 실행하면 「can't open file … No such file or directory」가 나온다.
+실습 파일은 그날 폴더 안에서 실행한다. D1이면 이어서 `cd code/D1`을 한다. 다른 폴더에서 `python 4_depth_click.py`처럼 실행하면 「can't open file … No such file or directory」가 나온다.
 
 ## 매일 아침: 고친 내용 받기
 

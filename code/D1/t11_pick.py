@@ -1,6 +1,6 @@
-"""D1 t09 — 화면의 점 (u, v)의 depth를 배열에서 꺼낸다.
+"""D1 t11 — 화면의 점 (u, v)의 depth를 배열에서 꺼낸다.
 
-실행: python t09_pick.py
+실행: python t11_pick.py
 """
 
 import numpy as np

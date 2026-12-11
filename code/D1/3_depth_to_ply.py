@@ -1,11 +1,11 @@
-"""D1 6_depth_to_ply — depth map 전체를 점군(픽셀마다 (X, Y, Z) 3차원 점 하나씩 찍은 점들의 집합)으로 바꿔 PLY 파일로 저장하고, open3d 창에서 돌려 본다.
+"""D1 3_depth_to_ply — depth map 전체를 점군(픽셀마다 (X, Y, Z) 3차원 점 하나씩 찍은 점들의 집합)으로 바꿔 PLY 파일로 저장하고, open3d 창에서 돌려 본다.
 
-실행: python 6_depth_to_ply.py   (카메라로 한 장 찍는다. Viewer 연결을 끊어 둔다)
-연습: python 6_depth_to_ply.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상과 연습 내부 파라미터를 쓴다)
+실행: python 3_depth_to_ply.py   (카메라로 한 장 찍는다. Viewer 연결을 끊어 둔다)
+연습: python 3_depth_to_ply.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상과 연습 내부 파라미터를 쓴다)
 결과: captures/cloud.ply (내가 depth map으로 계산한 점군), captures/cloud_sdk.ply (같은 촬영에서 카메라 SDK가 준 점군)
       연습이면 captures/sample/cloud.ply만 만든다
 - PLY: 점마다 X, Y, Z와 색을 적는 점군 파일 형식이다.
-- 빈칸 1은 t19_grid.py, 빈칸 2는 t18_to_xyz.py와 같은 줄이다.
+- 빈칸 1은 t10_grid.py, 빈칸 2는 t09_to_xyz.py와 같은 줄이다.
 """
 
 import sys
@@ -16,11 +16,11 @@ import numpy as np
 import open3d as o3d
 
 if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
-    raise SystemExit("빈칸 두 곳을 먼저 채우세요. 빈칸 1은 t19_grid.py, 빈칸 2는 t18_to_xyz.py와 같습니다.")
+    raise SystemExit("빈칸 두 곳을 먼저 채우세요. 빈칸 1은 t10_grid.py, 빈칸 2는 t09_to_xyz.py와 같습니다.")
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
-PRACTICE_K = {"fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0}  # 연습 내부 파라미터 (t18과 같은 값)
+PRACTICE_K = {"fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0}  # 연습 내부 파라미터 (t09와 같은 값)
 
 
 def capture():
@@ -31,7 +31,7 @@ def capture():
 
     camera = Camera()
     if not find_and_connect(camera):
-        raise SystemExit("카메라에 연결하지 못했습니다. 카메라가 없으면 python 6_depth_to_ply.py sample로 연습합니다.")
+        raise SystemExit("카메라에 연결하지 못했습니다. 카메라가 없으면 python 3_depth_to_ply.py sample로 연습합니다.")
     try:
         intrinsics = CameraIntrinsics()
         status = camera.get_camera_intrinsics(intrinsics)
@@ -62,9 +62,9 @@ def load_sample():
 def to_xyz(depth, k):
     """depth map (H, W)를 점 배열 (H, W, 3)으로 바꾼다. 빈 픽셀 자리는 NaN이 된다."""
     h, w = depth.shape
-    # TODO(빈칸 1): 픽셀마다 가로 번호 u와 세로 번호 v를 depth와 같은 모양으로 만든다 (t19).
+    # TODO(빈칸 1): 픽셀마다 가로 번호 u와 세로 번호 v를 depth와 같은 모양으로 만든다 (t10).
     u, v = ____
-    # TODO(빈칸 2): 카메라 좌표 X(mm). 아래 Y 줄과 모양이 같다 (t18).
+    # TODO(빈칸 2): 카메라 좌표 X(mm). 아래 Y 줄과 모양이 같다 (t09).
     x = ____
     y = (v - k["cy"]) * depth / k["fy"]
     return np.stack([x, y, depth], axis=-1)
