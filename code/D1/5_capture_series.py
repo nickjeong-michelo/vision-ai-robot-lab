@@ -1,10 +1,10 @@
 """D1 5_capture_series — 같은 장면을 정한 장 수만큼 이어서 찍어 폴더 하나에 저장한다.
 
 실행: python 5_capture_series.py 5 exp_a   (5장을 captures/exp_a 폴더에 저장)
-결과: captures/exp_a/color_000.png, depth_000.tiff, ..., depth_004.tiff, series.json(장 수와 찍을 때 3D 노출 시간 목록)
+결과: captures/exp_a/color_000.png, depth_000.tiff, ..., depth_004.tiff, series.json(장 수, 찍을 때 3D 노출 시간 목록과 표면 평활화 값)
 - 찍는 동안 카메라와 물체를 건드리지 않는다.
 - 같은 폴더 이름으로 다시 실행하면 그 폴더에 앞서 찍은 color_*.png, depth_*.tiff를 지우고 새로 찍는다.
-- 빈칸 1은 t15_argv.py, 빈칸 2는 t19_exposure_read.py와 같은 내용이다.
+- 빈칸 1은 t15_argv.py, 빈칸 2는 t19_exposure_read.py와 같은 내용이다. 표면 평활화 값은 t20_smoothing_read.py와 같은 방법으로 읽는다.
 """
 
 import json
@@ -12,7 +12,12 @@ import sys
 from pathlib import Path
 
 import cv2
-from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D, Scanning3DExposureSequence
+from mecheye.area_scan_3d_camera import (
+    Camera,
+    Frame2DAnd3D,
+    PointCloudSurfaceSmoothing,
+    Scanning3DExposureSequence,
+)
 from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
 
@@ -28,6 +33,21 @@ def read_exposure(camera):
         show_error(error)
         return None
     return list(sequence)
+
+
+def read_smoothing(camera):
+    """지금 표면 평활화 값을 Off, Weak, Normal, Strong 중 글자로 읽는다. 못 읽으면 None. t20_smoothing_read.py와 같은 방법이다."""
+    error, value = camera.current_user_set().get_enum_value(PointCloudSurfaceSmoothing.name)
+    if not error.is_ok():
+        show_error(error)
+        return None
+    words = {
+        PointCloudSurfaceSmoothing.Value_Off: "Off",
+        PointCloudSurfaceSmoothing.Value_Weak: "Weak",
+        PointCloudSurfaceSmoothing.Value_Normal: "Normal",
+        PointCloudSurfaceSmoothing.Value_Strong: "Strong",
+    }
+    return words.get(value, str(value))
 
 
 def main() -> None:
@@ -57,11 +77,13 @@ def main() -> None:
             cv2.imwrite(str(save_dir / f"depth_{i:03d}.tiff"), frame.frame_3d().get_depth_map().data())
             print(f"{i + 1}/{count} 저장")
         exposure = read_exposure(camera)
+        smoothing = read_smoothing(camera)
     finally:
         camera.disconnect()
-    series = {"count": count, "exposure_ms": exposure}
+    series = {"count": count, "exposure_ms": exposure, "surface_smoothing": smoothing}
     (save_dir / "series.json").write_text(json.dumps(series), encoding="utf-8")
     print("3D 노출 시간 목록 (ms):", exposure)
+    print("표면 평활화 (Surface Smoothing):", smoothing)
     print("저장:", save_dir.resolve())
 
 
