@@ -53,7 +53,10 @@ def read_csv(name: str) -> list[dict]:
 
 def lab1() -> None:
     print("실습 1. 빈 작업대와 물체 장면 찍기")
-    need_files("floor_depth.tiff", "scene_color.png", "scene_depth.tiff", "floor_points.json")
+    need_files("camera_setting.json", "floor_depth.tiff", "scene_color.png", "scene_depth.tiff", "floor_points.json")
+    setting = read_json("camera_setting.json")
+    if setting:
+        print(f"  D1에서 고른 폴더 {setting.get('source')}: 3D 노출 {setting.get('exposure_ms')} ms, 표면 평활화 {setting.get('surface_smoothing')}, D1 노이즈 σ {setting.get('sigma_mm')} mm")
     points = read_json("floor_points.json")
     for key in ("left_top", "right_top", "center", "left_bottom", "right_bottom"):
         show(f"바닥 depth {key}", points.get(f"{key}_mm"), 100, 5000, " mm")

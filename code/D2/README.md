@@ -42,7 +42,7 @@ D9 시연은 4단계로 이어서 실행하고, 1단계가 물체를 찾는 검�
 code/D2/
 ├── t01_floor_tilt.py ~ t12_region_median.py   짧은 연습 파일, 빈칸 1곳씩
 ├── 0_make_sample.py    카메라 없이 연습용 영상 만들기 (captures/sample, 실습 2, 3 연습)
-├── 1_capture_pair.py   빈 작업대와 물체 장면 찍기 (실습 1)
+├── 1_capture_pair.py   D1에서 고른 카메라 설정 적용, 빈 작업대와 물체 장면 찍기 (실습 1)
 ├── 2_height_map.py     높이 맵 만들기, 빈칸 1곳 (실습 2)
 ├── 3_find_objects.py   물체 덩어리 찾기, 빈칸 2곳 (실습 3, 4)
 ├── 4_live_find.py      찍으며 바로 찾기, 빈칸 2곳 (실습 5)
@@ -58,7 +58,7 @@ code/D2/
 
 | 제출물 | 해당 실습 |
 |---|---|
-| `floor_depth.tiff`, `scene_color.png`, `scene_depth.tiff`, `floor_points.json`: 빈 작업대와 물체 장면 사진, 바닥 depth 다섯 곳. `submit.py`의 `TAPE_CENTER_MM`(줄자로 잰 가운데 거리) | 실습 1 |
+| `camera_setting.json`, `floor_depth.tiff`, `scene_color.png`, `scene_depth.tiff`, `floor_points.json`: 찍은 카메라 설정과 D1 노이즈, 빈 작업대와 물체 장면 사진, 바닥 depth 다섯 곳. `submit.py`의 `TAPE_CENTER_MM`(줄자로 잰 가운데 거리) | 실습 1 |
 | `objects.png`, `objects.json`, `mask.png`: 작업대에 놓은 물체를 모두 찾은 화면과 물체 표, 물체로 본 영역 | 실습 3, 4 |
 | `objects_center.json`, `objects_edge.json`: 물체 하나를 작업대 가운데와 가장자리에 놓고 찾은 표 | 실습 4 |
 | `height_vis.png`, `clicks.csv`, `height_summary.json`: 높이 맵으로 잰 물체 높이(자로 잰 값과 비교)와 바닥 높이 다섯 곳 | 실습 2 |
@@ -113,7 +113,7 @@ python 3_find_objects.py sample
 
 ## 실습 1. 빈 작업대와 물체 장면 찍기 (09:40–10:30)
 
-목표: 바닥을 빼야 하는 이유를 t파일로 보고, `1_capture_pair.py`로 바닥 depth와 물체를 놓은 장면을 저장한다.
+목표: 바닥을 빼야 하는 이유를 t파일로 보고, D1에서 고른 카메라 설정을 적용한 `1_capture_pair.py`로 바닥 depth와 물체를 놓은 장면을 저장한다.
 
 시간: 필수 30분 / 전체 35분. 09:40–10:30 중 15분은 쉬는 시간이다.
 
@@ -131,6 +131,8 @@ python 3_find_objects.py sample
 ### 주요 함수와 역할
 
 - `capture(camera)`: 컬러와 depth를 한 번 찍어 `(color, depth)`로 돌려준다. 찍기에 실패하면 `None`이다.
+- `read_d1(folder)`: `D1_CHOSEN` 폴더의 `series.json`(찍을 때 3D 노출 시간, 표면 평활화)과 `jitter.json`(D1에서 잰 노이즈)을 읽는다. 값이 없으면 카메라에 연결하기 전에 멈춘다.
+- `apply_setting(camera, d1)`: 카메라의 지금 3D 노출과 표면 평활화를 읽어 D1 값과 비교하고, 다르면 D1 5_capture_series.py와 같은 SDK 호출로 바꾼 뒤 다시 읽어 확인한다. D1과 달리 찍은 뒤 되돌리지 않는다.
 - 바닥 파일 확인: captures/floor_depth.tiff가 이미 있는지 본다. 없을 때만 빈 작업대를 먼저 찍는다. 있으면 찍어 둔 바닥을 그대로 쓴다.
 - `input(...)`: 작업대를 치우거나 물체를 놓을 시간을 주고 Enter를 기다린다.
 - `cv2.imwrite(...)`: depth는 float32 그대로 tiff로 저장해 mm 값을 보존한다.
@@ -139,27 +141,34 @@ python 3_find_objects.py sample
 
 1. 작업대 위를 모두 치운다.
 
-2. `1_capture_pair.py`를 실행하고 우리 조 카메라 번호를 입력한다.
+2. `1_capture_pair.py` 맨 위의 `D1_CHOSEN`을 D1 실습 4~5에서 비교한 폴더 중 우리 조가 고른 폴더로 바꾼다(예: `"../D1/captures/exp_b"`). 조원과 어느 설정이 노이즈가 작았는지 말해 정한다. 카메라 차례 전에 `python 1_capture_pair.py sample`로 그 폴더의 파일을 점검할 수 있다(카메라 연결·촬영은 건너뛴다).
+
+3. `1_capture_pair.py`를 실행하고 우리 조 카메라 번호를 입력한다. 카메라에 연결하기 전에 D1 폴더의 3D 노출 시간, 표면 평활화, 노이즈를 읽어 출력한다. 연결한 뒤 카메라 값을 D1 값과 비교하고, 다르면 D1 값으로 바꾼다. 맞추지 못하면 촬영하지 않고 멈추니 강사에게 알린다.
+
+   **D1 파일이 없을 때:** `series.json`이나 `jitter.json`이 없거나 값이 빠졌으면 멈추지 않고 경고만 나온다. 카메라의 지금 설정을 그대로 쓰고 `camera_setting.json`에 출처 `D1 값 없음`, `sigma_mm` null로 남는다. 실습 2에서는 노이즈 예측을 건너뛰고 잰 값만 H_MIN의 아래 끝으로 쓴다(t04는 연습 값 0.3 mm로 푼다).
 
 ```bash
 python 1_capture_pair.py
 ```
 
-3. "작업대 위를 모두 치우고 Enter"가 나오면 Enter를 누른다. captures/floor_depth.tiff가 저장된다.
+4. "작업대 위를 모두 치우고 Enter"가 나오면 Enter를 누른다. captures/floor_depth.tiff가 저장된다.
 
-4. "물체를 서로 떨어뜨려 놓고 Enter"가 나오면 물체를 놓고 Enter를 누른다.
+5. "물체를 서로 떨어뜨려 놓고 Enter"가 나오면 물체를 놓고 Enter를 누른다.
 
-5. 터미널에 바닥 depth 다섯 곳(네 구석과 가운데)이 나온다. 같은 값이 captures/floor_points.json에 저장된다. 「빈 픽셀」인 곳이 있으면 그 자리는 카메라가 depth를 못 잰 것이다. 화면에 작업대 밖이 들어왔거나 바닥이 빛을 반사하는 곳이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤, captures/floor_depth.tiff를 지우고 다시 실행한다.
+6. 터미널에 바닥 depth 다섯 곳(네 구석과 가운데)이 나온다. 같은 값이 captures/floor_points.json에 저장된다. 「빈 픽셀」인 곳이 있으면 그 자리는 카메라가 depth를 못 잰 것이다. 화면에 작업대 밖이 들어왔거나 바닥이 빛을 반사하는 곳이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤, captures/floor_depth.tiff를 지우고 다시 실행한다.
 
-6. captures 폴더에 위 「실행 결과」의 파일 4개가 있는지 확인한다.
+7. captures 폴더에 위 「실행 결과」의 파일 5개가 있는지 확인한다.
 
-> 다시 실행하면 물체 장면만 새로 찍는다. 바닥 depth 다섯 곳은 실행할 때마다 나온다.
+> 다시 실행하면 물체 장면만 새로 찍는다. 바닥 depth 다섯 곳은 실행할 때마다 나온다. 카메라 설정은 실행할 때마다 D1 값과 비교한다.
+
+> 카메라는 조들이 나눠 쓰고 설정이 카메라에 남는다. 다른 조 차례 뒤에는 설정이 바뀌어 있을 수 있어서 이 파일이 매번 D1 값으로 다시 맞춘다. `camera_setting.json`은 D2 이후에 이 사진이 어떤 설정으로 찍혔는지 보는 기록이다.
 
 카메라나 작업대가 조금이라도 움직였으면 바닥을 다시 찍어야 한다. captures/floor_depth.tiff를 지우고 다시 실행한다.
 
 ### 실행 결과
 
 ```text
+camera_setting.json  찍은 카메라 설정(D1 폴더 이름, 3D 노출, 표면 평활화)과 D1 노이즈
 floor_depth.tiff   바닥 depth (물체를 놓기 전 빈 작업대)
 scene_color.png    물체 장면 컬러
 scene_depth.tiff   물체 장면 depth
@@ -195,7 +204,7 @@ t01처럼 depth 기준값(문턱) 하나로 물체를 고르면 우리 작업대
 | 순서 | 파일 | 난이도 | 빈칸 | 실행 전에 말해 볼 것 | 실행 뒤 볼 것 | 분 |
 |---|---|---|---|---|---|---|
 | 1 | `t03_where.py` | 3 | valid인 칸만 floor − depth | 높이가 0이 아닌 칸의 수와 값은? | 「그냥 뺀 값」에서 틀린 값은 어느 칸이고 왜 그 값이 나왔나? | 3 |
-| 2 | `t04_floor_noise.py` | 3 | `ground`의 99번째 백분위수(작은 것부터 늘어놓았을 때 99% 자리의 값) | 바닥 노이즈(빈 바닥 높이가 0 근처에서 흔들리는 폭)가 1 mm보다 클까 작을까? | 출력된 노이즈를 보고 H_MIN을 몇 mm로 잡겠나, 이유는? | 5 |
+| 2 | `t04_floor_noise.py` | 3 | 높이 노이즈 σ_h를 D1 노이즈 σ로 나타낸 식(`predicted` 줄) | 높이 = 바닥 depth − 지금 depth다. D1에서 잰 σ보다 높이의 노이즈 σ_h는 클까, 같을까, 작을까? | 예측한 99% 폭과 잰 값은 얼마나 다른가? 이 값으로 H_MIN을 몇 mm로 잡겠나, 이유는? | 5 |
 | 3 | `2_height_map.py` | 5 | t03과 같은 줄 | — | — | 8 |
 | 4 | 높이 비교 | — | 물체 윗면을 클릭해 높이 읽기, 자로 잰 값은 `submit.py`에 넣기 | — | 오차가 가장 큰 물체와 그 이유는? | 8 |
 | 5 | 장면 과제 | — | 아래 「장면 과제: 바닥 다섯 곳 높이」 | — | 0에서 가장 먼 곳과 그 이유는? | 7 |
@@ -237,9 +246,13 @@ python 2_height_map.py
 
 > 바닥 높이 범위로 실습 3에서 H_MIN을 정한다. H_MIN은 바닥 노이즈보다 크고 가장 낮은 물체보다 작아야 한다.
 
+8. 터미널에 `바닥 노이즈`도 나온다. 네 구석 바닥 칸의 |높이| 99번째 백분위수(잰 값)와, `camera_setting.json`의 D1 노이즈 σ로 예측한 값(√2 × σ × 2.576, t04와 같다)이다. `sigma_mm`이 null이면 예측은 건너뛰고 잰 값만 나온다. 예측이 있고 두 값이 비슷하면 D1 노이즈로 H_MIN의 아래 끝을 정해도 된다. 잰 값이 예측보다 크면 잰 값을 쓴다. 같은 값이 captures/height_summary.json에도 저장된다.
+
+> D1의 노이즈는 장 수가 적으면(5장이면 장 사이 표준편차를 `np.nanstd`로 구했을 때 실제 σ의 0.8배쯤으로 나온다. 정규분포 난수 5장으로 계산한 값이다) 조금 작게 나온다. 예측이 잰 값보다 조금 작아도 이상하지 않다. 그래서 잰 값도 같이 본다.
+
 ### 저장되는 파일
 
-물체 높이는 captures/clicks.csv에, 바닥 높이 다섯 곳과 가장 높은 점은 captures/height_summary.json에, 높이 맵 그림은 captures/height_vis.png에 저장된다. 자로 잰 높이는 `submit.py`의 `RULER_HEIGHTS_MM`에 넣는다. `submit.py`가 클릭한 높이와 자로 잰 높이의 오차를 출력한다.
+물체 높이는 captures/clicks.csv에, 바닥 높이 다섯 곳, 가장 높은 점, 바닥 노이즈(잰 값과 D1 노이즈로 예측한 값)는 captures/height_summary.json에, 높이 맵 그림은 captures/height_vis.png에 저장된다. 자로 잰 높이는 `submit.py`의 `RULER_HEIGHTS_MM`에 넣는다. `submit.py`가 클릭한 높이와 자로 잰 높이의 오차를 출력한다.
 
 ### 장면 과제: 바닥 다섯 곳 높이
 
@@ -247,7 +260,7 @@ python 2_height_map.py
 
 `submit.py`가 바닥 높이 다섯 곳을 출력한다. 0에서 가장 먼 곳과 그 이유(화면 끝, 반사, 테이프, 물체 그림자 등)는 강사 확인에서 말로 답한다.
 
-> 교훈: 바닥 높이가 0에서 벗어난 폭이 바닥 노이즈다. 실습 3에서 H_MIN은 이 폭보다 크게 잡아야 바닥이 물체로 잡히지 않는다.
+> 교훈: 바닥 높이가 0에서 벗어난 폭이 바닥 노이즈다. D1에서 잰 depth 노이즈 σ에서 √2 × σ × 2.576으로 미리 예측할 수 있고, 실습 3에서 H_MIN은 이 폭보다 크게 잡아야 바닥이 물체로 잡히지 않는다.
 
 `python submit.py`에서 「실습 2」 줄이 모두 통과이면 끝이다.
 
