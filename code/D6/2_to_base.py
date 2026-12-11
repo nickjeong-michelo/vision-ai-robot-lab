@@ -8,11 +8,14 @@
       연습이면 0_make_sample.py가 intrinsics.json을, 이어서 1_save_home.py가 T_base_cam.json을 만든다.
       실습실이면 1_save_intrinsics.py와 1_save_home.py real(홈 포즈에서 T_tool_cam으로 계산)이 만든다.
 결과: base_target.json  (z_mm는 물체 윗면 중심의 베이스 Z. 끝단은 이보다 위에 세운다)
+      image_angle_deg는 사진 속 긴 변 각도(D5 값 그대로), yaw_base_deg는 같은 긴 변을 베이스 X축에서 잰 각도(−90 초과 90 이하, °)다.
+      yaw_base_deg는 긴 변 위 두 점을 위치와 똑같이 베이스 좌표로 바꾼 뒤 atan2(ΔY, ΔX)로 구한다. 사진 각도가 없으면 null이다.
       captures/base_log.csv  (실행할 때마다 한 줄씩 덧붙는다. 제출 파일이다)
 target.json이 없으면 지난 base_target.json을 지우고 종료 코드 1로 멈춘다.
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -24,6 +27,7 @@ INTRINSICS_PATH = Path("intrinsics.json")
 EXTRINSIC_PATH = Path("T_base_cam.json")
 BASE_PATH = Path("base_target.json")
 LOG_PATH = Path("captures") / "base_log.csv"
+AXIS_HALF_PX = 50.0  # 긴 변 방향으로 물체 중심에서 양쪽으로 잡는 점의 거리(px). 두 점이 100 px 떨어진다
 
 
 def read_json(path: Path, how: str) -> dict:
@@ -77,6 +81,31 @@ def camera_to_base(t_base_cam: np.ndarray, p_cam: np.ndarray) -> np.ndarray:
     return p_base
 
 
+def fold_half_turn(deg: float) -> float:
+    """직사각형은 180° 돌려도 같은 모양이라 각도를 (−90, 90]로 접는다."""
+    deg = (deg + 180.0) % 360.0 - 180.0  # [−180, 180)
+    if deg <= -90.0:
+        deg += 180.0
+    elif deg > 90.0:
+        deg -= 180.0
+    return deg
+
+
+def long_axis_yaw_base(target: dict, k: dict, t_base_cam: np.ndarray) -> float | None:
+    """사진 속 긴 변 각도를 베이스 XY 평면의 각도로 바꾼다. 사진 각도가 없으면 None.
+
+    사진 각도는 u(오른쪽)에서 v(아래쪽)로 잰다. 긴 변 위 두 점(중심 ± 방향 × AXIS_HALF_PX)을
+    위치와 같은 방법(픽셀 → 카메라 → 베이스, 같은 Z)으로 바꾸면 베이스에서의 방향 벡터가 나온다.
+    """
+    angle = target.get("angle_deg")
+    if angle is None:
+        return None
+    du, dv = math.cos(math.radians(angle)) * AXIS_HALF_PX, math.sin(math.radians(angle)) * AXIS_HALF_PX
+    ends = [camera_to_base(t_base_cam, pixel_to_camera(target["u"] + s * du, target["v"] + s * dv, target["z_mm"], k)) for s in (-1, 1)]
+    dx, dy = ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]
+    return fold_half_turn(math.degrees(math.atan2(dy, dx)))
+
+
 def append_log(result: dict) -> None:
     """계산한 베이스 좌표를 base_log.csv 끝에 한 줄 덧붙인다."""
     LOG_PATH.parent.mkdir(exist_ok=True)
@@ -97,7 +126,7 @@ def main() -> None:
                                                      ("T_base_cam.json", practice_ext),
                                                      ("D5 연습 장면 target.json", PRACTICE_TARGET)) if is_practice]
     practice = bool(practice_files)
-    print(f"목표 물체: {target['name']}  u {target['u']}  v {target['v']}  Z {target['z_mm']} mm  각도 {target['angle_deg']}°")
+    print(f"목표 물체: {target['name']}  u {target['u']}  v {target['v']}  Z {target['z_mm']} mm  사진 각도 {target.get('angle_deg')}°")
     if practice:
         print(f"연습 파일로 계산합니다({', '.join(practice_files)}). 실습실 로봇에는 쓰지 않습니다.")
 
@@ -106,12 +135,16 @@ def main() -> None:
     p_base = camera_to_base(t_base_cam, p_cam)
     print(f"베이스 좌표 (mm): X {p_base[0]:7.1f}  Y {p_base[1]:7.1f}  Z {p_base[2]:7.1f}")
 
+    yaw = long_axis_yaw_base(target, k, t_base_cam)
+    print("베이스 각도(긴 변, 베이스 X축에서): " + ("없음(사진 각도가 없다)" if yaw is None else f"{yaw:.1f}° (−90 초과 90 이하)"))
+
     result = {
         "name": target["name"],
         "x_mm": round(float(p_base[0]), 1),
         "y_mm": round(float(p_base[1]), 1),
         "z_mm": round(float(p_base[2]), 1),
-        "angle_deg": target["angle_deg"],
+        "image_angle_deg": target.get("angle_deg"),
+        "yaw_base_deg": None if yaw is None else round(yaw, 1),
         "camera_mm": [round(float(a), 1) for a in p_cam],
         "practice": practice,
     }

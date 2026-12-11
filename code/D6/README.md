@@ -106,7 +106,8 @@ code/
 - `main()` (1_save_home.py): 지금 로봇의 끝단 위치·자세와 관절값을 읽고(상태만 읽는다. 로봇은 움직이지 않는다), 끝단이 수직인지 확인한 뒤 `T_base_cam = T_base_tool(홈 포즈) @ T_tool_cam`을 계산한다. robot.json에 홈 포즈(`home_joints_deg`, `home_tool_pose`)를, T_base_cam.json에 계산한 행렬을 저장한다.
 - `load_intrinsics()` (2_to_base.py): intrinsics.json에서 fx, fy, cx, cy를 읽고 비었거나 0 이하면 멈춘다.
 - `pixel_to_camera()` (2_to_base.py, 빈칸 1): 픽셀 (u, v)와 depth Z(mm)를 카메라 좌표 (X, Y, Z) mm로 바꾼다. X 줄은 주어져 있고 Y 줄을 채운다.
-- `main()` (2_to_base.py): target.json을 읽어 카메라 좌표와 베이스 좌표를 출력하고 base_target.json에 저장한다.
+- `long_axis_yaw_base()` (2_to_base.py): 사진 속 긴 변 각도를 베이스 각도로 바꾼다. 긴 변 위 두 점(중심에서 양쪽으로 50 px)을 위치와 똑같이 픽셀 → 카메라 → 베이스로 바꾼 뒤 두 점의 차이로 `atan2(ΔY, ΔX)`를 구하고, 직사각형은 180° 돌려도 같으므로 −90 초과 90 이하로 접는다. 사진 각도가 없으면 `null`이다.
+- `main()` (2_to_base.py): target.json을 읽어 카메라 좌표, 베이스 좌표, 베이스 각도를 출력하고 base_target.json에 저장한다.
 
 ### 홈 포즈와 `1_save_home.py`
 
@@ -226,7 +227,7 @@ T_base_cam = T_base_tool(홈) @ T_tool_cam
 연습 파일로 실행한 `2_to_base.py sample` 출력 예시:
 
 ```text
-목표 물체: 상자  u 427.7  v 326.8  Z 553.7 mm  각도 -27.9°
+목표 물체: 상자  u 427.7  v 326.8  Z 553.7 mm  사진 각도 -27.9°
 연습 파일로 계산합니다(intrinsics.json, T_base_cam.json, D5 연습 장면 target.json). 실습실 로봇에는 쓰지 않습니다.
 카메라 좌표 (mm): X   -98.0  Y      …  Z   553.7
 ```
@@ -355,11 +356,14 @@ base_target.json 예시:
   "x_mm": "…",
   "y_mm": 98.0,
   "z_mm": 42.3,
-  "angle_deg": -27.9,
+  "image_angle_deg": -27.9,
+  "yaw_base_deg": -62.1,
   "camera_mm": [-98.0, "…", 553.7],
   "practice": true
 }
 ```
+
+> 참고: `image_angle_deg`는 사진 속 긴 변 각도(D5 값 그대로, u축에서 v쪽으로 잰다)이고 `yaw_base_deg`는 같은 긴 변을 베이스 X축에서 잰 각도(°)다. 사진의 축과 베이스의 축이 다르므로 두 값은 같지 않다. 연습 예: 긴 변 위 두 점을 베이스로 바꾸면 (524.7, 118.3)과 (546.2, 77.6)이고, ΔX 21.5, ΔY −40.7 → atan2(−40.7, 21.5) = −62.1°다. D7이 이 값으로 그리퍼 각도를 출력한다.
 
 > 참고: 연습 T_base_cam은 카메라가 작업대 위 596 mm에서 아래를 보는 배치다. 그래서 베이스 X = −카메라 Y + 450, 베이스 Y = −카메라 X, 베이스 Z = −카메라 Z + 596이다. 슬라이드 22가 행마다 풀어 보여 준다.
 

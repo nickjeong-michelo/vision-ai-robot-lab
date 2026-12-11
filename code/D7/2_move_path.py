@@ -7,6 +7,8 @@
 - 사진을 홈 포즈에서 찍었으므로 홈 포즈에서 출발한다. 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다(robot_io.require_home)
 - 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다. 홈에서 1번까지는 직선 이동이다
 - 6번 뒤에는 관절 이동으로 홈 포즈에 돌아온다(robot_io.move_home). 홈 복귀 시간은 path_log.csv에 넣지 않는다
+- 경로 표 끝 열 「그리퍼가 있으면 TCP rz」는 평행 그리퍼가 물체의 짧은 변을 물도록 끝단을 돌릴 때의 rz다. 계산해서 출력만 한다.
+  실제 이동은 홈 포즈 자세 그대로다(이번 과정에는 그리퍼가 없다). 식은 gripper_rz_deg() 설명을 본다
 필요: ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, place.json (0_make_sample.py 또는 1_save_place.py)
 결과: 검사를 통과해 이동을 시작한 실행마다 captures/path_log.csv에 한 줄 덧붙는다. 제출 파일이다
 """
@@ -34,6 +36,8 @@ TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 �
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
 LOG_PATH = Path("captures") / "path_log.csv"
+JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). 그리퍼를 달면 실제 장착 각도로 고친다
+WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실습실 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
 
 
 def read_json(path: Path, hint: str) -> dict:
@@ -62,6 +66,23 @@ def make_path(target: dict, place: dict, rotation: tuple[float, float, float]) -
     ]
 
 
+def fold_jaw_turn(deg: float) -> float:
+    """그리퍼는 180° 돌려도 같은 모양으로 문다. 가장 적게 도는 각도가 되도록 [−90, 90) 안으로 접는다."""
+    return (deg + 90.0) % 180.0 - 90.0
+
+
+def gripper_rz_deg(yaw_base_deg: float, home_rotation: tuple[float, float, float]) -> float:
+    """그리퍼가 짧은 변을 물 때의 TCP rz(°).
+
+    짧은 변을 무는 방향(턱이 벌어지는 방향) = 긴 변 각도 + 90°.
+    홈 포즈 턱 방향 = 홈 rz + JAW_OFFSET_FROM_TOOL_X_DEG (끝단이 아래를 보고 ry가 0이면 도구 X축은 베이스 XY에서 rz 방향).
+    돌려야 할 각도 delta = 접기(턱 목표 방향 − 홈 턱 방향). 목표 rz = 홈 rz + delta. rz는 베이스 Z축 둘레 회전이라 delta가 그대로 더해진다.
+    """
+    home_rz = home_rotation[2]
+    jaw_now = home_rz + JAW_OFFSET_FROM_TOOL_X_DEG
+    return home_rz + fold_jaw_turn(yaw_base_deg + 90.0 - jaw_now)
+
+
 def segment_seconds(path: list[tuple]) -> list[float | None]:
     """앞 경유점에서 오는 데 걸릴 예상 시간 = 거리 ÷ 속도. 1번은 시작 자세에 따라 달라 None."""
     seconds: list[float | None] = [None]
@@ -84,11 +105,13 @@ def check_path(path: list[tuple], limits) -> None:
             )
 
 
-def print_path(path: list[tuple]) -> None:
+def print_path(path: list[tuple], grip_rz_text: str | None = None) -> None:
+    """grip_rz_text가 있으면 줄마다 「그리퍼가 있으면 TCP rz」 열을 붙인다. 물체를 들고 가도 방향은 그대로라 1~6번이 같은 값이다."""
     seconds = segment_seconds(path)
     for n, ((name, pose, speed), s) in enumerate(zip(path, seconds), 1):
         time_text = "   —" if s is None else f"{s:4.1f} s"
-        print(f"{n}  X {pose.x_mm:6.1f}  Y {pose.y_mm:7.1f}  Z {pose.z_mm:6.1f} mm  {speed:3g} mm/s  예상 {time_text}  {name}")
+        grip = "" if grip_rz_text is None else f"  그리퍼가 있으면 TCP rz {grip_rz_text}"
+        print(f"{n}  X {pose.x_mm:6.1f}  Y {pose.y_mm:7.1f}  Z {pose.z_mm:6.1f} mm  {speed:3g} mm/s  예상 {time_text}  {name}{grip}")
     print(f"예상 합계 2~6번: {sum(s for s in seconds if s is not None):.1f} s (거리 ÷ 속도. 빨라지고 느려지는 시간은 뺐다)")
 
 
@@ -129,7 +152,19 @@ def main() -> None:
 
     path = make_path(target, place, limits.tool_rotation_deg)
     print(f"경로: {target['name']} → 놓을 곳  (옮길 때 높이 Z {SAFE_Z_MM:.0f} mm, 윗면 위 {DOWN_MM:.0f} mm까지 내려간다)")
-    print_path(path)
+    if "yaw_base_deg" not in target:
+        raise SystemExit("base_target.json에 yaw_base_deg가 없습니다. D6 2_to_base.py를 다시 실행하세요.")
+    yaw = target["yaw_base_deg"]
+    home_rotation = limits.home_pose.rotation_deg if limits.home_pose else limits.tool_rotation_deg  # 홈 포즈 저장 전이면 robot.json의 tool_rotation_deg
+    if yaw is None:
+        grip_rz_text = "각도 없음(돌리지 않아도 됨)"
+    else:
+        grip_rz = gripper_rz_deg(yaw, home_rotation)
+        grip_rz_text = f"{grip_rz:.1f}°"
+        print(f"긴 변 베이스 각도 {yaw:.1f}° → 짧은 변을 무는 방향 {yaw + 90.0:.1f}° → 홈 rz {home_rotation[2]:.1f}°에서 {grip_rz - home_rotation[2]:+.1f}° 돌린 rz {grip_rz:.1f}° (이번 과정은 출력만, 실제 이동은 홈 자세 그대로)")
+        if not WRIST_RZ_RANGE_DEG[0] <= grip_rz <= WRIST_RZ_RANGE_DEG[1]:
+            print(f"경고: rz {grip_rz:.1f}°가 손목 범위 {WRIST_RZ_RANGE_DEG[0]:.0f}~{WRIST_RZ_RANGE_DEG[1]:.0f}° 밖입니다. 그리퍼를 달면 이 자세로는 못 갑니다.")
+    print_path(path, grip_rz_text)
     try:
         check_path(path, limits)
     except robot_io.SafetyError as e:
