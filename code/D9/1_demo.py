@@ -6,8 +6,8 @@
 - 회 사이에는 물체 자리만 바꾼다. 코드와 설정 파일은 고치지 않는다
 - 로봇은 매 회 홈 포즈로 돌아와 다음 회를 홈 포즈에서 촬영한다. 회 사이에 로봇 자세는 건드리지 않는다
 - 한 회가 멈춰도 다음 회로 간다. 멈춘 단계와 이유는 기록에 남는다
-- 실습실: 4단계를 끝까지 간 회마다 펜던트 I/O 화면을 본 사람이 DO 순서(2번 켬, 5번 끔)를 답한다
-결과: demo_log.csv  시연(시작 시각), 회, 2_run_all.py가 ../D8/run_log.csv에 더한 줄, DO 확인(예 / 아니오 / 연습)
+- 완주는 2_run_all.py 결과가 「완주」인 회만 센다 (DO 켜고 끄는 순서는 D8에서 펜던트로 확인했다)
+결과: demo_log.csv  시연(시작 시각), 회, 2_run_all.py가 ../D8/run_log.csv에 더한 줄
 필요: ../D8 (빈칸을 채운 1_pick_place.py와 2_run_all.py), 그리고 D8이 읽는 ../D5, ../D6, ../D7
 """
 
@@ -55,20 +55,12 @@ def run_once(real: bool, scene: int) -> list[str]:
     return rows[-1]
 
 
-def ask_do() -> str:
-    """I/O 화면을 본 사람의 답. 예 / 아니오."""
-    while True:
-        answer = input("I/O 화면: DO가 2번에서 켜지고 5번에서 꺼졌나요? (y/n) ").strip().lower()
-        if answer in ("y", "n"):
-            return "예" if answer == "y" else "아니오"
-
-
 def write_demo(header: list[str], row: list[str]) -> None:
     new = not DEMO_LOG.exists()
     with DEMO_LOG.open("a", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         if new:
-            w.writerow(["시연", "회", *header, "DO 확인"])
+            w.writerow(["시연", "회", *header])
         w.writerow(row)
 
 
@@ -86,12 +78,10 @@ def main() -> None:
         scene = FIRST_SCENE + k - 1
         print(f"\n===== {k}/{DEMO_RUNS}회 =====", flush=True)
         if real:
-            input("물체 자리를 바꾸세요. 앞 회가 4단계를 완주했거나 강사가 로봇을 홈 포즈로 돌려놓았고, I/O 화면의 DO가 꺼져 있으면 Enter ")
+            input("물체 자리를 바꾸세요. 앞 회가 4단계를 완주했거나 강사가 로봇을 홈 포즈로 돌려놓았으면 Enter ")
         row = run_once(real, scene)
-        finished = row[3] == "완주"
-        do = (ask_do() if real else "연습") if finished else ""
-        write_demo(read_rows(RUN_LOG)[0], [demo, str(k), *row, do])
-        results.append(row[3] if do != "아니오" else "DO 순서 틀림")
+        write_demo(read_rows(RUN_LOG)[0], [demo, str(k), *row])
+        results.append(row[3])
 
     print(f"\n연속 시연 {demo} 끝")
     for k, result in enumerate(results, 1):
