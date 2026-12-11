@@ -1,4 +1,4 @@
-"""D1 8_outlier_filter — 점군에 이상치(공중에 뜬 점)를 일부러 섞고, SOR와 ROR가 섞은 점을 얼마나 지우고 원래 점을 얼마나 잃는지 센다.
+"""D1 8_outlier_filter — 점군의 물체 둘레에 이상치(동떨어진 점)를 일부러 섞고, SOR와 ROR가 섞은 점을 얼마나 지우고 원래 점을 얼마나 잃는지 센다.
 
 실행: python 8_outlier_filter.py   (captures/cloud_off.ply, 없으면 captures/cloud.ply. 실습 5, 실습 2에서 3_depth_to_ply.py가 만든 파일. 카메라 없이 된다)
 연습: python 8_outlier_filter.py sample   (python 0_make_sample.py, python 3_depth_to_ply.py sample을 먼저 실행해 만든 captures/sample/cloud.ply)
@@ -26,6 +26,8 @@ SOR_STD = 2.0  # 평균 거리가 전체 평균보다 표준편차의 몇 배 �
 ROR_RADIUS_MM = 5.0  # 이웃을 세는 반지름(mm). 줄이면 가장자리의 원래 점을 더 많이 잃는다
 ROR_POINTS = 8  # 반지름 안에 이 수보다 이웃이 적으면 지운다
 OUTLIER_RATIO = 0.01  # 원래 점 수의 몇 %를 이상치로 섞을지
+NEAR_MM = (5.0, 30.0)  # 물체 표면에서 카메라 쪽 또는 뒤쪽으로 띄우는 거리 범위(mm)
+OBJECT_ABOVE_MM = 5.0  # 바닥 깊이(점 깊이의 중앙값)보다 이만큼 카메라 쪽인 점을 물체 점으로 본다
 SEED = 0  # 섞는 자리를 항상 같게 하려고 고정한 값
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"
@@ -43,14 +45,21 @@ def find_cloud():
 
 
 def add_outliers(points):
-    """점군 앞쪽 범위 안 공중(카메라와 물체 사이)에 이상치를 섞어 (전체 점, 원래 점 수)를 돌려준다."""
+    """물체 표면 근처에 이상치를 섞어 (전체 점, 원래 점 수)를 돌려준다.
+
+    실제 이상치는 반사나 물체 가장자리에서 depth를 잘못 잰 픽셀이라 물체 둘레에 생긴다.
+    그래서 물체 점을 골라, 카메라에서 그 점으로 가는 선을 따라 NEAR_MM만큼 앞이나 뒤로 옮긴다.
+    """
     rng = np.random.default_rng(SEED)
     count = max(1, round(len(points) * OUTLIER_RATIO))
-    low, high = points.min(axis=0), points.max(axis=0)
-    fliers = np.empty((count, 3))
-    fliers[:, 0] = rng.uniform(low[0], high[0], count)
-    fliers[:, 1] = rng.uniform(low[1], high[1], count)
-    fliers[:, 2] = rng.uniform(low[2] * 0.5, low[2] * 0.95, count)  # 가장 가까운 점보다 더 카메라 쪽
+    floor_z = np.median(points[:, 2])  # 점 대부분이 바닥이라 중앙값이 바닥 깊이에 가깝다
+    objects = points[points[:, 2] < floor_z - OBJECT_ABOVE_MM]
+    if len(objects) == 0:
+        objects = points  # 물체가 없는 장면이면 아무 점이나 고른다
+    base = objects[rng.integers(0, len(objects), count)]
+    ray = base / np.linalg.norm(base, axis=1, keepdims=True)  # 카메라(원점)에서 그 점으로 가는 방향
+    shift = rng.uniform(*NEAR_MM, count) * rng.choice([-1.0, 1.0], count)  # 음수면 카메라 쪽, 양수면 뒤쪽
+    fliers = base + ray * shift[:, None] + rng.normal(0.0, 1.0, (count, 3))  # 옆으로도 1 mm 정도 흩뜨린다
     return np.vstack([points, fliers]), len(points)
 
 
