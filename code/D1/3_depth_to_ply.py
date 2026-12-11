@@ -1,9 +1,10 @@
 """D1 3_depth_to_ply — depth map 전체를 점군(픽셀마다 (X, Y, Z) 3차원 점 하나씩 찍은 점들의 집합)으로 바꿔 PLY 파일로 저장하고, open3d 창에서 돌려 본다.
 
 실행: python 3_depth_to_ply.py   (카메라로 한 장 찍는다. Viewer 연결을 끊어 둔다)
+이름 붙이기: python 3_depth_to_ply.py off   (실습 5. 파일 이름에 off를 붙여 captures/cloud_off.ply, cloud_sdk_off.ply로 저장한다. 이름은 영어·숫자로 아무거나)
 연습: python 3_depth_to_ply.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상과 연습 내부 파라미터를 쓴다)
 결과: captures/cloud.ply (내가 depth map으로 계산한 점군), captures/cloud_sdk.ply (같은 촬영에서 카메라 SDK가 준 점군)
-      연습이면 captures/sample/cloud.ply만 만든다
+      이름을 붙이면 cloud_<이름>.ply, cloud_sdk_<이름>.ply. 연습이면 captures/sample/cloud.ply만 만든다
 - PLY: 점마다 X, Y, Z와 색을 적는 점군 파일 형식이다.
 - 빈칸 1은 t10_grid.py, 빈칸 2는 t09_to_xyz.py와 같은 줄이다.
 """
@@ -18,14 +19,21 @@ import open3d as o3d
 if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
     raise SystemExit("빈칸 두 곳을 먼저 채우세요. 빈칸 1은 t10_grid.py, 빈칸 2는 t09_to_xyz.py와 같습니다.")
 
-PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"
+ARG = sys.argv[1] if len(sys.argv) > 1 else ""
+PRACTICE = ARG == "sample"
+SUFFIX = f"_{ARG}" if ARG and not PRACTICE else ""  # 이름을 준 경우 파일 이름 뒤에 붙인다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
 PRACTICE_K = {"fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0}  # 연습 내부 파라미터 (t09와 같은 값)
 
 
 def capture():
     """카메라로 한 장 찍어 컬러, depth map, SDK 점군, depth map의 내부 파라미터를 돌려준다."""
-    from mecheye.area_scan_3d_camera import Camera, CameraIntrinsics, Frame2DAnd3D
+    from mecheye.area_scan_3d_camera import (
+        Camera,
+        CameraIntrinsics,
+        Frame2DAnd3D,
+        PointCloudSurfaceSmoothing,
+    )
     from mecheye.area_scan_3d_camera_utils import find_and_connect
     from mecheye.shared import show_error
 
@@ -33,6 +41,9 @@ def capture():
     if not find_and_connect(camera):
         raise SystemExit("카메라에 연결하지 못했습니다. 카메라가 없으면 python 3_depth_to_ply.py sample로 연습합니다.")
     try:
+        error, smoothing = camera.current_user_set().get_enum_value(PointCloudSurfaceSmoothing.name)
+        if error.is_ok():  # 이름과 실제 값이 어긋나지 않았는지 보게 지금 값을 출력한다
+            print("표면 평활화 (찍을 때 값):", ["Off", "Weak", "Normal", "Strong"][smoothing])
         intrinsics = CameraIntrinsics()
         status = camera.get_camera_intrinsics(intrinsics)
         if status.is_ok():
@@ -97,12 +108,12 @@ def main() -> None:
     print(f"내부 파라미터: fx {k['fx']:.1f}  fy {k['fy']:.1f}  cx {k['cx']:.1f}  cy {k['cy']:.1f}")
     xyz = to_xyz(depth, k)
     CAP.mkdir(parents=True, exist_ok=True)
-    cloud = save_ply(CAP / "cloud.ply", xyz, color)
+    cloud = save_ply(CAP / f"cloud{SUFFIX}.ply", xyz, color)
     if sdk is not None:
-        save_ply(CAP / "cloud_sdk.ply", sdk, color)
+        save_ply(CAP / f"cloud_sdk{SUFFIX}.ply", sdk, color)
         compare(xyz, sdk)
     print("open3d 창: 왼쪽 버튼 끌기 = 돌리기, 휠 = 확대·축소, q = 닫기")
-    o3d.visualization.draw_geometries([cloud], window_name="cloud.ply")
+    o3d.visualization.draw_geometries([cloud], window_name=f"cloud{SUFFIX}.ply")
 
 
 if __name__ == "__main__":
