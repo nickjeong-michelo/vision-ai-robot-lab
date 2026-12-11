@@ -9,8 +9,8 @@ import json
 import re
 from pathlib import Path
 
-PRACTICE4_START = "14:40"  # 시간표의 실습 4 시작 시각. 실습실 줄을 실습 3 / 실습 5 로 나누는 데만 쓴다
-PRACTICE5_START = "16:00"  # 시간표가 바뀌면 이 두 값을 고친다
+PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습실 줄을 실습 3 / 실습 5 로 나누는 데만 쓴다
+PRACTICE5_START = "16:05"  # 시간표가 바뀌면 이 두 값을 고친다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 left = 0
 
@@ -115,7 +115,7 @@ def lesson5(log: list[dict[str, str]], pick: list[dict[str, str]]) -> None:
     print("\n[실습 5] 실행 기록 정리와 결과 보고")
     real = [r for r in log if r["모드"] == "실습실" and not PRACTICE4_START <= r["시각"][11:16] < PRACTICE5_START]
     check("run_log.csv에 실습실 줄", bool(real))
-    check("실습 5의 `real` 재실행 줄 (시각 16:00 이후)", any(r["시각"][11:16] >= PRACTICE5_START for r in real))
+    check("실습 5의 `real` 재실행 줄 (시각 16:05 이후)", any(r["시각"][11:16] >= PRACTICE5_START for r in real))
     for mode in ("실습실", "연습"):
         rows = [r for r in real if r["결과"] == "완주"] if mode == "실습실" else [r for r in log if r["모드"] == "연습" and r["결과"] == "완주"]
         if rows and times_ok(rows):

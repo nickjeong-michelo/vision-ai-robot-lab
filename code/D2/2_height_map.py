@@ -4,7 +4,7 @@
 연습: python 2_height_map.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상을 쓰고, 결과도 captures/sample 폴더에 쓴다)
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
 결과: captures/height_vis.png, captures/height_summary.json, captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다. 연습이면 captures/sample 폴더 안)
-- 빈칸 1은 t04_valid.py의 두 줄을 합친 것, 빈칸 2는 t05_where.py에서 채운 줄과 같다.
+- 빈칸은 t03_where.py에서 채운 줄과 같다.
 """
 
 import csv
@@ -28,9 +28,8 @@ FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽
 
 def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """높이 맵(mm)과, 바닥·장면 둘 다 측정된 픽셀 표시(valid)를 돌려준다."""
-    # TODO(빈칸 1): floor와 depth가 둘 다 NaN이 아닌 칸은 True. t04의 두 줄을 합친 것과 같다. NaN 검사는 np.isfinite를 쓴다.
-    valid = ____ & (floor > 0) & (depth > 0)
-    # TODO(빈칸 2): valid인 칸은 floor - depth(바닥보다 가까운 만큼), 아닌 칸은 0. t05와 같다. np.where(조건, 참일 때 값, 거짓일 때 값)를 쓴다.
+    valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
+    # TODO(빈칸): valid인 칸은 floor - depth(바닥보다 가까운 만큼), 아닌 칸은 0. t03과 같다. np.where(조건, 참일 때 값, 거짓일 때 값)를 쓴다.
     height = ____.astype(np.float32)
     return height, valid
 

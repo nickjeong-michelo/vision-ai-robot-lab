@@ -31,8 +31,7 @@ move_path = importlib.import_module("2_move_path")  # 파일 이름이 숫자로
 robot_io = move_path.robot_io
 
 PLACE_PATH = D7_DIR / "place.json"
-# TODO(빈칸 1): DO를 켤 경유점 번호. 파일 맨 위 설명의 경유점 줄에서 집는 높이가 몇 번인지 찾는다.
-GRIP_AT = ____  # 이 경유점에 도착하면 DO를 켠다 (집는 높이)
+GRIP_AT = 2  # 이 경유점에 도착하면 DO를 켠다 (집는 높이)
 RELEASE_AT = 5  # 이 경유점에 도착하면 DO를 끈다 (놓는 높이)
 PICK_LOG = Path("captures/pick_place_log.csv")
 
@@ -82,14 +81,13 @@ def main() -> None:
     do_on = False
     on_n = off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
     done = False
-    started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(빈칸 등)은 로그에 남기지 않는다
+    started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(경로 검사 실패 등)은 로그에 남기지 않는다
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     try:
         robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
         where = "그리퍼 연결"
         gripper = gripper_io.connect_gripper(real, limits, robot)
-        # TODO(빈칸 2): RELEASE_AT에 도착하면 DO를 끄는 gripper 메서드 이름. gripper.grip과 짝이고, 이름은 gripper_io.py에 있다.
-        do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.____, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태
+        do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.release, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")

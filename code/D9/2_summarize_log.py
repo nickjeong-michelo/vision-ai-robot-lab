@@ -29,8 +29,7 @@ def load(path: Path) -> list[dict[str, str]]:
 
 def summarize(name: str, rows: list[dict[str, str]]) -> dict:
     print(f"\n[{name}]  {len(rows)}회")
-    # TODO(빈칸 1): 4단계를 끝까지 간 회의 결과 칸 값. run_log.csv의 결과 열을 열어 본다. 글자 값이라 따옴표로 감싼다.
-    finished = [r for r in rows if r["결과"] == ____]
+    finished = [r for r in rows if r["결과"] == "완주"]
     done = [r for r in finished if r.get("DO 확인") != "아니오"]
     print(f"완주 {len(done)}/{len(rows)}")
     if len(done) < len(finished):
@@ -39,8 +38,7 @@ def summarize(name: str, rows: list[dict[str, str]]) -> dict:
     stops = Counter(r["결과"] for r in rows)
     counts = []
     for i, s in enumerate(STAGES, 1):
-        # TODO(빈칸 2): 결과 칸에 멈춘 단계가 「2단계 검출」처럼 적혀 있다. 단계 이름이 든 변수를 쓴다.
-        counts.append(f"{i} {s} {stops[f'{i}단계 {____}']}")
+        counts.append(f"{i} {s} {stops[f'{i}단계 {s}']}")
     print("멈춘 단계: " + " · ".join(counts))
 
     reasons = Counter((r["결과"], r["멈춘 이유"]) for r in rows if r["결과"] != "완주")

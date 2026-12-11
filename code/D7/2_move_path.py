@@ -55,7 +55,7 @@ def make_path(target: dict, place: dict, rotation: tuple[float, float, float]) -
         ("물체 위", at(target, SAFE_Z_MM), TRAVEL_MM_S),
         ("집는 높이", at(target, target["z_mm"] + DOWN_MM), NEAR_MM_S),
         ("다시 물체 위", at(target, SAFE_Z_MM), NEAR_MM_S),
-        # TODO(빈칸 1): 4번 "놓을 곳 위". 1번 줄처럼 (이름, at(어디, 몇 높이), 속도)로 쓴다.
+        # TODO(빈칸): 4번 "놓을 곳 위". 1번 줄처럼 (이름, at(어디, 몇 높이), 속도)로 쓴다.
         ____,
         ("놓는 높이", at(place, place["z_mm"] + DOWN_MM), NEAR_MM_S),
         ("다시 놓을 곳 위", at(place, SAFE_Z_MM), NEAR_MM_S),
@@ -75,8 +75,7 @@ def check_path(path: list[tuple], limits) -> None:
     """움직이기 전에 경유점을 모두 검사한다. 하나라도 검사에 실패하면 SafetyError."""
     for n, ((name, pose, speed), seconds) in enumerate(zip(path, segment_seconds(path)), 1):
         try:
-            # TODO(빈칸 2): D6 robot_io.py에서 검사 2~4(최저 허용 높이, 작업 범위, 속도)를 하는 함수 이름을 ____ 자리에 쓴다. 이름이 check_로 시작하는 def 줄을 찾는다.
-            robot_io.____(limits, pose, speed)
+            robot_io.check_pose(limits, pose, speed)
         except robot_io.SafetyError as e:
             raise robot_io.SafetyError(f"경유점 {n} {name}: {e}") from None
         if seconds is not None and seconds > limits.timeout_s:
@@ -112,7 +111,7 @@ def main() -> None:
     real = sys.argv[1:] == ["real"]
     for no, line in enumerate(Path(__file__).read_text(encoding="utf-8").splitlines(), 1):
         if "_" * 4 in line and not line.lstrip().startswith("#"):
-            raise SystemExit(f"2_move_path.py {no}번째 줄에 빈칸이 남아 있습니다. 빈칸 1(make_path), 빈칸 2(check_path)를 채우고 다시 실행하세요.")
+            raise SystemExit(f"2_move_path.py {no}번째 줄에 빈칸이 남아 있습니다. 빈칸(make_path)을 채우고 다시 실행하세요.")
     target = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
     place = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
     if not ROBOT_PATH.exists():

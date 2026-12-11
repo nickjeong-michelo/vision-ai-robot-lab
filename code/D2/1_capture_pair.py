@@ -3,7 +3,6 @@
 실행: python 1_capture_pair.py
 - captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 이어서 물체 장면을 찍는다
 - 있으면 물체 장면만 찍는다 (찍어 둔 바닥을 계속 쓴다)
-- 빈칸은 t03_exists.py에서 채운 줄과 같다.
 - 실행할 때마다 바닥 depth를 네 구석과 가운데에서 출력하고 captures/floor_points.json에 저장한다.
 카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
 결과: captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff, captures/floor_points.json
@@ -66,8 +65,8 @@ def main() -> None:
         return
     SAVE_DIR.mkdir(exist_ok=True)
     try:
-        # TODO(빈칸): 바닥 파일이 있는지 묻는다. t03과 같다.
-        if not ____:
+        # 바닥 파일이 있는지 묻는다
+        if not FLOOR.exists():
             input("작업대 위를 모두 치우고 Enter > ")
             shot = capture(camera)
             if shot is None:

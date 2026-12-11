@@ -6,7 +6,7 @@
 - 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
 - 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에, 그림을 objects_center.png나 objects_edge.png에 저장한다. threshold_log.csv, mask.png, objects.png, objects.json은 건드리지 않는다.
 - 연습(sample)은 위 파일을 모두 captures/sample 폴더 안에 쓰고, 실제 captures 파일은 건드리지 않는다. sample과 center(또는 edge)를 함께 줄 수도 있다.
-- 빈칸 두 줄은 t07_mask.py, t11_min_area.py에서 채운 줄과 같다.
+- 빈칸 두 줄은 t05_mask.py, t09_min_area.py에서 채운 줄과 같다.
 - D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
 """
 
@@ -53,17 +53,17 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     height = np.where(valid, floor - depth, 0).astype(np.float32)
 
-    # TODO(빈칸 1): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. t07과 같다. 끝에 .astype(np.uint8)이 필요하다.
+    # TODO(빈칸 1): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. t05와 같다. 끝에 .astype(np.uint8)이 필요하다.
     mask = ____
     if mask.dtype != np.uint8:
-        raise SystemExit(f"빈칸 1의 mask가 uint8이 아니라 {mask.dtype}입니다. t07처럼 .astype(np.uint8)를 붙이세요.")
+        raise SystemExit(f"빈칸 1의 mask가 uint8이 아니라 {mask.dtype}입니다. t05처럼 .astype(np.uint8)를 붙이세요.")
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     objects = []
     for contour in contours:
         area = cv2.contourArea(contour)
-        # TODO(빈칸 2): 면적이 MIN_AREA보다 작은 덩어리는 건너뛴다. t11과 같다.
+        # TODO(빈칸 2): 면적이 MIN_AREA보다 작은 덩어리는 건너뛴다. t09와 같다.
         if ____:
             continue
         rect = cv2.minAreaRect(contour)
