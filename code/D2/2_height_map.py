@@ -20,6 +20,7 @@ CAP = Path("captures/sample") if PRACTICE else Path("captures")
 FLOOR_PATH = CAP / "floor_depth.tiff"
 SCENE_PATH = CAP / "scene_depth.tiff"
 CLICKS_PATH = CAP / "clicks.csv"
+TOP_MIN_MM = 10.0  # 높이 맵 색 범위 위쪽 끝의 최솟값(mm). height_to_color 설명 참고
 # 바닥 높이를 읽을 다섯 곳. 이름: (한글 이름, 세로 비율, 가로 비율). 1_capture_pair.py와 같은 자리다
 FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽 위", 0.05, 0.95), "center": ("가운데", 0.5, 0.5),
                 "left_bottom": ("왼쪽 아래", 0.95, 0.05), "right_bottom": ("오른쪽 아래", 0.95, 0.95)}
@@ -35,8 +36,13 @@ def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.nd
 
 
 def height_to_color(height: np.ndarray, valid: np.ndarray) -> np.ndarray:
-    """높이 맵을 눈으로 볼 수 있게 바꾼다. 0 mm = 파랑, 가장 높은 곳 = 빨강, 빈 픽셀 = 검정."""
-    top = max(float(height.max()), 1.0)
+    """높이 맵을 눈으로 볼 수 있게 바꾼다. 0 mm = 파랑, 높은 물체 = 빨강, 빈 픽셀 = 검정.
+
+    색 범위 위쪽 끝은 최댓값이 아니라 잰 픽셀 높이의 99.9번째 백분위(가장 높은 0.1%를 뺀 값)다.
+    물체 가장자리에서 튄 픽셀 몇 개가 최댓값이 되면 물체가 모두 파랑에 몰리기 때문이다.
+    10 mm보다 작으면 10 mm로 둔다. 물체가 없을 때 바닥 노이즈(1 mm 안팎)가 온갖 색으로 보이지 않게 한다.
+    """
+    top = max(float(np.percentile(height[valid], 99.9)), TOP_MIN_MM) if valid.any() else TOP_MIN_MM
     scaled = (np.clip(height, 0, top) / top * 255).astype(np.uint8)
     vis = cv2.applyColorMap(scaled, cv2.COLORMAP_JET)
     vis[~valid] = 0
