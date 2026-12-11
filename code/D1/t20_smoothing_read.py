@@ -2,7 +2,7 @@
 
 실행: python t20_smoothing_read.py
 - 표면 평활화는 점군(depth)에서 이웃 픽셀을 이용해 표면의 울퉁불퉁한 노이즈를 줄이는 후처리다. 값은 Off, Weak, Normal, Strong 중 하나다.
-- 값을 바꿀 때는 Mech-Eye Viewer를 쓴다. 코드로 바꾸면 다른 조의 촬영에도 영향이 남을 수 있다.
+- 이 파일은 값을 읽기만 한다. 바꿔 찍을 때는 5_capture_series.py나 3_depth_to_ply.py의 smoothing=<값> 인자를 쓴다(실습 5). 그 파일은 촬영이 끝나면 원래 값으로 되돌리지만, 강제로 끄면 안 돌아갈 수 있어서 이 파일로 값을 다시 확인한다.
 """
 
 from pathlib import Path
@@ -24,7 +24,7 @@ camera = Camera()
 if not find_and_connect(camera):
     raise SystemExit("카메라에 연결하지 못했습니다.")
 try:
-    user_set = camera.current_user_set()  # Viewer에서 지금 고른 파라미터 그룹
+    user_set = camera.current_user_set()  # 카메라에서 지금 쓰는 파라미터 그룹
     # TODO(빈칸): 표면 평활화의 파라미터 이름을 넣는다. 이름은 파라미터 클래스의 .name에 있다.
     error, value = user_set.get_enum_value(____)
     if not error.is_ok():

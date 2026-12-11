@@ -1,6 +1,6 @@
 """D1 7_spatial_filter — 표면 평활화 Off로 찍은 depth 여러 장에 중앙값 필터를 걸어, 노이즈가 얼마나 줄고 물체 가장자리가 어떻게 되는지 본다.
 
-실행: python 7_spatial_filter.py   (captures/exp_d의 depth 5장. 카메라 없이 된다. captures/exp_e가 있으면 Viewer의 Strong 평활화와도 비교한다)
+실행: python 7_spatial_filter.py   (captures/exp_d의 depth 5장. 카메라 없이 된다. captures/exp_e가 있으면 카메라의 Strong 표면 평활화와도 비교한다)
 연습: python 7_spatial_filter.py sample   (python 0_make_sample.py가 만든 captures/sample의 연습 영상 5장. Strong 비교는 없다)
 결과: 노이즈 중앙값·95백분위 전후 출력, 물체 가장자리를 가로지르는 한 줄 depth 단면 그림 captures/spatial_filter.png, 수치 captures/spatial_filter.json
       연습이면 captures/sample/ 아래에 저장
@@ -121,14 +121,14 @@ def main() -> None:
     summary["before"] = report("필터 전", noise(raw), both)
     summary["after"] = report(f"필터 후 (medianBlur {KSIZE}×{KSIZE})", noise(filtered), both)
     if strong is not None:
-        summary["strong"] = report(f"Viewer Strong ({STRONG_DIR.name}, 표면 평활화 {smoothing_of(STRONG_DIR) or '기록 없음'})", noise(strong), both)
+        summary["strong"] = report(f"카메라 Strong ({STRONG_DIR.name}, 표면 평활화 {smoothing_of(STRONG_DIR) or '기록 없음'})", noise(strong), both)
 
     v, u = edge_row(np.nanmean(raw, axis=0))
     u0 = min(max(u, HALF), raw.shape[2] - HALF - 1)
     cols = slice(u0 - HALF, u0 + HALF + 1)
     curves = [("before", raw[0, v, cols], (150, 150, 150)), (f"median {KSIZE}x{KSIZE}", filtered[0, v, cols], (200, 90, 0))]
     if strong is not None:
-        curves.append(("Viewer Strong", strong[0, v, cols], (0, 80, 220)))
+        curves.append(("카메라 Strong", strong[0, v, cols], (0, 80, 220)))
     print(f"가장자리 단면: 행 v={v}, 열 u={u0 - HALF}~{u0 + HALF} (첫 장). 그림에서 가장자리 모양과 얇은 부분을 비교한다")
     summary["edge_row_v"] = v
 

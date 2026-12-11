@@ -1,10 +1,10 @@
 """D1 3_depth_to_ply — depth map 전체를 점군(픽셀마다 (X, Y, Z) 3차원 점 하나씩 찍은 점들의 집합)으로 바꿔 PLY 파일로 저장하고, open3d 창에서 돌려 본다.
 
 실행: python 3_depth_to_ply.py   (카메라로 한 장 찍는다. Viewer 연결을 끊어 둔다)
-이름 붙이기: python 3_depth_to_ply.py off   (실습 5. 파일 이름에 off를 붙여 captures/cloud_off.ply, cloud_sdk_off.ply로 저장한다. 이름은 영어·숫자로 아무거나)
+표면 평활화 바꿔 찍기: python 3_depth_to_ply.py smoothing=off   (실습 5. 표면 평활화를 Off로 바꿔 찍고 captures/cloud_off.ply, cloud_sdk_off.ply로 저장한다. off, weak, normal, strong 중 하나. 찍은 뒤 원래 값으로 되돌린다)
 연습: python 3_depth_to_ply.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상과 연습 내부 파라미터를 쓴다)
 결과: captures/cloud.ply (내가 depth map으로 계산한 점군), captures/cloud_sdk.ply (같은 촬영에서 카메라 SDK가 준 점군)
-      이름을 붙이면 cloud_<이름>.ply, cloud_sdk_<이름>.ply. 연습이면 captures/sample/cloud.ply만 만든다
+      smoothing=<값>을 주면 cloud_<값>.ply, cloud_sdk_<값>.ply. 파일 이름의 값이 실제로 바꾼 값이다. 연습이면 captures/sample/cloud.ply만 만든다
 - PLY: 점마다 X, Y, Z와 색을 적는 점군 파일 형식이다.
 - 빈칸 1은 t10_grid.py, 빈칸 2는 t09_to_xyz.py와 같은 줄이다.
 """
@@ -19,9 +19,13 @@ import open3d as o3d
 if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
     raise SystemExit("빈칸 두 곳을 먼저 채우세요. 빈칸 1은 t10_grid.py, 빈칸 2는 t09_to_xyz.py와 같습니다.")
 
+SMOOTHING_WORDS = ["off", "weak", "normal", "strong"]  # SDK 값 0~3 순서 (Value_Off=0 ... Value_Strong=3)
 ARG = sys.argv[1] if len(sys.argv) > 1 else ""
 PRACTICE = ARG == "sample"
-SUFFIX = f"_{ARG}" if ARG and not PRACTICE else ""  # 이름을 준 경우 파일 이름 뒤에 붙인다
+SMOOTHING = ARG.partition("=")[2].lower() if ARG.startswith("smoothing=") else ""
+if len(sys.argv) > 2 or (ARG and not PRACTICE and SMOOTHING not in SMOOTHING_WORDS):  # 카메라에 연결하기 전에 멈춘다
+    raise SystemExit(f"알 수 없는 인자입니다: {' '.join(sys.argv[1:])}\n쓸 수 있는 인자: smoothing=off|weak|normal|strong, sample(카메라 없이 연습)")
+SUFFIX = f"_{SMOOTHING}" if SMOOTHING else ""  # 바꾼 표면 평활화 값을 파일 이름 뒤에 붙인다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
 PRACTICE_K = {"fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0}  # 연습 내부 파라미터 (t09와 같은 값)
 
@@ -40,10 +44,26 @@ def capture():
     camera = Camera()
     if not find_and_connect(camera):
         raise SystemExit("카메라에 연결하지 못했습니다. 카메라가 없으면 python 3_depth_to_ply.py sample로 연습합니다.")
+    user_set = camera.current_user_set()
+    words = ["Off", "Weak", "Normal", "Strong"]
+    original = None  # 바꾸기 전 표면 평활화 값. 바꿨을 때만 값이 있고, 끝날 때 되돌린다
     try:
-        error, smoothing = camera.current_user_set().get_enum_value(PointCloudSurfaceSmoothing.name)
-        if error.is_ok():  # 이름과 실제 값이 어긋나지 않았는지 보게 지금 값을 출력한다
-            print("표면 평활화 (찍을 때 값):", ["Off", "Weak", "Normal", "Strong"][smoothing])
+        error, now = user_set.get_enum_value(PointCloudSurfaceSmoothing.name)
+        if not error.is_ok():
+            show_error(error)
+            raise SystemExit(1)
+        if SMOOTHING:
+            original = now
+            print("표면 평활화 원래 값:", words[original])
+            wanted = getattr(PointCloudSurfaceSmoothing, f"Value_{SMOOTHING.capitalize()}")
+            status = user_set.set_enum_value(PointCloudSurfaceSmoothing.name, wanted)
+            if not status.is_ok():
+                show_error(status)
+                raise SystemExit(1)
+            error, now = user_set.get_enum_value(PointCloudSurfaceSmoothing.name)  # 바뀐 값을 다시 읽어 확인한다
+            if not error.is_ok() or now != wanted:
+                raise SystemExit("표면 평활화가 바뀐 것을 확인하지 못했습니다. 촬영하지 않습니다.")
+        print("표면 평활화 (찍을 때 값):", words[now])
         intrinsics = CameraIntrinsics()
         status = camera.get_camera_intrinsics(intrinsics)
         if status.is_ok():
@@ -58,7 +78,16 @@ def capture():
         depth = frame.frame_3d().get_depth_map().data()  # H x W, float32, mm
         sdk = frame.frame_3d().get_untextured_point_cloud().data()  # H x W x 3, float32, mm. 빈 픽셀은 NaN
     finally:
-        camera.disconnect()
+        try:
+            if original is not None:
+                user_set.set_enum_value(PointCloudSurfaceSmoothing.name, original)
+                error, back = user_set.get_enum_value(PointCloudSurfaceSmoothing.name)
+                if error.is_ok() and back == original:
+                    print("표면 평활화를 되돌렸습니다:", words[back])
+                else:
+                    print("원래 값으로 되돌렸는지 확인하지 못했습니다. t20_smoothing_read.py로 값을 확인하고 강사에게 알려 주세요.")
+        finally:
+            camera.disconnect()
     return color, depth, sdk, k
 
 
