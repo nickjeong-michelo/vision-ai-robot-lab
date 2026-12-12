@@ -9,6 +9,7 @@
 - captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 이어서 물체 장면을 찍는다
 - 있으면 물체 장면만 찍는다 (찍어 둔 바닥을 계속 쓴다)
 - 실행할 때마다 바닥 depth를 네 구석과 가운데에서 출력하고 captures/floor_points.json에 저장한다.
+  다섯 곳의 최대 − 최소와, my_values.py의 TAPE_CENTER_MM(줄자로 잰 가운데 거리)과 가운데 depth의 차이도 출력한다.
 카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
 결과: captures/camera_setting.json(찍은 설정과 D1 노이즈), captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff, captures/floor_points.json
 """
@@ -19,6 +20,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+
+import my_values
 
 D1_CHOSEN = "../D1/captures/exp_a"  # 우리 조가 D1에서 고른 폴더. 조원과 정해 폴더 이름(exp_a, exp_b …)을 바꾼다
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 D1_CHOSEN 폴더만 점검한다
@@ -151,6 +154,14 @@ def print_floor(floor) -> None:
         print("빈 픽셀인 곳이 있습니다. 화면에 작업대만 들어오게 카메라 각도를 맞추거나, 반사가 심한 바닥에는 무광 판을 깔고"
               f" {FLOOR}를 지운 뒤 다시 실행하세요.")
     (SAVE_DIR / "floor_points.json").write_text(json.dumps(saved, indent=2))
+    depths = [v for v in saved.values() if v is not None]
+    if depths:
+        print(f"다섯 곳의 최대 − 최소: {max(depths) - min(depths):.1f} mm (작업대가 카메라와 나란하지 않으면 커진다)")
+    tape, center = my_values.TAPE_CENTER_MM, saved["center_mm"]
+    if tape is None:
+        print("my_values.py의 TAPE_CENTER_MM에 줄자로 잰 가운데 거리를 넣고 다시 실행하면 가운데 depth와의 차이를 출력한다.")
+    elif center is not None:
+        print(f"가운데 depth − 줄자: {center - tape:+.1f} mm")
 
 
 def main() -> None:

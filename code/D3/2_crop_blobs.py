@@ -16,12 +16,14 @@ npz 파일 안에 든 것 (D3 3_label_blobs.py·4_review_labels.py와 D4 1_expor
 """
 
 import sys
+from collections import Counter
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from find_objects import find_objects
+from my_values import OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures와 blobs, labels, excluded는 건드리지 않는다
 SHOT_DIR = Path("captures/sample") if PRACTICE else Path("captures")
@@ -34,6 +36,19 @@ MARGIN = 10  # px. 덩어리 둘레에 이만큼 더 잘라 둔다
 def cropped_shots() -> set[str]:
     """이미 자른 사진 이름(s000 등)."""
     return {p.name.split("_")[0] for d in DONE_DIRS for p in d.rglob("*.npz")}
+
+
+def report_mismatch() -> None:
+    """덩어리 수가 놓은 물체 수와 다른 사진 수와 그 사진 번호(앞 3장). 연습 사진은 놓은 수를 몰라 세지 않는다."""
+    if PRACTICE:
+        return
+    if OBJECTS_PER_SHOT is None:
+        print("my_values.py의 OBJECTS_PER_SHOT을 넣으면 덩어리 수가 놓은 물체 수와 다른 사진을 센다 (실습 2)")
+        return
+    counts = Counter(p.name.split("_")[0] for d in DONE_DIRS for p in d.rglob("*.npz"))
+    shots = sorted(p.stem.split("_")[1] for p in SHOT_DIR.glob("depth_*.tiff"))
+    diff = [s for s in shots if counts[f"s{s}"] != PLACED_EXCEPTIONS.get(int(s), OBJECTS_PER_SHOT)]
+    print(f"덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]}")
 
 
 def crop_shot(shot: str, floor: np.ndarray, depth: np.ndarray, color: np.ndarray) -> int:
@@ -98,6 +113,7 @@ def main() -> None:
     print(f"새로 자른 덩어리: {total}개 ({OUT_DIR.as_posix()} 폴더)")
     if total == 0 and done:
         print(f"이미 자른 사진은 건너뜁니다. 빈칸이나 H_MIN을 고쳐 다시 자르려면 {OUT_DIR.as_posix()} 폴더를 지우고 다시 실행하세요.")
+    report_mismatch()
 
 
 if __name__ == "__main__":

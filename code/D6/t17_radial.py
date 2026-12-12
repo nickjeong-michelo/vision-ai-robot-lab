@@ -1,0 +1,16 @@
+"""D6 t17 — 물체가 카메라 바로 아래(홈 포즈의 카메라 위치)에서 수평으로 얼마나 먼지 구한다. 6_error_map.py의 열과 같다.
+
+실행: python t17_radial.py
+"""
+
+import numpy as np
+
+cam_x, cam_y = 450.0, 0.0  # T_base_cam의 이동 성분 X, Y (mm). 연습 값
+x = np.array([535.5, 382.1, 365.2, 602.5, 579.5])  # D5 연습 장면 0~4번의 베이스 X, Y (mm)
+y = np.array([98.0, 195.4, -3.7, -127.8, 99.9])
+
+# TODO(빈칸): 카메라 바로 아래 점 (cam_x, cam_y)에서 각 물체까지 수평 거리. np.hypot(x 차이, y 차이).
+r = ____
+for n, d in enumerate(r):
+    print(f"{n}번: 카메라 아래에서 {d:.1f} mm")
+print(f"가장 먼 장면: {int(np.argmax(r))}번")

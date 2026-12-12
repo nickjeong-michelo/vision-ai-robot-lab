@@ -10,10 +10,11 @@
 결과: base_target.json  (z_mm는 물체 윗면 중심의 베이스 Z. 끝단은 이보다 위에 세운다)
       image_angle_deg는 사진 속 긴 변 각도(D5 값 그대로), yaw_base_deg는 같은 긴 변을 베이스 X축에서 잰 각도(−90 초과 90 이하, °)다.
       yaw_base_deg는 긴 변 위 두 점을 위치와 똑같이 베이스 좌표로 바꾼 뒤 atan2(ΔY, ΔX)로 구한다. 사진 각도가 없으면 null이다.
-      captures/base_log.csv  (실행할 때마다 한 줄씩 덧붙는다. 제출 파일이다)
+      captures/base_log.csv  (실행할 때마다 한 줄씩 덧붙는다. 검산에 쓴다)
 target.json이 없으면 지난 base_target.json을 지우고 종료 코드 1로 멈춘다.
 """
 
+import csv
 import json
 import math
 import sys
@@ -59,7 +60,7 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
         raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")
     r = t[:3, :3]
     if not np.allclose(r @ r.T, np.eye(3), atol=1e-3) or not np.isclose(np.linalg.det(r), 1.0, atol=1e-3):
-        raise SystemExit("T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다. 행과 열이 바뀌었는지 확인하세요.")
+        raise SystemExit("T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다. 숫자를 잘못 옮겼는지, T_tool_cam.json이 맞는지 확인하세요.")
     if np.abs(t[:3, 3]).max() < 10:
         raise SystemExit("T_base_cam의 이동 성분이 모두 10보다 작습니다. 단위가 m이거나 손으로 고친 파일입니다. 손으로 고치지 말고 python 1_save_home.py를 다시 실행하세요.")
     return t, data.get("practice") is True
@@ -116,6 +117,19 @@ def append_log(result: dict) -> None:
         f.write(f"{result['name']},{result['x_mm']},{result['y_mm']},{result['z_mm']},{result['practice']}\n")
 
 
+def show_check_moves() -> None:
+    """검산: base_log.csv의 실습실 값 마지막 세 줄에서 이어진 두 줄의 차이(옮긴 뒤 − 옮기기 전). 연습 파일 줄은 세지 않는다."""
+    if not LOG_PATH.exists():
+        return
+    with LOG_PATH.open(encoding="utf-8", newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["practice"] == "False"]
+    if len(rows) < 3:
+        return
+    print("검산(base_log.csv 실습실 값 마지막 세 줄: 옮기기 전, +X 50 mm, +Y 50 mm일 때)")
+    for name, a, b in (("+X로 옮김", rows[-3], rows[-2]), ("+Y로 옮김", rows[-2], rows[-1])):
+        print(f"  {name}: ΔX {float(b['x_mm']) - float(a['x_mm']):+.1f} mm  ΔY {float(b['y_mm']) - float(a['y_mm']):+.1f} mm")
+
+
 def main() -> None:
     BASE_PATH.unlink(missing_ok=True)  # 이번에 못 바꾸면 지난 결과가 남지 않게 먼저 지운다
     how = "code/D5 폴더에서 python 0_make_sample.py 번호, python 2_pick_target.py sample을 먼저 실행하세요. code/D5에 model.pt가 있어야 합니다(없으면 강사에게 받으세요)." if PRACTICE_TARGET else "터미널이 code/D6 폴더인지 먼저 확인하세요(cd code/D6). 폴더가 맞으면 code/D5 폴더에서 python 2_pick_target.py를 먼저 실행하세요. 연습이면 code/D5에서 python 0_make_sample.py 번호, python 2_pick_target.py sample을 실행한 뒤 python 2_to_base.py sample로 실행합니다(code/D5에 model.pt가 있어야 합니다. 없으면 강사에게 받으세요). 목표 물체가 없으면 만들어지지 않습니다."
@@ -150,6 +164,7 @@ def main() -> None:
     }
     BASE_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     append_log(result)
+    show_check_moves()
     print("저장:", BASE_PATH.as_posix())
 
 

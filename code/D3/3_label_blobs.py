@@ -23,6 +23,8 @@ CLASSES = {
 }
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 blobs, labels, excluded는 건드리지 않는다
+if PRACTICE:
+    CLASSES = {1: "상자", 2: "원통", 3: "판"}  # 연습 사진의 물체 3종. 우리 조 CLASSES와 상관없이 이 3종으로 붙인다
 WORK_DIR = Path("captures/sample") if PRACTICE else Path(".")  # blobs, labels, excluded 폴더가 있는 곳
 BLOB_DIR = WORK_DIR / "blobs"
 LABEL_DIR = WORK_DIR / "labels"
@@ -52,6 +54,10 @@ def print_counts() -> None:
     for k, name in CLASSES.items():
         print(f"  {k} {name}: {len(list((LABEL_DIR / f'{k}_{name}').glob('*.npz')))}개")
     print(f"  제외: {len(list(EXCLUDE_DIR.glob('*.npz')))}개")
+    # 제외한 덩어리가 하나라도 든 사진은 D4 학습에서 통째로 빠진다
+    out = {p.name.split("_")[0] for p in EXCLUDE_DIR.glob("*.npz")}
+    shots = {p.name[6:9] for p in (WORK_DIR if PRACTICE else Path("captures")).glob("color_*.png")}
+    print(f"  제외한 덩어리가 든 사진: {len(out)}장, D4에 쓸 사진 {len(shots) - len(out)}장 / 전체 {len(shots)}장")
     print(f"  남은 덩어리: {len(list(BLOB_DIR.glob('*.npz')))}개")
 
 

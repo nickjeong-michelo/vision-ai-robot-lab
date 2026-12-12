@@ -17,6 +17,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import my_values
+
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures 파일은 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
 FLOOR_PATH = CAP / "floor_depth.tiff"
@@ -91,6 +93,20 @@ def log_click(u: int, v: int, mm: float) -> None:
         writer.writerow([u, v, round(mm, 2)])
 
 
+def print_ruler_diff(clicked: list[float]) -> None:
+    """이번에 클릭한 윗면 높이와 my_values.py의 자로 잰 높이(RULER_HEIGHTS_MM)의 차이를 출력한다. 클릭한 순서가 물체 순서다. 5 mm보다 낮은 클릭(바닥)은 뺀다."""
+    rulers = my_values.RULER_HEIGHTS_MM
+    if not all(isinstance(r, (int, float)) for r in rulers):
+        print("my_values.py의 RULER_HEIGHTS_MM에 자로 잰 높이를 넣고 다시 실행하면 클릭한 높이와의 차이를 출력한다.")
+        return
+    tops = [mm for mm in clicked if mm >= 5][-len(rulers):]  # 다시 클릭했으면 마지막 클릭을 쓴다
+    print("클릭한 높이와 자로 잰 높이 (mm)")
+    for i, (click, ruler) in enumerate(zip(tops, rulers)):
+        print(f"  #{i} 높이 맵 {click:.1f}, 자 {ruler}, 오차 {click - ruler:+.1f}")
+    if len(tops) < len(rulers):
+        print(f"  물체 윗면 클릭이 {len(tops)}개입니다. 물체는 {len(rulers)}개입니다.")
+
+
 def main() -> None:
     missing = [p for p in (FLOOR_PATH, SCENE_PATH) if not p.exists()]
     if missing:
@@ -120,6 +136,7 @@ def main() -> None:
                                                          "predicted_floor_noise_p99_mm": None if predicted is None else float(predicted)}, indent=2))
     vis = height_to_color(height, valid)
     cv2.imwrite(str(CAP / "height_vis.png"), vis)
+    clicked: list[float] = []
 
     def on_click(event, u, v, flags, param):
         if event != cv2.EVENT_LBUTTONDOWN:
@@ -129,6 +146,7 @@ def main() -> None:
             return
         print(f"u={u}, v={v}, 높이={height[v, u]:.1f} mm")
         log_click(u, v, float(height[v, u]))
+        clicked.append(float(height[v, u]))
         cv2.circle(vis, (u, v), 5, (255, 255, 255), -1)
         cv2.putText(vis, f"{height[v, u]:.0f}mm", (u + 8, v - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 
@@ -141,6 +159,7 @@ def main() -> None:
         if cv2.waitKey(30) in (ord("q"), 27):
             break
     cv2.destroyAllWindows()
+    print_ruler_diff(clicked)
 
 
 if __name__ == "__main__":

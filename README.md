@@ -14,7 +14,7 @@
 | D6 | [code/D6](code/D6/README.md) | 2단계: 카메라 좌표를 로봇 좌표로 바꾸기 |
 | D7 | [code/D7](code/D7/README.md) | 3단계: 모션 |
 | D8 | [code/D8](code/D8/README.md) | 4단계: 그리퍼 통합 |
-| D9 | [code/D9](code/D9/README.md) | 통합 시연 |
+| D9 | [code/D9](code/D9/README.md) | 통합 시연, 결과보고서 PPT와 발표평가 |
 
 ## 필요한 것
 

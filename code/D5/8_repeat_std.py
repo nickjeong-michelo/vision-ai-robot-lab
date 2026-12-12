@@ -1,0 +1,69 @@
+"""D5 실습 4 — 물체를 건드리지 않고 같은 장면을 여러 번 찍어 u, v, Z가 얼마나 흔들리는지 잰다.
+
+같은 자리인데 값이 다르면 검출 자체의 흔들림이다. D6에서 잰 오차가 이 흔들림보다 크면 오차의 원인은 검출이 아니다.
+실행: python 8_repeat_std.py add    (1_capture_scene.py → 2_pick_target.py를 실행해 target.json이 만들어진 직후. repeat.csv에 한 줄 쌓는다)
+      python 8_repeat_std.py        (repeat.csv의 u, v, Z 표준편차와 mm로 바꾼 값을 본다)
+      python 8_repeat_std.py reset  (repeat.csv를 지운다)
+연습: python 8_repeat_std.py sample (카메라 없이 연습 값 10줄로 계산한다. 파일은 만들지 않는다)
+필요: intrinsics.json (연습은 필요 없다. mm_tools.py 참고)
+"""
+
+import csv
+import json
+import sys
+from pathlib import Path
+from statistics import mean, stdev
+
+import numpy as np
+
+from mm_tools import load_k
+
+REPEAT_PATH = Path("repeat.csv")
+TARGET_PATH = Path("target.json")
+FIELDS = ["u", "v", "z_mm"]
+
+
+def read_rows() -> list[dict]:
+    if not REPEAT_PATH.exists():
+        return []
+    with REPEAT_PATH.open(encoding="utf-8") as f:
+        return [{key: float(r[key]) for key in FIELDS} for r in csv.DictReader(f)]
+
+
+def practice_rows() -> list[dict]:
+    rng = np.random.default_rng(5)
+    return [{"u": 427.7 + float(rng.normal(0, 0.4)), "v": 326.8 + float(rng.normal(0, 0.4)), "z_mm": 553.7 + float(rng.normal(0, 0.5))} for _ in range(10)]
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if args and args[0] == "reset":
+        REPEAT_PATH.unlink(missing_ok=True)
+        print(f"{REPEAT_PATH.as_posix()}를 지웠습니다.")
+        return
+    if args and args[0] == "add":
+        if not TARGET_PATH.exists():
+            raise SystemExit("target.json이 없습니다. 1_capture_scene.py → 2_pick_target.py를 먼저 실행하세요.")
+        t = json.loads(TARGET_PATH.read_text(encoding="utf-8"))
+        new = not REPEAT_PATH.exists()
+        with REPEAT_PATH.open("a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(FIELDS)
+            w.writerow([t["u"], t["v"], t["z_mm"]])
+        print(f"repeat.csv {len(read_rows())}번째 줄: u {t['u']}  v {t['v']}  Z {t['z_mm']} mm")
+        return
+    practice = bool(args) and args[0] == "sample"
+    rows = practice_rows() if practice else read_rows()
+    if len(rows) < 2:
+        raise SystemExit(f"{len(rows)}줄입니다. 2줄 이상 필요합니다(10줄 권장). python 8_repeat_std.py add로 쌓으세요.")
+    k = load_k(practice)
+    s = {key: stdev(r[key] for r in rows) for key in FIELDS}
+    z = mean(r["z_mm"] for r in rows)
+    print(f"{len(rows)}회 반복  (같은 자리, 물체를 건드리지 않음){'  (연습 값)' if practice else ''}")
+    print(f"u 표준편차 {s['u']:.2f} px  v 표준편차 {s['v']:.2f} px  Z 표준편차 {s['z_mm']:.2f} mm")
+    print(f"mm로 바꾸면  X 방향 {s['u'] * z / k['fx']:.2f} mm  Y 방향 {s['v'] * z / k['fy']:.2f} mm  (Z 평균 {z:.1f} mm에서 1 px = {z / k['fx']:.2f} mm)")
+
+
+if __name__ == "__main__":
+    main()

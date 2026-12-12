@@ -4,7 +4,7 @@
 결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff, camera_setting.json
 연습: python 2_height_map.py sample, python 3_find_objects.py sample (연습 결과도 captures/sample 폴더에 쓴다)
 - 연습 영상은 captures/sample 폴더에만 만든다. 1_capture_pair.py로 실제로 찍은 captures/floor_depth.tiff, scene_color.png, scene_depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
-- submit.py는 captures 폴더의 파일만 읽으므로 captures/sample은 제출물로 세지 않는다.
+- 연습 영상은 captures/sample 폴더에만 있으므로 실제로 찍은 captures 파일과 섞이지 않는다.
 """
 
 import json

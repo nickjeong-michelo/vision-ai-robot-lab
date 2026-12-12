@@ -9,6 +9,10 @@
 그래서 원본 depth 사진을 D3의 find_objects.py로 다시 찾고, 덩어리 번호(s003_2의 2)로 라벨과 짝을 맞춘다.
 다시 찾은 마스크를 덩어리 파일의 마스크와 비교해서, 다르면 그 사진을 뺀다.
 
+나누기: 남은 사진을 번호 순서대로 GROUP(4)장씩 촬영 묶음으로 묶고, 묶음 4개마다 1개를 통째로 검증용으로 둔다(묶음이 4개 미만이면 마지막 묶음).
+검증용 묶음 앞뒤 1장은 학습에도 검증에도 쓰지 않는다(완충). 한 자리에서 연달아 찍은 닮은 사진이 두 쪽에 갈라 들어가면 검증 점수가 실제보다 좋게 나온다.
+옛 방식(5장마다 1장)은 photo_dataset.py의 split_leak이고, 4_experiment.py split=leak 실험에서만 쓴다.
+
 이런 사진은 학습에서 통째로 뺀다:
 - x로 뺀 덩어리(excluded)나 라벨을 안 붙인 덩어리(blobs)가 있는 사진. 이름 없는 물체가 남으면 모델이 그 물체를 배경으로 배운다
 - 다시 찾은 덩어리가 덩어리 파일과 다른 사진. D3에서 자른 뒤 H_MIN, MIN_AREA를 바꿨으면 이렇게 된다
@@ -23,7 +27,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from photo_dataset import DATA_DIR, PRACTICE
+from photo_dataset import DATA_DIR, GROUP, PRACTICE, min_gap, split_group
 
 D3_DIR = Path("../D3")
 for name in ("find_objects.py", "2_crop_blobs.py"):
@@ -39,7 +43,6 @@ MARGIN = importlib.import_module("2_crop_blobs").MARGIN  # D3에서 자른 것�
 SHOT_DIR = D3_DIR / "captures" / "sample" if PRACTICE else D3_DIR / "captures"  # 연습이면 D3 0_make_sample.py가 만든 사진
 D3_WORK_DIR = SHOT_DIR if PRACTICE else D3_DIR  # D3의 blobs, labels, excluded 폴더가 있는 곳
 LABEL_DIR = D3_WORK_DIR / "labels"
-VAL_EVERY = 5  # 남은 사진을 번호 순으로 세어 5장마다 1장을 검증용(val)으로 둔다
 
 
 def blob_id(path: Path) -> tuple[str, int]:
@@ -119,12 +122,13 @@ def main() -> None:
         np.savez_compressed(DATA_DIR / f"{shot}.npz", color=color, masks=masks, labels=shot_labels)
         kept.append((shot, shot_labels))
 
-    split = {"train": [], "val": []}
+    kept_names = [shot for shot, _ in kept]
+    split = split_group(kept_names)  # 촬영 묶음 단위로 나눈다. 연달아 찍은 사진이 학습용과 검증용에 갈라 들어가지 않게
     counts = {"train": Counter(), "val": Counter()}
-    for i, (shot, shot_labels) in enumerate(kept):
-        part = "val" if i % VAL_EVERY == VAL_EVERY - 1 else "train"
-        split[part].append(shot)
-        counts[part].update(shot_labels.tolist())
+    for shot, shot_labels in kept:
+        for part, counter in counts.items():
+            if shot in split[part]:
+                counter.update(shot_labels.tolist())
     (DATA_DIR / "classes.json").write_text(json.dumps(classes, ensure_ascii=False, indent=2), encoding="utf-8")
     (DATA_DIR / "split.json").write_text(json.dumps(split, indent=2), encoding="utf-8")
 
@@ -132,6 +136,12 @@ def main() -> None:
         "kept_photos": len(kept),
         "train_photos": len(split["train"]),
         "val_photos": len(split["val"]),
+        "split": {
+            "method": "group",
+            "group": GROUP,
+            "buffer_photos": split["buffer"],
+            "min_gap": min_gap(kept_names, split) if split["train"] and split["val"] else 0,
+        },
         "skipped": [{"shot": shot, "reason": reason} for shot, reason in skipped],
         "classes": {
             str(k): {"name": name, "train": counts["train"][k], "val": counts["val"][k]} for k, name in classes.items()
@@ -141,7 +151,9 @@ def main() -> None:
 
     for shot, reason in skipped:
         print(f"{shot}: 뺌: {reason}")
-    print(f"내보낸 사진: {len(kept)}장 (학습 {len(split['train'])}, 검증용 {len(split['val'])}), 뺀 사진: {len(skipped)}장")
+    print(f"내보낸 사진: {len(kept)}장 (학습 {len(split['train'])}, 검증용 {len(split['val'])}, 완충 {len(split['buffer'])}), 뺀 사진: {len(skipped)}장")
+    print(f"검증용 {split['val']}, 완충(학습에도 검증에도 안 씀) {split['buffer']}")
+    print(f"검증용과 가장 가까운 학습 사진의 순번 차이: {report['split']['min_gap']}")
     for k, name in classes.items():
         print(f"  {k} {name}: 학습 {counts['train'][k]}개, 검증용 {counts['val'][k]}개")
     if not split["train"] or not split["val"]:

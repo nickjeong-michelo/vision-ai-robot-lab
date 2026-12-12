@@ -10,7 +10,7 @@
 연습: python 2_crop_blobs.py sample → python 3_label_blobs.py sample → python 4_review_labels.py sample (연습 덩어리, 라벨, 점검 그림도 captures/sample 폴더 안에 만든다)
 학습까지: code/D4에서 python 1_export_dataset.py sample → python 2_train_maskrcnn.py sample → python 3_evaluate.py sample (이 라벨을 읽고 결과는 code/D4/sample 폴더에 만든다)
 - 연습 사진은 captures/sample 폴더에만 만든다. 1_capture_shots.py로 실제로 찍은 captures의 사진과 blobs, labels, excluded, review 폴더는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
-- submit.py는 captures 폴더의 사진과 code/D3의 blobs, labels, excluded, review만 읽으므로 captures/sample은 제출물로 세지 않는다.
+- 강사는 captures 폴더의 사진과 code/D3의 blobs, labels, excluded, review를 보고 확인하므로 captures/sample은 확인 대상이 아니다.
 """
 
 from pathlib import Path

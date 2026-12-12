@@ -7,7 +7,7 @@ D3 0_make_sample.py의 물체 모양·색을 그대로 쓴다(code/D5가 code/D3
 결과: captures/sample/floor_depth.tiff, captures/sample/scene_color.png, captures/sample/scene_depth.tiff
 연습: python 2_pick_target.py sample → python 3_check_with_depth.py sample (연습 결과도 captures/sample 폴더 안에 쓴다. D6 python 2_to_base.py sample, D8 python 2_run_all.py 번호가 이 장면을 읽는다)
 - 연습 장면은 captures/sample 폴더에만 만든다. 1_capture_scene.py로 실제로 찍은 captures의 floor_depth.tiff, scene_color.png, scene_depth.tiff와 target.json, runs.csv는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
-- submit.py는 captures 폴더의 파일과 code/D5의 결과 파일만 읽으므로 captures/sample은 제출물로 세지 않는다.
+- 강사 확인은 captures 폴더의 파일과 code/D5의 결과 파일만 보므로 captures/sample은 제출물로 세지 않는다.
 """
 
 import importlib.util

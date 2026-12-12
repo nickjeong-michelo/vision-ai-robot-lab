@@ -7,7 +7,7 @@
 - 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에, 그림을 objects_center.png나 objects_edge.png에 저장한다. threshold_log.csv, mask.png, objects.png, objects.json은 건드리지 않는다.
 - 연습(sample)은 위 파일을 모두 captures/sample 폴더 안에 쓰고, 실제 captures 파일은 건드리지 않는다. sample과 center(또는 edge)를 함께 줄 수도 있다.
 - 빈칸 두 줄은 t05_mask.py, t09_min_area.py에서 채운 줄과 같다.
-- D3(덩어리 잘라 저장)와 D5(검출)에서 find_objects 함수를 그대로 가져다 쓴다.
+- D3 find_objects.py가 이 함수를 고쳐 쓴다.
 """
 
 import csv
@@ -17,6 +17,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+
+import my_values
 
 H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
 MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
@@ -100,6 +102,23 @@ def draw(color: np.ndarray, objects: list[dict]) -> np.ndarray:
     return out
 
 
+def print_threshold_summary(log: Path) -> None:
+    """threshold_log.csv의 마지막 줄(우리 조 값)과, 찾은 개수가 my_values.py의 PLACED_COUNT와 맞은 H_MIN·MIN_AREA의 가장 작은 값과 가장 큰 값을 출력한다."""
+    with log.open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    last = rows[-1]
+    print(f"마지막 실행(우리 조 값): H_MIN={last['h_min_mm']} mm, MIN_AREA={last['min_area_px']} px, 찾은 개수 {last['count']}개")
+    placed = my_values.PLACED_COUNT
+    if placed is None:
+        print("my_values.py의 PLACED_COUNT에 놓은 물체 수를 넣고 다시 실행하면 개수가 맞은 값의 범위를 출력한다.")
+        return
+    good = [r for r in rows if int(r["count"]) == placed]
+    for col, name in (("h_min_mm", "H_MIN"), ("min_area_px", "MIN_AREA")):
+        values = sorted(float(r[col]) for r in good)
+        found = f"{values[0]:g} ~ {values[-1]:g}" if values else "아직 없음"
+        print(f"  개수가 {placed}개로 맞은 {name}: {found} ({len(rows)}번 실행 중 {len(good)}번)")
+
+
 def save_results(cap: Path, name: str, objects: list[dict]) -> None:
     """물체 표를 <cap>/<name>.json에 저장한다. 이름이 objects(실행 인자 없음)일 때만 H_MIN, MIN_AREA, 개수를 threshold_log.csv에 덧붙인다."""
     rows = [{"u_px": o["u"], "v_px": o["v"], "z_mm": o["z"], "height_mm": o["height"], "angle_deg": o["angle"], "area_px": o["area"]} for o in objects]
@@ -113,6 +132,7 @@ def save_results(cap: Path, name: str, objects: list[dict]) -> None:
         if new:
             writer.writerow(["h_min_mm", "min_area_px", "count"])
         writer.writerow([H_MIN, MIN_AREA, len(objects)])
+    print_threshold_summary(log)
 
 
 def main() -> None:
