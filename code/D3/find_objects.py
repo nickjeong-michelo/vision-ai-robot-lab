@@ -7,8 +7,8 @@ H_MIN, MIN_AREA는 D2에서 우리 조가 맞춘 값으로 고친다. 그 아래
 import cv2
 import numpy as np
 
-H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
-MIN_AREA = 500  # px. 이보다 작은 contour는 버린다
+H_MIN = 6.5  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
+MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
 KERNEL = np.ones((5, 5), np.uint8)  # 작은 점 지우기(opening)에 쓰는 5×5 네모. 이보다 작은 점이 지워진다
 
 # 어두운 물체(검은 줄자)와 반투명 물체(피규어)는 depth가 비어 물체 하나가 조각 여러 개로 나온다.
