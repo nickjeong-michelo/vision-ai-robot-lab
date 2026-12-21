@@ -19,9 +19,9 @@ CLASS_COUNT = None
 # 오늘 아침: 칠판의 클래스마다 모을 목표 contour 수 (개)
 TARGET_PER_CLASS = None
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
-CLASS_HEIGHT_MM = {}
+CLASS_HEIGHT_MM = {1: 80, 2: 45}
 # 실습 2: 한 장에 놓은 물체 수 (개)
-OBJECTS_PER_SHOT = None
+OBJECTS_PER_SHOT = 2
 # 실습 2: 한 장에 놓은 수가 위와 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
 PLACED_EXCEPTIONS = {}
 # 실습 2: 줄자로 잰, D5에서 물체를 놓을 범위의 가로 (mm)
