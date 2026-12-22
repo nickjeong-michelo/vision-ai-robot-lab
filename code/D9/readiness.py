@@ -5,19 +5,12 @@
       (code/D9에서 실행한다. 점검 대상은 이 파일의 부모 폴더 code/ 아래 D4~D9)
 읽는 파일: D5/model.pt, D5/2_pick_target.py, D5/detector.py, D5/captures/floor_depth.tiff(실제 장비 모드, 있는지만), D6/intrinsics.json,
           D6/2_to_base.py, D6/T_base_cam.json, D6/robot.json, D6/offset.json, D7/place.json, D7/2_move_path.py, D8/gripper_io.py,
-          D9/place_grid.json, D9/pick_settings.json
+          D9/pick_settings.json
 점검 항목 함수 m1~m12는 {id, day, title, status, reason, fix} 딕셔너리 하나를 돌려준다. status는 'ok' | 'fail' | 'warn'.
-run_all(root, real)이 12개를 모아 주고, progress(root)는 날마다 python submit.py를 돌려 진도만 알려 준다(실행을 막지 않는다).
+run_all(root, real)이 12개를 모아 준다.
 
-D9/place_grid.json 모양 (M11, pick_engine.py의 next_slot과 같다):
-  {"practice": false,
-   "by_class": {"상자": {"nx": 3, "ny": 2, "dx_mm": -60.0, "dy_mm": 60.0}},
-   "default": {"nx": 3, "ny": 2, "dx_mm": -60.0, "dy_mm": 60.0}}
-  클래스 격자는 by_class[이름], 없으면 default를 쓴다. 둘 다 없으면 실패다.
-  첫 칸은 D7/place.json의 by_class[이름] 점(없으면 공통 점 x_mm, y_mm, z_mm)이다.
-  칸 k는 i = k % nx, j = k // nx일 때 첫 칸에서 X로 i*dx_mm, Y로 j*dy_mm 옮긴 자리다 (0 ≤ k < nx*ny).
-  place.json에 by_class가 있으면 그 클래스마다, 없으면 grid의 모든 항목을 본다. 모든 칸이 robot.json의 workspace_mm 안이어야 한다.
-  real 모드에서 practice가 true면 「연습 값」으로 실패한다.
+놓을 곳은 클래스마다 한 자리다(M11, place_spots). D7/place.json의 by_class[이름] 점이고, by_class가 없으면 공통 점(x_mm, y_mm, z_mm) 하나다.
+  자리의 Z가 robot.json의 workspace_mm 안이어야 한다. X, Y가 밖이면 경고한다(놓을 곳은 X, Y가 밖이어도 로봇이 간다).
 
 D6/2_to_base.py(load_extrinsic)와 D6/robot_io.py(load_limits)는 importlib으로 불러 그대로 쓴다. 둘 다 import할 때
 파일을 읽지 않는다(2_to_base.py는 sys.argv[1] == "sample"만 본다). torch는 M1에서 model.pt를 읽을 때만 불러온다.
@@ -28,14 +21,12 @@ import importlib.util
 import json
 import math
 import pickle
-import subprocess
 import sys
 import tokenize
 from pathlib import Path
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent  # code/
-SUBMIT_TIMEOUT_S = 60.0
 SYMBOLS = {"ok": "✓ 통과", "fail": "✗ 실패", "warn": "! 경고"}
 _MODULES: dict[Path, ModuleType] = {}
 
@@ -240,20 +231,21 @@ def m5(root: Path, real: bool) -> dict:
 
 def m6(root: Path, real: bool) -> dict:
     day, title = "D6", "로봇 안전값 robot.json"
-    fix = "강사에게 `robot.json`을 받는다"
+    make = "로봇을 홈 포즈에 두고 D6에서 `python 1_save_home.py real`을 실행하면 만들어진다 (D6 실습 1). 연습만 하는 노트북은 D6에서 `python 0_make_sample.py`"
+    fix = "이유에 나온 값을 `D6/robot.json`에서 고친다. `1_save_home.py real`을 다시 실행하면 `offset.json`이 지워지므로, 보정을 이미 잰 조는 먼저 강사에게 묻는다"
     path = root / "D6/robot.json"
     data, err = _read_json(path)
     if data is None:
-        return _result("M6", day, title, "fail", err, fix)
+        return _result("M6", day, title, "fail", err, fix if path.exists() else make)
     try:
         limits = _load_module(root / "D6/robot_io.py").load_limits(path)
     except SystemExit as e:
         return _result("M6", day, title, "fail", str(e), fix)
-    if not (isinstance(limits.ip, str) and limits.ip.strip()):
-        return _result("M6", day, title, "fail", "robot.json의 `ip`가 비어 있습니다.", fix)
     if _practice_fail(real, data):
-        return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실제 로봇의 파일이 아닙니다.", fix)
-    return _ok("M6", day, title, f"load_limits 통과, ip {limits.ip}")
+        return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실제 로봇의 파일이 아닙니다.", make)
+    if data.get("practice") is not True and not (isinstance(limits.ip, str) and limits.ip.strip()):  # 연습 파일은 로봇에 접속하지 않아 ip가 비어 있다
+        return _result("M6", day, title, "fail", "robot.json의 `ip`가 비어 있습니다.", fix)
+    return _ok("M6", day, title, f"load_limits 통과, ip {limits.ip or '없음(연습 파일)'}")
 
 
 def m7(root: Path, real: bool) -> dict:
@@ -263,9 +255,8 @@ def m7(root: Path, real: bool) -> dict:
     if data is None:
         if (root / "D6/offset.json").exists():
             return _result("M7", day, title, "fail", err, fix)
-        if real:  # pick_engine이 실제 장비에서는 offset.json 없이 계획을 만들지 않는다
-            return _result("M7", day, title, "fail", "offset.json이 없습니다. 실제 장비는 보정값 없이 움직이지 않습니다.", fix)
-        return _result("M7", day, title, "warn", "offset.json이 없습니다. 연습은 보정 없이 진행합니다.", fix)
+        note = "보정 없이(dx 0, dy 0) 움직입니다. D6에서 잰 평균 오차만큼 어긋날 수 있습니다." if real else "연습은 보정 없이 진행합니다."
+        return _result("M7", day, title, "warn", f"offset.json이 없습니다. {note}", fix)
     if _practice_fail(real, data):
         return _result("M7", day, title, "fail", "연습 값입니다 (practice: true).", fix)
     if not (_is_num(data.get("dx_mm")) and _is_num(data.get("dy_mm"))):
@@ -321,26 +312,26 @@ def m8(root: Path, real: bool) -> dict:
 
 def m9(root: Path, real: bool) -> dict:
     day, title = "D8", "그리퍼 DO 번호·기다림 gripper_io.py"
-    fix = "D8 실습 3: 강사가 알려 준 열기·닫기 DO 번호를 `OPEN_DO`, `CLOSE_DO`에 넣는다"
+    fix = "D8 README 「0. 준비」 5번: 그리퍼 입력 1~4에 물린 DO 번호 네 개를 `GRIPPER_DOS`에 넣는다(교실 배선은 (0, 1, 2, 3))"
     path = root / "D8/gripper_io.py"
     if not path.exists():
         return _result("M9", day, title, "fail", "D8/gripper_io.py가 없습니다.", fix)
     if _has_blank(path):
         return _result("M9", day, title, "fail", "gripper_io.py에 빈칸(____)이 남아 있습니다.", fix)
-    open_do, close_do = _constant(path, "OPEN_DO"), _constant(path, "CLOSE_DO")
-    if not all(_is_int(d) and d >= 0 for d in (open_do, close_do)):
-        return _result("M9", day, title, "fail", f"OPEN_DO {open_do}, CLOSE_DO {close_do}: 비어 있습니다 (None).", fix)
-    if open_do == close_do:
-        return _result("M9", day, title, "fail", f"OPEN_DO와 CLOSE_DO가 같은 DO {open_do}입니다.", "JEGK는 열기(입력 1)와 닫기(입력 3)가 다른 입력이라 서로 다른 DO를 넣는다")
+    dos = _constant(path, "GRIPPER_DOS")
+    if not (isinstance(dos, tuple) and len(dos) == 4 and all(_is_int(d) and 0 <= d <= 7 for d in dos)):
+        return _result("M9", day, title, "fail", f"GRIPPER_DOS {dos}: DO 번호(0~7) 네 개가 아닙니다.", fix)
+    if len(set(dos)) != 4:
+        return _result("M9", day, title, "fail", f"GRIPPER_DOS {dos}에 같은 DO 번호가 있습니다.", "그리퍼 입력 1~4는 서로 다른 DO에 물려 있다. 배선대로 서로 다른 번호 네 개를 넣는다")
     wait, need = _constant(path, "GRIP_WAIT_S"), _constant(path, "JEGK_MOVE_S")
     if real and _is_num(wait) and _is_num(need) and wait < need:
         return _result("M9", day, title, "fail", f"GRIP_WAIT_S {wait:g} s가 JEGK가 다 여닫는 시간 {need:g} s보다 짧습니다.", f"gripper_io.py의 GRIP_WAIT_S를 {need:g} 이상으로 바꾼다")
-    return _ok("M9", day, title, f"OPEN_DO {open_do}, CLOSE_DO {close_do}, GRIP_WAIT_S {wait}")
+    return _ok("M9", day, title, f"GRIPPER_DOS {dos}, GRIP_WAIT_S {wait}")
 
 
 def m10(root: Path, real: bool) -> dict:
     day, title = "D6", "촬영 대기 자세 (home_joints_deg, home_tool_pose)"
-    fix = "로봇을 사진 찍는 자세에 두고 D6에서 python 1_save_home.py real을 실행한다"
+    fix = "로봇을 사진 찍는 자세에 두고 D6에서 `python 1_save_home.py real`을 실행한다. 연습만 하는 노트북은 `python 1_save_home.py`"
     data, err = _read_json(root / "D6/robot.json")
     if data is None:
         return _result("M10", day, title, "fail", err, fix)
@@ -351,96 +342,45 @@ def m10(root: Path, real: bool) -> dict:
     return _ok("M10", day, title, "촬영 대기 자세가 저장되어 있습니다.")
 
 
-def _grid_error(name: str, grid, origin, box, slot_position) -> str:
-    """격자 한 항목의 문제를 한 줄로. 없으면 빈 문자열. 칸 위치는 pick_engine.slot_position으로 계산한다(두 곳이 어긋나지 않게)."""
-    if not isinstance(grid, dict) or not (_is_int(grid.get("nx")) and _is_int(grid.get("ny")) and grid["nx"] >= 1 and grid["ny"] >= 1):
-        return f"{name}: nx, ny가 1 이상의 정수가 아닙니다."
-    px, py = grid.get("dx_mm"), grid.get("dy_mm")
-    if not (_is_num(px) and _is_num(py)) or px == 0 or py == 0:
-        return f"{name}: dx_mm, dy_mm가 0이 아닌 숫자가 아닙니다."
-    if origin is None:
-        return f"{name}: D7/place.json에 첫 칸으로 쓸 놓을 곳 점이 없습니다."
-    first = dict(zip(("x_mm", "y_mm", "z_mm"), origin))
-    for k in range(grid["nx"] * grid["ny"]):
-        slot = slot_position(first, grid, k)
-        for axis, value, (low, high) in zip("XYZ", (slot["x_mm"], slot["y_mm"], slot["z_mm"]), box):
-            if not low <= value <= high:
-                return f"{name}: {k + 1}번 칸의 {axis} {value:.0f} mm가 작업 범위 {low:.0f}~{high:.0f} mm 밖입니다."
-    return ""
+def place_spots(root: Path) -> dict:
+    """클래스마다 놓을 곳 한 자리: {problem, box, classes: [{key, x_mm, y_mm, z_mm, outside, problem}]}. 앱의 놓을 곳 그림과 M11이 쓴다.
 
-
-def _grid_cases(place: dict, grids: dict) -> list[tuple[str, dict]] | str:
-    """점검할 (클래스 이름, 격자). 격자가 빠진 클래스가 있으면 문제 문장(str)."""
-    per_class = grids.get("by_class") if isinstance(grids.get("by_class"), dict) else {}
-    default = grids.get("default")
-    names = place.get("by_class")
-    if isinstance(names, dict) and names:
-        missing = [n for n in names if n not in per_class and not default]
-        if missing:
-            return f"격자가 없는 클래스: {', '.join(missing)}"
-        return [(n, per_class.get(n) or default) for n in names]
-    cases = list(per_class.items()) + ([("default", default)] if default else [])
-    return cases or "격자 항목이 하나도 없습니다."
-
-
-def _grid_names(place: dict, grids: dict) -> list[str]:
-    """격자를 정할 클래스 이름. place.json에 클래스별 놓을 곳이 있으면 그 이름, 없으면 격자 파일의 이름(없으면 default)."""
-    names = place.get("by_class")
-    if isinstance(names, dict) and names:
-        return list(names)
-    per_class = grids.get("by_class") if isinstance(grids.get("by_class"), dict) else {}
-    return list(per_class) or ["default"]
-
-
-def grid_layout(root: Path, grids: dict) -> dict:
-    """앱의 놓을 곳 화면: {problem, box, classes:[{name, grid, from_default, first, slots, problem}]}.
-
-    칸 위치와 문제 문장은 M11과 같은 규칙(_grid_error, pick_engine.slot_position)으로 만든다. 맨 위 problem은 화면 전체를 막는 문제다.
-    """
+    outside는 X나 Y가 작업 범위 밖인가. 밖이어도 로봇은 가지만 그 자리의 높이와 주변은 코드가 모르므로 경고로 알린다. 맨 위 problem은 그림을 그릴 수 없는 문제다."""
     place, err = _read_json(root / "D7/place.json")
     if place is None:
-        return {"problem": f"첫 칸을 정할 {err} D7 실습 1 `1_save_place.py`를 먼저 하세요.", "box": None, "classes": []}
+        return {"problem": err, "box": None, "classes": []}
     try:
         box = _load_module(root / "D6/robot_io.py").load_limits(root / "D6/robot.json").workspace_mm
     except SystemExit as e:
         return {"problem": f"작업 범위를 읽을 수 없습니다: {e}", "box": None, "classes": []}
-    slot_position = _load_module(Path(__file__).with_name("pick_engine.py")).slot_position
-    per_class = grids.get("by_class") if isinstance(grids.get("by_class"), dict) else {}
+    by_class = place.get("by_class")
+    names = list(by_class) if isinstance(by_class, dict) and by_class else ["default"]
     classes = []
-    for name in _grid_names(place, grids):
-        grid = per_class.get(name) or grids.get("default")
-        origin = _origin(place, name)
-        problem = _grid_error(name, grid, origin, box, slot_position) if grid else f"{name}: 격자가 없습니다."
-        first = dict(zip(("x_mm", "y_mm", "z_mm"), origin)) if origin else None
-        slots = [] if problem else [slot_position(first, grid, k) for k in range(grid["nx"] * grid["ny"])]
-        classes.append({"name": name, "grid": grid, "from_default": name not in per_class, "first": first, "slots": slots, "problem": problem})
+    for name in names:
+        point = _origin(place, name)
+        if point is None:
+            classes.append({"key": name, "x_mm": None, "y_mm": None, "z_mm": None, "outside": False, "problem": f"{name}: D7/place.json에 놓을 곳 점(x_mm, y_mm, z_mm)이 없습니다."})
+            continue
+        (x, y, z), (z_low, z_high) = point, box[2]
+        problem = "" if z_low <= z <= z_high else f"{name}: 놓을 곳의 Z {z:.0f} mm가 작업 범위 {z_low:.0f}~{z_high:.0f} mm 밖입니다."
+        outside = not all(low <= v <= high for v, (low, high) in zip((x, y), box))
+        classes.append({"key": name, "x_mm": x, "y_mm": y, "z_mm": z, "outside": outside, "problem": problem})
     return {"problem": "", "box": [list(axis) for axis in box], "classes": classes}
 
 
 def m11(root: Path, real: bool) -> dict:
-    day, title = "D9", "놓을 곳 격자 place_grid.json"
-    fix = "앱의 놓을 곳 화면에서 격자를 정한다"
-    grids, err = _read_json(root / "D9/place_grid.json")
-    if grids is None:
-        return _result("M11", day, title, "fail", err, fix)
-    place, err = _read_json(root / "D7/place.json")
-    if place is None:
-        return _result("M11", day, title, "fail", f"첫 칸을 정할 {err}", "D7 실습 1 `1_save_place.py`")
-    try:
-        box = _load_module(root / "D6/robot_io.py").load_limits(root / "D6/robot.json").workspace_mm
-    except SystemExit as e:
-        return _result("M11", day, title, "fail", f"작업 범위를 읽을 수 없습니다: {e}", "강사에게 `robot.json`을 받는다")
-    if _practice_fail(real, grids):
-        return _result("M11", day, title, "fail", "연습 값입니다 (practice: true). 실제 장비에서 정한 격자가 아닙니다.", fix)
-    cases = _grid_cases(place, grids)
-    if isinstance(cases, str):
-        return _result("M11", day, title, "fail", cases, fix)
-    slot_position = _load_module(Path(__file__).with_name("pick_engine.py")).slot_position  # 앱 코드라 점검 대상 root가 아니라 이 폴더에서 읽는다
-    for name, grid in cases:
-        problem = _grid_error(name, grid, _origin(place, name), box, slot_position)
-        if problem:
-            return _result("M11", day, title, "fail", problem, fix)
-    return _ok("M11", day, title, f"클래스 {len(cases)}개의 모든 칸이 작업 범위 안입니다.")
+    day, title = "D7", "클래스마다 놓을 곳 한 자리 (place.json by_class)"
+    fix = "D7 실습 1 `1_save_place.py class`로 그 클래스의 놓을 곳을 다시 저장한다"
+    spots = place_spots(root)
+    if spots["problem"]:
+        return _result("M11", day, title, "fail", spots["problem"], "위 M6(`robot.json`)과 M8(`place.json`)을 먼저 고친다")
+    problem = next((c["problem"] for c in spots["classes"] if c["problem"]), "")
+    if problem:
+        return _result("M11", day, title, "fail", problem, fix)
+    outside = [c["key"] for c in spots["classes"] if c["outside"]]
+    if outside:
+        return _result("M11", day, title, "warn", f"놓을 곳이 작업 범위 X, Y 밖입니다: {', '.join(outside)}. 로봇은 그 자리로 갑니다. 그 자리의 높이와 주변이 비었는지는 코드가 확인하지 못합니다.", "「놓을 곳」 그림을 보고, 그 자리를 눈으로 확인한다")
+    return _ok("M11", day, title, f"놓을 곳 {len(spots['classes'])}개가 모두 작업 범위 안입니다.")
 
 
 SETTING_RULES = (  # pick_settings.json 키: (맞는 값인지, 틀렸을 때 문장). 없는 키는 D7 2_move_path.py 값을 쓴다
@@ -472,10 +412,12 @@ def _grip_floor_error(root: Path, robot: dict) -> str:
 
 def _m12_robot_problem(root: Path) -> tuple[str, str] | None:
     """실제 장비: robot.json의 그리퍼 길이나 Z 하한이 틀렸으면 (이유, 고칠 것)."""
-    robot, _ = _read_json(root / "D6/robot.json")
-    offset = (robot or {}).get("tool_offset_mm")
+    robot, err = _read_json(root / "D6/robot.json")
+    if robot is None:
+        return err, "위 M6(`robot.json`)을 먼저 고친다"
+    offset = robot.get("tool_offset_mm")
     if not (_is_num(offset) and offset > 0):  # 펜던트 TCP가 0이라 그리퍼 길이를 robot.json에 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힌다
-        return "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (치구 60 mm면 237)"
+        return "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (12/22 실측 177)"
     low = _grip_floor_error(root, robot)
     if low:
         return low, "강사가 `D6/robot.json`의 `z_min_mm`과 `workspace_mm.z` 하한을 손가락 끝 기준(작업대 Z + 5 mm)으로 낮춘다"
@@ -524,29 +466,6 @@ def run_all(root: Path, real: bool, nooffset: bool = False) -> list[dict]:
     # 앱을 nooffset으로 열면 pick_engine이 offset.json을 읽지 않으므로 M7도 읽지 않는다
     skipped = _result("M7", "D6", "위치 보정 offset.json", "warn", "nooffset으로 열어 offset.json을 쓰지 않습니다. 보정 없이 움직입니다.", "보정하려면 nooffset 없이 다시 연다")
     return [skipped if nooffset and check is m7 else check(Path(root), real) for check in CHECKS]
-
-
-# ---------- 진도 ----------
-
-
-def progress(root: Path) -> list[dict]:
-    """D1~D9의 python submit.py를 돌려 {day, ok, summary_last_line}을 모은다. 없는 날은 ok False."""
-    rows = []
-    for n in range(1, 10):
-        day = f"D{n}"
-        folder = Path(root) / day
-        if not (folder / "submit.py").exists():
-            rows.append({"day": day, "ok": False, "summary_last_line": "submit.py가 없습니다."})
-            continue
-        try:
-            done = subprocess.run([sys.executable, "submit.py"], check=False, cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=SUBMIT_TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            rows.append({"day": day, "ok": False, "summary_last_line": f"{SUBMIT_TIMEOUT_S:.0f}초 안에 끝나지 않았습니다."})
-            continue
-        lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
-        last = lines[-1] if lines else (done.stderr.strip().splitlines() or [""])[-1]
-        rows.append({"day": day, "ok": done.returncode == 0 and "모두 통과" in last, "summary_last_line": last})
-    return rows
 
 
 def main() -> None:

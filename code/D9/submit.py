@@ -1,7 +1,7 @@
 """D9 제출 확인 — 오늘 낼 파일이 있는지 본다.
 
 실행: python submit.py
-- D9에는 숫자로 넣을 변수가 없다. 손으로 적는 것은 captures/final_ruler.csv(줄자로 잰 값)와 결과보고서다. 나머지는 스크립트가 demo_log.csv와 captures 폴더에 저장한 파일에서 읽는다.
+- D9에는 숫자로 넣을 변수가 없다. 손으로 적는 것은 captures/final_ruler.csv(줄자로 잰 값)뿐이다. 나머지는 스크립트가 demo_log.csv와 captures 폴더에 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 - 실습 1은 실제 장비 리허설 2회의 결과를 본다. 본 시연은 11:00(DEMO_START) 이후에 켠 앱의 가장 최근 묶음이다. 실습 3은 그 묶음을 보고, 실습 4는 그 묶음으로 만든 파일인지 본다. 리허설 결과로는 실습 4가 통과하지 않는다.
 - 카메라도 로봇도 쓰지 않는다. 파일만 읽는다.
@@ -77,7 +77,7 @@ def why_missing(path, make):
 
 
 def const(name, default):
-    """2_summarize_log.py 맨 위의 횟수 상수 DEMO_RUNS. 실습 3 앱 시연이 옮길 물체 수다."""
+    """2_summarize_log.py 맨 위의 횟수 상수 DEMO_RUNS. 실습 3 본 시연 횟수(물체 수 × 2)다."""
     try:
         text = Path("2_summarize_log.py").read_text(encoding="utf-8")
     except OSError:
@@ -157,13 +157,13 @@ def lab3(demo, n):
     note = f"{len(group)}회: " + " ".join("완주" if r.get("결과") == "완주" else "멈춤" for r in group) if group else NO_MAIN
     check(f"demo_log.csv에 실제 장비 본 시연 {n}회 ({DEMO_START} 이후에 켠 앱의 가장 최근 묶음)", bool(group), note, passed="통과" if len(group) >= n else f"통과({len(group)}/{n}회)")
     if group and len(group) < n:
-        print(f"  참고  실제 장비 시연이 {len(group)}/{n}회만 있다. 비상정지로 하지 않은 회는 강사에게 알린다")
+        print(f"  참고  실제 장비 시연이 {len(group)}/{n}회만 있다. 1차가 다 되지 않아 2차를 하지 않았으면 그대로 둔다. 비상정지로 하지 않은 회는 강사에게 알린다")
     done = {r.get("회") for r in group if r.get("결과") == "완주"}
     have = {r.get("회") for r in ruler if all(r.get(c) for c in RULER_COLS[:2])}
     short = sorted(done - have, key=lambda x: int(x) if x.isdigit() else 0)
     check("완주한 회마다 final_ruler.csv에 줄자 값 (회 번호가 demo_log.csv와 같다)", bool(done) and not short, f"줄자 값이 없는 회: {', '.join(short)}" if short else "" if done else "완주한 회가 있어야 맞춰 볼 수 있다")
     moved = {r.get("물체") for r in group if r.get("물체")}
-    own = sorted(moved & set(sub(read_json(Path("../D7/place.json")), "by_class")))  # 앱은 by_class에 있는 클래스만 그 클래스의 격자에 놓는다. 없으면 모두 같은 격자의 다음 칸이다
+    own = sorted(moved & set(sub(read_json(Path("../D7/place.json")), "by_class")))  # 앱은 by_class에 있는 클래스만 그 클래스의 자리에 놓는다. 없으면 모두 공통 자리로 간다
     detail = f"옮긴 클래스 {sorted(moved)}. D5 2_pick_target.py의 TARGET을 다른 클래스 번호로 바꿔 한 개 더 옮긴다"
     if len(moved) >= 2:
         detail = f"옮긴 클래스 {sorted(moved)} 가운데 ../D7/place.json의 by_class에 있는 것은 {own}. D7에서 python 1_save_place.py class로 클래스별 놓을 곳을 만든다"
@@ -204,7 +204,7 @@ def lab4_error(run, again):
     ok = bool(run) and not note and d9.get("source") == "실제 장비"
     check("captures/mm_chain.json의 D9 줄이 본 시연 묶음의 실제 장비 값", ok, "" if ok else note or "python 4_mm_chain.py를 실행한다. 3_mm_error.py를 먼저 해야 D9 줄이 본 시연 값으로 나온다")
     if others:
-        print(f"    참고 보고서에 값을 쓰지 않는 단계: {', '.join(others)}")
+        print(f"    참고 실제 장비 값이 아닌 단계: {', '.join(others)}")
 
 
 def lab4_failure(run, again):
@@ -236,20 +236,13 @@ def d6_limit():
     return float(match.group(1)) if match else None
 
 
-def lab5():
-    print("실습 5. 결과보고서 PPT 마무리")
-    found = [p for p in (Path("결과보고서.pptx"), Path("결과보고서.pdf")) if p.exists() and p.stat().st_size > 0]
-    check("결과보고서.pptx 또는 결과보고서.pdf", bool(found), found[0].as_posix() if found else "쓰던 PPT를 code/D9에 결과보고서.pptx로 저장한다(다른 노트북에서 썼으면 이 폴더로 복사)")
-
-
 if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D9 폴더가 아닙니다. cd code/D9로 옮긴 뒤 다시 실행하세요.")
     rows = read_csv(Path("demo_log.csv"))
-    runs = const("DEMO_RUNS", 5)
+    runs = const("DEMO_RUNS", 6)
     lab1(rows, runs)
     lab2()
     lab3(rows, runs)
     lab4(rows)
-    lab5()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")
