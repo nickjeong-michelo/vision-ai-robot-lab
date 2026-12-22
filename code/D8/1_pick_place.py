@@ -49,6 +49,7 @@ robot_io = move_path.robot_io
 PLACE_PATH = D7_DIR / "place.json"
 GRIP_AT = 2  # 이 경유점에 도착하면 DO를 켠다 (집는 높이)
 RELEASE_AT = 5  # 이 경유점에 도착하면 DO를 끈다 (놓는 높이)
+DROP_NOTICE_MM = 10.0  # 놓을 곳 높이가 물체 윗면보다 이만큼 넘게 높으면 떨어뜨릴 수 있다고 알린다
 PICK_LOG = Path("captures/pick_place_log.csv")
 OFFSET_PATH = Path("../D6/offset.json")
 
@@ -166,14 +167,22 @@ def choose_spot(place: dict, name: str) -> tuple[dict, str]:
 
 def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real: bool) -> list[tuple]:
     """gripper_io.py의 GRIP_DEPTH_MM이 숫자면 2번·5번을 윗면 아래로 내린 경로를 돌려준다. 비어 있으면 그대로다(윗면 위 DOWN_MM에서 닫는다)."""
-    depth = grasp_check.checked_depth(gripper_io.GRIP_DEPTH_MM, raw.get("height_mm"), gripper_io.JAW_LENGTH_MM, real)
+    name = target["name"]
+    depth = grasp_check.checked_depth(gripper_io.grip_depth(name, gripper_io.GRIP_DEPTH_MM), raw.get("height_mm"), gripper_io.JAW_LENGTH_MM, real)
+    if gripper_io.GRIP_DEPTH_BY_CLASS and name not in gripper_io.GRIP_DEPTH_BY_CLASS:  # 이름을 잘못 적으면 다른 물체의 깊이로 집는다
+        print(f"경고: GRIP_DEPTH_BY_CLASS에 물체 이름 '{name}'이 없어 GRIP_DEPTH_MM을 씁니다.")
     if depth is None:
         print(f"집는 깊이 없음: gripper_io.py의 GRIP_DEPTH_MM이 비어 있어 윗면 위 {move_path.DOWN_MM:g} mm에서 닫습니다. 물체를 집지 않습니다.")
         return path
-    print(f"집는 깊이 {depth:g} mm: 2번과 5번에서 손가락 끝이 윗면 아래 {depth:g} mm까지 내려갑니다.")
+    print(f"집는 깊이 {depth:g} mm ('{name}', 물체 높이 {raw['height_mm']:g} mm): 2번과 5번에서 손가락 끝이 윗면 아래 {depth:g} mm까지 내려갑니다.")
+    place_top = grasp_check.release_top(target["z_mm"], place["z_mm"])
+    if place_top > place["z_mm"]:
+        print(f"놓는 높이: place.json의 놓을 곳 윗면 Z {place['z_mm']:.1f} mm가 이 물체 윗면보다 낮아 {place_top:.1f} mm로 올렸습니다. 물체를 작업대에 누르지 않기 위해서입니다.")
+    elif place_top - target["z_mm"] > DROP_NOTICE_MM:
+        print(f"경고: 놓을 곳 윗면 Z가 이 물체 윗면보다 {place_top - target['z_mm']:.0f} mm 높습니다. 받침 위가 아니면 그만큼 위에서 떨어뜨립니다. 이 물체를 놓을 곳에 두고 D7에서 python 1_save_place.py class로 다시 저장하세요.")
     if gripper_io.JAW_LENGTH_MM is None:  # 실제 장비 실행은 checked_depth가 이미 멈췄다
         print("연습 실행: gripper_io.py의 JAW_LENGTH_MM이 비어 있어 턱 받침이 물체 윗면에 닿는지는 보지 않았습니다. 실제 장비 실행(real)은 이 값이 없으면 멈춥니다.")
-    return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place["z_mm"]}, depth)
+    return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place_top}, depth)
 
 
 def parse_args(args: list[str]) -> tuple[bool, bool, bool]:
@@ -289,7 +298,7 @@ def stop_message(e: robot_io.SafetyError, run: Progress) -> str:
         return f"안전 검사: {e}\n{run.where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}."
     state = "DO가 켜진 채" if run.do_on else "DO가 꺼진 채"
     # 켜진 채면 물체를 잡고 있다. 그대로 다시 실행하면 시작할 때 홈 포즈에서 그리퍼를 열어 물체가 떨어진다
-    todo = "끝단을 놓을 곳이나 작업대 위 낮은 곳으로 옮기고, I/O 화면에서 닫기 DO를 끈 다음 열기 DO를 켜서 그리퍼를 엽니다(닫기 DO만 끄는 것으로는 열리지 않습니다). 물체를 치우고 끝단을 SAFE_Z_MM 높이로 올린 뒤" if run.do_on else "끝단을 SAFE_Z_MM 높이로 올린 뒤"
+    todo = "끝단을 놓을 곳이나 작업대 위 낮은 곳으로 옮기고, I/O 화면에서 그리퍼 DO 네 개를 모두 끈 다음 열기 DO를 켜서 그리퍼를 엽니다(닫기 DO만 끄는 것으로는 열리지 않습니다). 물체를 치우고 끝단을 SAFE_Z_MM 높이로 올린 뒤" if run.do_on else "끝단을 SAFE_Z_MM 높이로 올린 뒤"
     return (
         f"안전 검사: {e}\n강사가 펜던트로 {todo} 처음부터 다시 실행합니다.\n"
         f"{run.where}에 {state} 멈췄습니다. 다음 동작으로 가지 않고 DO도 바꾸지 않습니다."
