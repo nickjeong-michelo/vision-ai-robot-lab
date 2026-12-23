@@ -243,3 +243,11 @@ dialog h2 { margin-bottom: 0.75rem; }
 .twin-legend td { white-space: normal; }
 #twin-notice { display: block; }
 #twin-notice[hidden] { display: none; }
+
+/* ---------- 전체 계획: 옮길 순서 ---------- */
+.queue { margin: 1rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); }
+.queue h3 { margin-top: 0; }
+.queue ol { margin: 0 0 0.5rem; padding-left: 1.5rem; display: grid; gap: 0.3rem; }
+.queue li.now { font-weight: 700; color: var(--accent); }
+.queue li.done { color: var(--ok); }
+.queue li.skip { color: var(--warn); }

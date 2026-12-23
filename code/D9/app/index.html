@@ -48,12 +48,19 @@
         </ol>
 
         <div class="run-controls">
+          <button type="button" id="prepare-all" class="btn btn-primary" hidden>전체 계획</button>
           <button type="button" id="prepare" class="btn btn-primary">촬영</button>
           <p class="hint">검출, 좌표, 경로 만들기까지 이어서 합니다. 로봇은 움직이지 않습니다.</p>
           <p class="moved">옮긴 물체 <strong id="moved">0</strong>개</p>
         </div>
 
         <div id="notice" class="notice" role="status" hidden></div>
+
+        <div id="queue-box" class="queue" hidden>
+          <h3>옮길 순서</h3>
+          <ol id="queue"></ol>
+          <p class="hint">계획을 세운 뒤에는 물체를 손으로 건드리지 않습니다. 건드렸으면 「전체 계획」을 다시 누릅니다.</p>
+        </div>
 
         <div class="run-grid">
           <figure class="shot">

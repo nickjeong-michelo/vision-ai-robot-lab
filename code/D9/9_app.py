@@ -16,6 +16,7 @@ import csv
 import importlib.util
 import json
 import math
+import shutil
 import sys
 import threading
 import time
@@ -160,6 +161,7 @@ class App:
         self.demo = datetime.now().strftime("%Y-%m-%d %H:%M")  # 앱을 켠 시각이 시연 하나의 이름이다
         self.demo_runs = 0
         self.stage_s: dict[str, float] = {}
+        self.queue: list[dict] = []  # 「전체 계획」의 순서표. 물체마다 {class, name, count, state, reason, slot, expected_s, dir, seconds}
 
     # ---------- 경로·파일 ----------
 
@@ -219,14 +221,22 @@ class App:
         """준비 점검에서 실패한 항목 번호들. 없으면 빈 문자열."""
         return ", ".join(r["id"] for r in readiness.run_all(self.root, self.real, self.nooffset) if r["status"] == "fail")
 
-    def prepare(self, _body: dict) -> dict:
+    def _not_ready(self) -> dict | None:
+        """찍기 전에 볼 것: 준비 점검과 촬영 대기 자세. 찍어도 되면 None."""
         pick_engine.discard()  # 새로 찍다가 멈추면 전에 만든 경로가 남아 있지 않게 먼저 버린다
+        self.queue = []
         failed = self._failed_checks()
         if failed:
             raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {failed}. 왼쪽 점검 목록에서 고칠 날을 확인하세요.")
         problem = self._wait_pose_problem()
         if problem:
             return {"ok": False, "stage": "촬영 대기 자세", "reason": problem, "need_home": True, "stages": []}
+        return None
+
+    def prepare(self, _body: dict) -> dict:
+        blocked = self._not_ready()
+        if blocked:
+            return blocked
         stages, stopped = self._run_stages()
         self.stage_s = {s["name"]: s["seconds"] for s in stages}
         if stopped:
@@ -242,6 +252,100 @@ class App:
         found = _read_json(self.target_path) if self.target_path else None
         return {**p, "stage": "" if p["ok"] else "경로", "stages": stages, "target": found, "base": base, "moved": self.moved}
 
+    # ---------- 전체 계획: 한 장면의 물체를 모두 찾아 순서를 세운다 ----------
+
+    def prepare_all(self, _body: dict) -> dict:
+        """한 번 찍어 물체를 모두 클래스로 나누고, 물체마다 경로를 검사해 순서표를 만든다. 첫 물체의 경로를 올려 둔다. 로봇은 움직이지 않는다."""
+        if not self.real:
+            raise Reply("「전체 계획」은 실제 장비 모드에서만 씁니다. python 9_app.py real로 켜세요.")
+        blocked = self._not_ready()
+        if blocked:
+            return blocked
+        d5 = self.root / "D5"
+        shot, detect = self._stages()[0], ("검출", d5, ["../D9/detect_all.py"], [d5 / "captures" / "plan" / "plan.json"])
+        stages = []
+        for name, folder, args, outs in (shot, detect):
+            start = time.monotonic()
+            reason = self.run_all.run_stage(folder, args, outs)
+            stages.append({"name": name, "ok": not reason, "reason": reason, "seconds": round(time.monotonic() - start, 1)})
+            if reason:
+                return {"ok": False, "stage": name, "reason": reason, "stages": stages, "queue": []}
+        self.target_path = d5 / "target.json"
+        found = json.loads(detect[3][0].read_text(encoding="utf-8"))
+        self.queue = [{"state": "skip" if "reason" in item else "wait", "reason": "", "slot": "", "expected_s": None, "seconds": 0.0, **item} for item in found]
+        taken: set[str] = set()
+        for item in self.queue:
+            if item["state"] == "wait":
+                self._check_item(item, taken)
+        self.stage_s = {s["name"]: s["seconds"] for s in stages}
+        return self._activate(stages)
+
+    def _check_item(self, item: dict, taken: set[str]) -> None:
+        """물체 하나를 베이스 좌표로 바꾸고 경로를 검사해 순서표에 적는다. taken은 앞 물체들이 쓸 놓을 곳."""
+        self._restore(item, base=False)
+        base = self.root / "D6" / "base_target.json"
+        start = time.monotonic()
+        reason = self.run_all.run_stage(self.root / "D6", ["2_to_base.py"], [base])
+        item["seconds"] = round(time.monotonic() - start, 1)
+        if not reason:
+            shutil.copy(base, self.root / "D5" / item["dir"] / "base_target.json")
+            p = pick_engine.plan(True, root=self.root, nooffset=self.nooffset)
+            reason = p["reason"]
+            if p["ok"] and p["slot"]["key"] in taken:
+                reason = f"놓을 곳이 앞 물체와 같습니다({p['slot']['name']}). D7에서 python 1_save_place.py class로 클래스마다 자리를 저장하세요."
+            elif p["ok"]:
+                taken.add(p["slot"]["key"])
+                item.update(slot=p["slot"]["name"], expected_s=round(sum(r["expected_s"] or 0.0 for r in p["path"]), 1))
+        if reason:
+            item.update(state="skip", reason=reason)
+
+    def _restore(self, item: dict, base: bool = True) -> None:
+        """그 물체의 검출 결과(와 베이스 좌표)를 D5, D6의 제자리에 둔다. 경로 만들기, 디지털 트윈, 「동작」 직전 검사가 이 파일을 읽는다."""
+        d5 = self.root / "D5"
+        saved = d5 / item["dir"]
+        shutil.copy(saved / "target.json", d5 / "target.json")
+        for name in ("target_mask.png", "target.png"):
+            shutil.copy(saved / name, d5 / "captures" / name)
+        if base:
+            shutil.copy(saved / "base_target.json", self.root / "D6" / "base_target.json")
+
+    def _activate(self, stages: list[dict]) -> dict:
+        """순서표에서 다음 물체의 경로를 올린다. 남은 물체가 없으면 ok False."""
+        pick_engine.discard()
+        for item in self.queue:
+            if item["state"] != "wait":
+                continue
+            self._restore(item)
+            p = pick_engine.plan(True, root=self.root, nooffset=self.nooffset)
+            if not p["ok"]:  # 순서표를 만든 뒤 설정이나 놓을 곳이 바뀌었다
+                item.update(state="skip", reason=p["reason"])
+                continue
+            item["state"] = "now"
+            self.stage_s["좌표변환"] = item["seconds"]
+            done = [*stages, {"name": "좌표변환", "ok": True, "reason": "", "seconds": item["seconds"]}, {"name": "경로", "ok": True, "reason": "", "seconds": 0.0}]
+            base = _read_json(self.root / "D6" / "base_target.json") or {}
+            return {**p, "stage": "", "stages": done, "target": _read_json(self.target_path), "base": base, "moved": self.moved, "queue": self._queue_view()}
+        why = " / ".join(f"{q['name']}: {q['reason']}" for q in self.queue if q["state"] == "skip")
+        return {"ok": False, "stage": "경로", "reason": f"옮길 수 있는 물체가 없습니다. {why}", "stages": [*stages, {"name": "경로", "ok": False, "reason": why, "seconds": 0.0}], "queue": self._queue_view()}
+
+    def _queue_view(self) -> list[dict]:
+        return [{k: q[k] for k in ("name", "count", "state", "reason", "slot", "expected_s")} for q in self.queue]
+
+    def plan_next(self, _body: dict) -> dict:
+        """순서표의 다음 물체로 넘어간다. 다시 찍지 않는다. 로봇은 움직이지 않는다."""
+        if not any(q["state"] == "wait" for q in self.queue):
+            raise Reply("순서표에 남은 물체가 없습니다. 「전체 계획」을 다시 누르세요.")
+        self.stage_s = {"촬영": 0.0, "검출": 0.0}  # 앞 물체와 같은 사진을 쓴다
+        return self._activate([{"name": name, "ok": True, "reason": "", "seconds": 0.0} for name in ("촬영", "검출")])
+
+    def _finish_item(self, ok: bool) -> None:
+        """「동작」 결과를 순서표에 적는다. 멈췄으면 물체와 로봇이 어디 있는지 모르므로 순서표를 버리고 다시 찍게 한다."""
+        if not ok:
+            self.queue = []
+        for item in self.queue:
+            if item["state"] == "now":
+                item["state"] = "done"
+
     # ---------- 동작 ----------
 
     def execute(self, body: dict) -> dict:
@@ -253,6 +357,7 @@ class App:
         out = pick_engine.execute(str(body.get("token") or ""), self.real, self.root)
         if self.log_demo and out["reason"] != pick_engine.MISMATCH:  # 확인 번호가 틀려 거절된 요청은 회가 아니다
             self._log_demo(out)
+        self._finish_item(out["ok"])
         if out["ok"]:
             self.moved += 1
             if not self.real:
@@ -260,7 +365,7 @@ class App:
                 if found:
                     erase_target(self.target_path.parent, found["u"], found["v"])
                     self.reuse_scene = True
-        return {**out, "moved": self.moved}
+        return {**out, "moved": self.moved, "queue": self._queue_view()}
 
     def _log_demo(self, out: dict) -> None:
         """「동작」 한 번을 demo_log.csv 한 줄로 남긴다. 열은 2_summarize_log.py, 5_failure_cases.py가 그대로 읽는 모양이다."""
@@ -439,7 +544,7 @@ GET_ROUTES = {
     "/api/twin": App.twin, "/api/twin/robot": App.twin_robot,
 }
 POST_ROUTES = {
-    "/api/prepare": App.prepare, "/api/execute": App.execute, "/api/home/go": App.go_home,
+    "/api/prepare": App.prepare, "/api/prepare_all": App.prepare_all, "/api/plan/next": App.plan_next, "/api/execute": App.execute, "/api/home/go": App.go_home,
     "/api/slots/reset": App.reset_slots, "/api/test/robot": App.test_robot, "/api/test/camera": App.test_camera,
     "/api/test/gripper": App.test_gripper,
 }

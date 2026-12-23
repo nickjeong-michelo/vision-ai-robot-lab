@@ -116,6 +116,7 @@ async function loadState() {
   mode.textContent = data.real ? "실제 장비 모드 · 실제 로봇이 움직입니다" : "연습 모드 · 로봇은 움직이지 않습니다";
   mode.classList.toggle("real", data.real);
   $("#moved").textContent = data.moved;
+  $("#prepare-all").hidden = !data.real;
 }
 
 function checkItem(item) {
@@ -245,13 +246,50 @@ function prepared(data) {
   }
 }
 
+const QUEUE_TEXT = { now: "지금 옮길 차례", wait: "다음", done: "옮겼습니다", skip: "건너뜀" };
+
+/** 「전체 계획」의 순서표. 「촬영」 하나만 눌렀으면 숨긴다. */
+function showQueue(queue) {
+  const rows = queue || [];
+  $("#queue-box").hidden = !rows.length;
+  $("#queue").replaceChildren(...rows.map((q) => {
+    const more = q.count > 1 ? ` (같은 클래스 ${q.count}개 가운데 하나)` : "";
+    const where = q.slot ? ` → ${q.slot} 자리` : "";
+    const time = q.expected_s ? ` · 예상 ${q.expected_s} s` : "";
+    return el("li", { className: q.state, textContent: `${q.name}${more}${where}${time} · ${QUEUE_TEXT[q.state]}${q.reason ? `: ${q.reason}` : ""}` });
+  }));
+}
+
 /** 디지털 트윈(twin.js)에 새 물체·경로·놓을 곳으로 다시 그리라고 알린다. */
 function twinChanged() {
   window.dispatchEvent(new Event("twin-changed"));
 }
 
+async function prepareAll() {
+  state.plan = null;
+  showPath([]);
+  showTarget({});
+  showQueue([]);
+  resetStages();
+  setStage("촬영", "run", "터미널에서 Enter");
+  const data = await busy("앱을 띄운 터미널에서 Enter를 누르면 찍습니다. 이어서 모든 물체 검출 → 물체마다 경로 검사", () => api("/api/prepare_all", {}));
+  prepared(data);
+  showQueue(data.queue);
+  twinChanged();
+}
+
+/** 순서표에 남은 물체가 있으면 다시 찍지 않고 다음 물체의 경로를 올린다. 로봇은 「동작」을 눌러야 움직인다. */
+async function planNext(moved) {
+  const data = await busy("다음 물체의 경로를 올리는 중", () => api("/api/plan/next", {}));
+  prepared(data);
+  if (data.queue) showQueue(data.queue);
+  if (data.ok) notice($("#notice"), "ok", `옮겼습니다 (${moved}개째). 다음은 ${data.base.name}입니다`, `${data.base.name} → ${data.slot.name} 자리. 물체를 떨어뜨리지 않았는지 보고, 경유점 표를 읽은 뒤 확인란을 체크하고 「동작」을 누르세요.`);
+  twinChanged();
+}
+
 async function prepare() {
   state.plan = null;
+  showQueue([]);
   showPath([]);
   showTarget({});
   resetStages();
@@ -283,10 +321,10 @@ async function go() {
   $("#moving").hidden = !state.real;
   const data = await busy("로봇이 움직이는 중 — 멈추려면 펜던트 비상정지", () => api("/api/execute", { token: p.token, confirm: true, estop_ok: true }));
   $("#moving").hidden = true;
-  executed(data);
+  await executed(data);
 }
 
-function executed(data) {
+async function executed(data) {
   const box = $("#notice");
   if (data.ok) {
     setStage("동작", "ok", "완주");
@@ -297,6 +335,9 @@ function executed(data) {
     notice(box, "fail", "동작이 멈췄습니다", data.reason || "", data.detail || "");
   }
   loadPlaces(); // 놓은 뒤 돌아오다 멈춰도 그 자리에는 물체가 있다
+  showQueue(data.queue);
+  if (data.ok && (data.queue || []).some((q) => q.state === "wait")) return planNext(data.moved);
+  if (data.ok && (data.queue || []).length) notice(box, "ok", `계획한 물체를 모두 옮겼습니다 (${data.moved}개째)`, "물체를 다시 놓고 시작하려면 놓을 곳을 치운 뒤 「놓을 곳 비우기」를 누르고 「전체 계획」을 누르세요.");
 }
 
 async function goHome() {
@@ -313,6 +354,7 @@ async function goHome() {
 function refreshButtons() {
   const blocked = state.busy || state.readyFailed > 0;
   $("#prepare").disabled = blocked;
+  $("#prepare-all").disabled = blocked;
   const estop = $("#estop").checked;
   const ready = Boolean(state.plan && state.plan.ok) && !state.readyFailed;
   $("#go").disabled = state.busy || !ready || !estop;
@@ -414,6 +456,7 @@ async function runTest(name) {
 function wire() {
   $("#recheck").addEventListener("click", loadReadiness);
   $("#prepare").addEventListener("click", prepare);
+  $("#prepare-all").addEventListener("click", prepareAll);
   $("#estop").addEventListener("change", refreshButtons);
   $("#go").addEventListener("click", go);
   $("#go-home").addEventListener("click", goHome);
