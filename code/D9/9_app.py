@@ -35,6 +35,7 @@ import numpy as np
 import grasp_view
 import pick_engine
 import readiness
+from stage_worker import Worker
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent  # code/
@@ -162,6 +163,7 @@ class App:
         self.scene = 0  # 연습 장면 번호. 장면의 목표 물체를 다 옮기면 다음 번호로 넘어간다
         self.target_path: Path | None = None
         self.run_all = _load(self.root / "D8" / "2_run_all.py", "_d9_app_run_all")
+        self.worker = Worker(self.root.resolve())  # 모델과 카메라 연결을 들고 있는 프로세스. 단계마다 torch와 model.pt를 새로 읽지 않는다
         self.log_demo = real  # 실제 장비 실행만 시연 기록에 남긴다. 연습 모드는 demo_log.csv를 쓰지 않는다
         self.demo = datetime.now().strftime("%Y-%m-%d %H:%M")  # 앱을 켠 시각이 시연 하나의 이름이다
         self.demo_runs = 0
@@ -209,14 +211,21 @@ class App:
             return ""
         return f"로봇이 촬영 대기 자세가 아닙니다(관절 차이 최대 {diff:.1f}°, 허용 {robot_io.HOME_TOL_DEG}°). 「촬영 대기 자세로 보내기」를 누르세요."
 
+    def _run(self, folder: Path, args: list[str], outs: list[Path]) -> str:
+        """한 단계를 돌린다. 통과하면 "", 멈추면 이유 한 줄(D8 run_stage와 같다). Enter를 기다리는 실제 촬영(1_capture_scene.py)만 따로 켜고, 나머지는 상주 프로세스가 한다."""
+        if self.real and args == ["1_capture_scene.py"]:
+            self.worker.release_camera()  # 카메라는 한 곳에서만 연결된다
+            return self.run_all.run_stage(folder, args, outs)
+        return self.worker.run(folder, args, outs)
+
     def _run_stages(self) -> tuple[list[dict], dict | None]:
-        """촬영·검출·좌표변환을 D8 2_run_all.py의 run_stage로 돌린다. (단계 결과, 멈췄으면 그 결과)."""
+        """촬영·검출·좌표변환을 차례로 돌린다. (단계 결과, 멈췄으면 그 결과)."""
         done: list[dict] = []
         for name, folder, args, outs in self._stages():
             if name == "검출":
                 self.target_path = outs[0]
             start = time.monotonic()
-            reason = self.run_all.run_stage(folder, args, outs)
+            reason = self._run(folder, args, outs)
             done.append({"name": name, "ok": not reason, "reason": reason, "seconds": round(time.monotonic() - start, 1)})
             if reason:
                 return done, done[-1]
@@ -293,7 +302,7 @@ class App:
         stages = []
         for name, folder, args, outs in (shot, detect):
             start = time.monotonic()
-            reason = self.run_all.run_stage(folder, args, outs)
+            reason = self._run(folder, args, outs)
             stages.append({"name": name, "ok": not reason, "reason": reason, "seconds": round(time.monotonic() - start, 1)})
             if reason:
                 return stages, stages[-1], []
@@ -375,7 +384,7 @@ class App:
         self._restore(item, base=False)
         base = self.root / "D6" / "base_target.json"
         start = time.monotonic()
-        reason = self.run_all.run_stage(self.root / "D6", ["2_to_base.py"], [base])
+        reason = self._run(self.root / "D6", ["2_to_base.py"], [base])
         item["seconds"] = round(time.monotonic() - start, 1)
         if not reason:
             shutil.copy(base, self.root / "D5" / item["dir"] / "base_target.json")
@@ -502,6 +511,7 @@ class App:
     def test_camera(self, _body: dict) -> dict:
         _, folder, args, outs = self.run_all.stage_plan(self.real, self.scene)[0]
         folder, outs = (self.root / "D8" / folder).resolve(), [(self.root / "D8" / o).resolve() for o in outs]
+        self.worker.release_camera()
         reason = self.run_all.run_stage(folder, args, outs)
         self.reuse_scene = False  # 연습 장면을 새로 만들었으니 지운 장면은 사라졌다
         return {"ok": not reason, "reason": reason or "사진을 한 장 찍었습니다."}
@@ -758,7 +768,9 @@ def main() -> None:
     port = int(args[args.index("--port") + 1]) if "--port" in args else PORT
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    server = make_server(App(ROOT, real, nooffset), port)
+    app = App(ROOT, real, nooffset)
+    server = make_server(app, port)
+    app.worker.warm_up()  # 첫 검출이 느리지 않게 모델을 뒤에서 미리 읽는다
     url = f"http://{HOST}:{server.server_address[1]}/"
     print(f"D9 시연 앱 — {'실제 장비' if real else '연습'} 모드{', D6 보정 없음(nooffset)' if nooffset else ''}: {url}  (끝내려면 이 창에서 Ctrl+C)")
     if "--no-browser" not in args:
@@ -769,6 +781,7 @@ def main() -> None:
         print("앱을 끝냈습니다.")
     finally:
         server.server_close()
+        app.worker.close()
 
 
 if __name__ == "__main__":
