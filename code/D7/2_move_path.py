@@ -37,16 +37,17 @@ BASE_PATH = D6_DIR / "base_target.json"
 ROBOT_PATH = D6_DIR / "robot.json"
 OFFSET_PATH = D6_DIR / "offset.json"
 PLACE_PATH = Path("place.json")
-SAFE_Z_MM = 200.0  # 옮길 때 높이(끝단 Z, 베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
-DOWN_MM = 50.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 집지 않으므로 물체에 닿지 않게 둔다
-TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실제 장비 상한 20 mm/s)
-NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
+SAFE_Z_MM = 40.0  # 홈 손가락 끝 Z 48 아래(robot.json 작업 범위 Z 위쪽 끝). 원래 200.0.  옮길 때 높이(끝단 Z, 베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
+DOWN_MM = 5.0  # 원래 50.0. 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 집지 않으므로 물체에 닿지 않게 둔다
+PLACE_DOWN_MM = 6.0  # 놓을 곳 윗면 Z -85.6이라 5 mm면 최저 허용 높이 -79.6 아래다. 놓는 높이만 6 mm
+TRAVEL_MM_S = 60.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실제 장비 상한 20 mm/s)
+NEAR_MM_S = 40.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
 PLACE_FROM = 4  # 4~6번 경유점은 놓을 곳 쪽이다. 놓을 곳은 작업 범위 X, Y 밖이어도 된다(최저 허용 높이와 Z 범위는 그대로 검사한다)
-OFFSET_LIMIT_MM = 20.0  # D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
+OFFSET_LIMIT_MM = 35.0  # 원래 20.0. 1회 실측 보정 29.8 mm. D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
 LOG_PATH = Path("captures") / "path_log.csv"
 LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm,measure"
-JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). D8 README 「0. 준비」 6번에서 실제 턱 방향으로 고친다(재는 법: README 실습 3 순서 1. D7에서는 바꾸지 않는다)
+JAW_OFFSET_FROM_TOOL_X_DEG = 59.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). D8 README 「0. 준비」 6번에서 실제 턱 방향으로 고친다(재는 법: README 실습 3 순서 1. D7에서는 바꾸지 않는다)
 WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실제 장비 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
 
 
@@ -70,8 +71,8 @@ def make_path(target: dict, place: dict, rotation: tuple[float, float, float]) -
         ("집는 높이", at(target, target["z_mm"] + DOWN_MM), NEAR_MM_S),
         ("다시 물체 위", at(target, SAFE_Z_MM), NEAR_MM_S),
         # TODO(빈칸): 4번 "놓을 곳 위". 1번 줄처럼 (이름, at(어디, 몇 높이), 속도)로 쓴다.
-        ____,
-        ("놓는 높이", at(place, place["z_mm"] + DOWN_MM), NEAR_MM_S),
+        ("놓을 곳 위", at(place, SAFE_Z_MM), TRAVEL_MM_S),
+        ("놓는 높이", at(place, place["z_mm"] + PLACE_DOWN_MM), NEAR_MM_S),
         ("다시 놓을 곳 위", at(place, SAFE_Z_MM), NEAR_MM_S),
     ]
 
@@ -82,8 +83,8 @@ def apply_offset(target: dict, offset: dict | None) -> dict:
     if offset is None:
         return corrected
     # TODO(빈칸): 보정한 X = 물체 X + dx_mm, 보정한 Y = 물체 Y + dy_mm. D6 5_make_offset.py의 dx_mm는 「목표에 더할 값」이다
-    corrected["x_mm"] = ____
-    corrected["y_mm"] = ____
+    corrected["x_mm"] = target["x_mm"] + offset["dx_mm"]
+    corrected["y_mm"] = target["y_mm"] + offset["dy_mm"]
     return corrected
 
 
@@ -91,7 +92,7 @@ def choose_place(place: dict, name: str) -> dict:
     """물체 이름(클래스)의 놓을 곳을 돌려준다. place["by_class"]에 name이 있으면 그 자리의 x_mm, y_mm, z_mm, 없으면 place 자신(공통 놓을 곳)이다."""
     by_class = place.get("by_class") or {}
     # TODO(빈칸): by_class에 name이 들어 있는지 묻는 조건을 쓴다
-    if ____:
+    if name in by_class:
         return {**place, **by_class[name]}
     return place
 
@@ -256,8 +257,8 @@ def check_spots(real: bool, target: dict, place: dict, files: tuple) -> None:
                 raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실제 장비로 다시 만드세요.")
     if math.dist((target["x_mm"], target["y_mm"]), (place["x_mm"], place["y_mm"])) < SAME_SPOT_MM:
         raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 D5, D6을 다시 실행하세요. 연습이면 D5에서 python 0_make_sample.py 1처럼 다른 장면 번호로 다시 만든 뒤 D5 python 2_pick_target.py sample, D6 python 2_to_base.py sample을 다시 실행합니다.")
-    for label, spot in (("물체", target), ("놓을 곳", place)):
-        if spot["z_mm"] + DOWN_MM >= SAFE_Z_MM:
+    for label, spot, down in (("물체", target, DOWN_MM), ("놓을 곳", place, PLACE_DOWN_MM)):
+        if spot["z_mm"] + down >= SAFE_Z_MM:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {SAFE_Z_MM:.0f} mm 이상입니다.")
 
 
@@ -356,7 +357,7 @@ def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple
         print("시뮬레이션: path_sim.py가 없어 창을 띄우지 않습니다. git pull로 code 폴더를 다시 받으세요.")
         return
     if tops is None:
-        tops = [(pose.x_mm, pose.y_mm, pose.z_mm - DOWN_MM) for _, pose, _ in (path[1], path[4])]
+        tops = [(pose.x_mm, pose.y_mm, pose.z_mm - down) for (_, pose, _), down in ((path[1], DOWN_MM), (path[4], PLACE_DOWN_MM))]
     importlib.import_module("path_sim").show(robot_io, robot, real, limits, path, tops, JAW_OFFSET_FROM_TOOL_X_DEG)
 
 

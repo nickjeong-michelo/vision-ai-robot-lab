@@ -33,10 +33,10 @@ def depth_to_view(depth: np.ndarray) -> np.ndarray:
     """depth(mm)를 컬러맵 영상으로 바꾼다. 빈 픽셀은 검정."""
     valid = np.isfinite(depth) & (depth > 0)
     # TODO(빈칸 1): NEAR는 0, FAR는 255가 되게 바꾼다. t04와 같다.
-    scaled = np.clip(____, 0, 255)
+    scaled = np.clip((depth - NEAR) / (FAR - NEAR) * 255, 0, 255)
     view = cv2.applyColorMap(np.nan_to_num(scaled).astype(np.uint8), cv2.COLORMAP_JET)
     # TODO(빈칸 2): 빈 픽셀을 검정으로 칠한다. t06과 같다.
-    view[____] = 0
+    view[~valid] = 0
     return view
 
 
@@ -78,7 +78,7 @@ def main() -> None:
             view = depth_to_view(depth)
             cv2.imshow("color", color)
             cv2.imshow("depth", view)
-            key = cv2.waitKey(1)
+            key = cv2.waitKey(300)  # 1ms → 300ms: 키 입력 받는 시간을 늘림
             if key in (ord("q"), 27):
                 break
             if key != -1 and chr(key & 0xFF) in SAVE_KEYS:

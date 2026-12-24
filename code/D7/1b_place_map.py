@@ -40,7 +40,7 @@ def verdict(limits, target: dict, x: float, y: float, z_top: float) -> str:
     """놓을 곳을 (x, y)에 두면 2_move_path.py가 무엇이라 하는지. 2_move_path.py와 같은 순서로 같은 검사를 한다."""
     if math.dist((target["x_mm"], target["y_mm"]), (x, y)) < move_path.SAME_SPOT_MM:
         return "같은 자리"
-    for z in (move_path.SAFE_Z_MM, z_top + move_path.DOWN_MM):  # 4번 놓을 곳 위, 5번 놓는 높이
+    for z in (move_path.SAFE_Z_MM, z_top + move_path.PLACE_DOWN_MM):  # 4번 놓을 곳 위, 5번 놓는 높이
         try:
             robot_io.check_pose(limits, robot_io.Pose(x, y, z, limits.tool_rotation_deg), move_path.NEAR_MM_S, xy_free=True)  # 놓을 곳 쪽 경유점은 X, Y 범위를 보지 않는다
         except robot_io.SafetyError as e:
@@ -94,7 +94,7 @@ def main() -> None:
     cols = int((y_high - y_low + 2 * MARGIN_MM) / STEP_MM)
     grid = [[verdict(limits, target, x_top - (r + 0.5) * STEP_MM, y_left - (c + 0.5) * STEP_MM, z_top) for c in range(cols)] for r in range(rows)]
 
-    print(f"물체 X {target['x_mm']:.1f}  Y {target['y_mm']:.1f} mm. 놓을 곳 윗면 Z {z_top:.1f} mm → 놓는 높이(5번) Z {z_top + move_path.DOWN_MM:.1f} mm")
+    print(f"물체 X {target['x_mm']:.1f}  Y {target['y_mm']:.1f} mm. 놓을 곳 윗면 Z {z_top:.1f} mm → 놓는 높이(5번) Z {z_top + move_path.PLACE_DOWN_MM:.1f} mm")
     print(f"작업 범위 X {x_low:.0f}~{x_high:.0f}  Y {y_low:.0f}~{y_high:.0f} mm, 최저 허용 높이 {limits.z_min_mm:.0f} mm, 같은 자리 {move_path.SAME_SPOT_MM:.0f} mm")
     total = rows * cols
     print(f"{STEP_MM} mm 칸 {total}개 (작업 범위 둘레 {MARGIN_MM} mm 포함)")

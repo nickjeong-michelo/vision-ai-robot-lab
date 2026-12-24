@@ -243,7 +243,7 @@ def checked_path(raw: dict, target: dict, place: dict, limits: robot_io.Limits, 
     if real:
         grip = path[GRIP_AT - 1][1]  # 집는 높이의 자세. 턱 자리는 보정 전 물체 자리(raw)에서 본다: 사진 속 점들과 같은 좌표다
         jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
-        print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM, gripper_io.JAW_CLOSED_DIAMETER_MM))
+        print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM, gripper_io.JAW_CLOSED_DIAMETER_MM, raw["name"] in gripper_io.SOFT_CLASSES))
     else:
         print("연습 실행: 집기 전 검사(세 턱이 내려갈 자리)는 건너뜁니다. 실제 장비 실행(real)에서만 D5 장면 depth로 봅니다.")
     return path

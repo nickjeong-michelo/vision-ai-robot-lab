@@ -3,7 +3,7 @@
 앱이 code/D5 폴더에서 실행한다: python ../D9/detect_all.py   (직접 실행하지 않는다)
 - D5 2_pick_target.py를 그대로 쓴다. 파일은 고치지 않고, 메모리에서 TARGET만 클래스마다 바꿔 부른다
 - 모델은 한 번만 돌린다. 같은 클래스가 여러 개면 2_pick_target.py와 같이 점수가 가장 높은 것 하나를 고른다
-결과: captures/plan/plan.json = [{class, name, count, dir} 또는 {class, name, count, reason}], captures/plan/<클래스 번호>/ 에 target.json, target_mask.png, target.png
+결과: captures/plan/plan.json = [{class, name, count, dir} 또는 {class, name, count, reason}], captures/plan/<클래스 번호>/ 에 target.json, target_mask.png, target.png. 물체가 하나도 없으면 plan.json은 []다
 """
 
 import importlib.util
@@ -43,8 +43,6 @@ def main() -> None:
         if not found:
             raise
     labels = [int(label) for label in found[0][1]]
-    if not labels:
-        raise SystemExit("사진에서 물체를 하나도 찾지 못했습니다. 물체가 카메라 안에 있는지 보고 다시 찍으세요.")
     plan = []
     for label in sorted(set(labels)):
         item = {"class": label, "name": classes[label], "count": labels.count(label)}

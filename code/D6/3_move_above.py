@@ -21,7 +21,7 @@ from pathlib import Path
 import robot_io
 
 BASE_PATH = Path("base_target.json")
-CLEARANCE_MM = 100.0  # 띄우는 높이: 물체 윗면에서 끝단까지 높이(mm). 끝단 길이와 TCP 설정(로봇에 끝단 위치를 알려 주는 설정)은 강사가 확인한다
+CLEARANCE_MM = 80.0  # 원래 100.0. 홈(Z225)의 손가락 끝 위쪽 끝 48 mm 아래로 맞춤. 띄우는 높이: 물체 윗면에서 끝단까지 높이(mm). 끝단 길이와 TCP 설정(로봇에 끝단 위치를 알려 주는 설정)은 강사가 확인한다
 SPEED_MM_S = 20.0  # robot.json의 speed_max_mm_s 이하
 LOW_CLEARANCE_MM = 50.0  # low 이동의 띄우는 높이
 OFFSET_PATH = Path("offset.json")

@@ -31,8 +31,8 @@ D3_DIR = Path("../D3")
 sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 long_side_angle = importlib.import_module("find_objects").long_side_angle  # D2·D3와 같은 각도 기준
 
-TARGET = 1  # 목표 물체의 클래스 번호. 실행하면 model.pt의 클래스 번호와 이름이 화면에 나온다
-ROI_PX: tuple[int, int, int, int] | None = None  # 작업대 사각형 (u0, v0, u1, v1) px. None이면 사진 전체에서 고른다. 1d_roi.py도 이 값을 쓴다
+TARGET = 3  # 목표 물체의 클래스 번호. 실행하면 model.pt의 클래스 번호와 이름이 화면에 나온다
+ROI_PX: tuple[int, int, int, int] | None = (20, 20, 1260, 780) # 작업대 사각형 (u0, v0, u1, v1) px. None이면 사진 전체에서 고른다. 1d_roi.py도 이 값을 쓴다
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 captures 파일과 target.json, objects.csv, runs.csv는 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
 OUT_DIR = CAP if PRACTICE else Path(".")  # target.json, objects.csv, runs.csv를 쓰는 폴더
@@ -60,7 +60,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
     valid = np.isfinite(depth) & (depth > 0)  # 빈 픽셀(NaN, 0)은 False
     # TODO(빈칸 1): 조각 안이면서 depth 값이 있는 픽셀만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
     # 사용법: `&`는 bool 배열 두 개를 칸마다 AND 한다. 예: (a > 3) & (b < 5). region은 0/1 숫자 배열이므로 먼저 `region > 0`처럼 bool로 바꾼다.
-    inside = ____
+    inside = (region > 0) & valid
     if not inside.any():
         return None
     return {
@@ -80,7 +80,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
 def choose(objects: list[dict]) -> dict | None:
     """클래스가 TARGET인 물체 중 점수가 가장 높은 것. 없으면 None."""
     # TODO(빈칸 2): 클래스 번호 o["label"]가 TARGET과 같은 물체만 남기는 조건을 쓴다.
-    candidates = [o for o in objects if ____]
+    candidates = [o for o in objects if o["label"] == TARGET]
     kept = [o for o in candidates if in_roi(o["contour"])]
     if len(kept) < len(candidates):
         print(f"ROI 밖이라 목표 후보에서 뺀 물체: {len(candidates) - len(kept)}개 (ROI_PX {ROI_PX})")

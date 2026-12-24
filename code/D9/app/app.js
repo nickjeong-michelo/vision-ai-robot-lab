@@ -1,5 +1,5 @@
 "use strict";
-// D9 시연 앱 화면. 서버(9_app.py)의 /api/만 부른다. 로봇을 움직이는 요청은 확인 창을 거친 뒤에만 보낸다.
+// D9 시연 앱 화면. 서버(9_app.py)의 /api/만 부른다. 로봇을 움직이는 요청은 확인 창을 거친 뒤에만 보낸다(「전체 계획」의 다음 물체는 「물체 놓음」을 누른 뒤에 보낸다).
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const STATUS_TEXT = { ok: "통과", fail: "실패", warn: "경고" };
@@ -88,13 +88,14 @@ async function busy(text, work) {
   }
 }
 
-function confirmDialog(title, text, items, okLabel) {
+function confirmDialog(title, text, items, okLabel, cancelLabel = "취소") {
   const dialog = $("#confirm");
   const opener = document.activeElement;
   $("#confirm-title").textContent = title;
   $("#confirm-text").textContent = text;
   $("#confirm-list").replaceChildren(...items.map((item) => el("li", { textContent: item })));
   $("#confirm-ok").textContent = okLabel;
+  $("#confirm-cancel").textContent = cancelLabel;
   dialog.returnValue = "";
   dialog.showModal();
   return new Promise((resolve) => {
@@ -234,6 +235,9 @@ function prepared(data) {
     const total = data.path.reduce((sum, r) => sum + (r.expected_s || 0), 0);
     notice(box, "ok", "경로 검사 통과 — 확인 후 「동작」을 누르세요",
       `물체 ${data.base.name} → 놓을 곳 ${data.slot.name}. 경유점 6개, 예상 ${total.toFixed(1)} s(첫 구간 제외).`);
+  } else if (data.done && data.queue) {
+    setStage("검출", "ok", "옮길 물체 없음");
+    notice(box, "ok", "이동할 물체가 없습니다", `방금 찍은 사진에 옮길 물체가 없습니다. 지금까지 ${data.moved}개 옮겼습니다. 이미 옮긴 종류를 다시 옮기려면 놓을 곳을 치우고 「놓을 곳 비우기」를 누른 뒤 「전체 계획」을 누르세요.`);
   } else if (data.done) {
     setStage("검출", "ok", "남은 물체 없음");
     setStage("동작", "ok", `${data.moved}개 끝`);
@@ -278,13 +282,46 @@ async function prepareAll() {
   twinChanged();
 }
 
-/** 순서표에 남은 물체가 있으면 다시 찍지 않고 다음 물체의 경로를 올린다. 로봇은 「동작」을 눌러야 움직인다. */
-async function planNext(moved) {
-  const data = await busy("다음 물체의 경로를 올리는 중", () => api("/api/plan/next", {}));
+/** 옮긴 물체가 놓을 곳에 있는지 다시 찍어 확인하고, 다음 물체를 놓아 달라는 창을 띄운다. 「물체 놓음」이면 다시 찍어 옮기고, 옮길 물체가 없거나 걸리면 이유를 적어 다시 묻는다. */
+async function askNext() {
+  resetStages();
+  setStage("촬영", "run", "놓은 자리 확인");
+  const seen = await busy("홈 포즈에서 다시 찍어 놓을 곳에 잘 놓았는지 확인하는 중 — 작업대에 손을 넣지 마세요", () => api("/api/placed", {}));
+  resetStages();
+  showShot();
+  if (seen.queue) showQueue(seen.queue);
+  $("#moved").textContent = seen.moved ?? $("#moved").textContent;
+  notice($("#notice"), seen.placed === "ok" ? "ok" : "warn", seen.placed === "ok" ? "잘 놓았습니다" : "놓은 자리를 확인하세요", seen.reason);
+  let text = seen.reason;
+  while (await confirmDialog("다음 물체를 놓아 주세요", text, [
+    "로봇은 지금 멈춰 있습니다. 물체를 놓고 손을 완전히 뺍니다",
+    "「물체 놓음」을 누르면 다시 찍고, 옮길 물체가 있으면 로봇이 바로 움직입니다",
+    "비상정지 버튼 옆에 사람이 있는지 봅니다",
+  ], "물체 놓음", "끝내기")) {
+    const data = await planNext();
+    if (!data || data.ok || !(data.done || data.stage === "경로")) break;
+    text = data.done ? "이동할 물체가 없습니다. 물체가 카메라 안에 있는지 보세요." : data.reason;
+  }
+  $("#estop").checked = false;
+  refreshButtons();
+}
+
+/** 홈 포즈에서 다시 찍어 그 사진에 옮길 물체가 있으면(처음에 없던 물체도) 바로 옮긴다. 로봇이 움직이는 동안 확인란을 풀었으면 「동작」을 기다린다. 옮기지 않았으면 서버의 답을 돌려준다. */
+async function planNext() {
+  showPath([]);
+  showTarget({});
+  resetStages();
+  setStage("촬영", "run", "다시 찍는 중");
+  const data = await busy("홈 포즈에서 다시 찍어 다음 물체의 경로를 계산하는 중 — 작업대에 손을 넣지 마세요", () => api("/api/plan/next", {}));
   prepared(data);
   if (data.queue) showQueue(data.queue);
-  if (data.ok) notice($("#notice"), "ok", `옮겼습니다 (${moved}개째). 다음은 ${data.base.name}입니다`, `${data.base.name} → ${data.slot.name} 자리. 물체를 떨어뜨리지 않았는지 보고, 경유점 표를 읽은 뒤 확인란을 체크하고 「동작」을 누르세요.`);
+  if (data.ok && $("#estop").checked) {
+    twinChanged();
+    return move(data);
+  }
+  if (data.ok) notice($("#notice"), "ok", `다음은 ${data.base.name}입니다`, `${data.base.name} → ${data.slot.name} 자리. 물체를 떨어뜨리지 않았는지 보고, 경유점 표를 읽은 뒤 확인란을 체크하고 「동작」을 누르세요.`);
   twinChanged();
+  return data;
 }
 
 async function prepare() {
@@ -310,13 +347,18 @@ async function go() {
       `놓을 곳: ${p.slot.name} (X ${fmt(p.slot.x_mm)}, Y ${fmt(p.slot.y_mm)} mm)`,
       `경유점 6개, 예상 ${total.toFixed(1)} s · 2번에서 그리퍼 닫기, 5번에서 열기`,
       "끝나면 촬영 대기 자세로 돌아옵니다",
+      ...(p.queue ? ["이어서 다시 찍어 잘 놓았는지 확인하고, 다음 물체를 놓아 달라는 창을 띄웁니다"] : []),
       "멈추려면 펜던트 비상정지를 누릅니다",
     ],
     "동작",
   );
   if (!yes) return;
+  await move(p);
+}
+
+/** 확인을 받은 경로 하나로 로봇을 움직인다. */
+async function move(p) {
   state.plan = null;
-  $("#estop").checked = false;
   setStage("동작", "run", "움직이는 중");
   $("#moving").hidden = !state.real;
   const data = await busy("로봇이 움직이는 중 — 멈추려면 펜던트 비상정지", () => api("/api/execute", { token: p.token, confirm: true, estop_ok: true }));
@@ -336,8 +378,9 @@ async function executed(data) {
   }
   loadPlaces(); // 놓은 뒤 돌아오다 멈춰도 그 자리에는 물체가 있다
   showQueue(data.queue);
-  if (data.ok && (data.queue || []).some((q) => q.state === "wait")) return planNext(data.moved);
-  if (data.ok && (data.queue || []).length) notice(box, "ok", `계획한 물체를 모두 옮겼습니다 (${data.moved}개째)`, "물체를 다시 놓고 시작하려면 놓을 곳을 치운 뒤 「놓을 곳 비우기」를 누르고 「전체 계획」을 누르세요.");
+  if (data.ok && (data.queue || []).length) return askNext();
+  $("#estop").checked = false;
+  refreshButtons();
 }
 
 async function goHome() {
@@ -369,7 +412,7 @@ function goWhy(ready, estop) {
   if (state.busy) return "실행 중입니다. 끝날 때까지 기다리세요.";
   if (state.readyFailed) return `준비 점검 실패 ${state.readyFailed}개를 먼저 고칩니다. 왼쪽 빨간 항목을 보세요.`;
   if (!ready) return "「촬영」으로 만든 경로가 검사를 통과해야 「동작」이 켜집니다.";
-  if (!estop) return "비상정지 확인란을 체크하면 「동작」이 켜집니다. 물체마다 다시 체크합니다.";
+  if (!estop) return "비상정지 확인란을 체크하면 「동작」이 켜집니다. 「동작」을 누를 때마다 다시 체크합니다.";
   return "「동작」을 누르면 한 번 더 확인합니다.";
 }
 

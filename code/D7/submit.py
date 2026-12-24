@@ -13,10 +13,10 @@ from pathlib import Path
 
 # 실습 3: 같은 물체 자리에서 D6 보정을 켠 1회(python 2_move_path.py real measure)와 보정을 끈 1회(real nooffset measure)의
 # 2번(집는 높이) 어긋남을 자로 잰다. 끝단 바로 아래 − 물체 중심 표시, 베이스 +X, +Y 쪽이 +. 단위 mm. 예: 1.5
-L3_DX_MM = None
-L3_DY_MM = None
-NOOFFSET_DX_MM = None
-NOOFFSET_DY_MM = None
+L3_DX_MM = 2.0
+L3_DY_MM = 0.0
+NOOFFSET_DX_MM = 0.0
+NOOFFSET_DY_MM = -12.0
 # 실습 4: 5회 완주마다 2번(집는 높이)에서 끝단 바로 아래와 물체 중심 표시의 어긋남을 자로 잰다(mm). 회 순서대로 5개씩. 예: [0.8, -0.4, 1.1, -1.5, 0.6]
 ARRIVE_DX_MM = [None, None, None, None, None]
 ARRIVE_DY_MM = [None, None, None, None, None]
@@ -25,11 +25,11 @@ ARRIVE_DY_MM = [None, None, None, None, None]
 AT_PICK_OK = [None, None, None, None, None]
 AT_PLACE_OK = [None, None, None, None, None]
 # 실습 5 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
-SORT_AT_PLACE_OK = [None, None]
+SORT_AT_PLACE_OK = [False, True]
 # 실습 5: 줄자로 잰 물체 높이(mm). base_target.json의 z_mm(물체 윗면 Z)에서 빼서 작업대 면 Z를 구한다. 예: 45
-OBJECT_HEIGHT_MM = None
+OBJECT_HEIGHT_MM = 32
 # 실습 5: 줄자로 잰 작업대 위 가장 높은 물건의 높이(mm). 예: 120
-HIGHEST_ITEM_MM = None
+HIGHEST_ITEM_MM = 61
 
 D6 = Path("../D6")
 PATH_LOG = Path("captures") / "path_log.csv"

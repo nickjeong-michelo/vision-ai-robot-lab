@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import cv2
-from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
+from mecheye.area_scan_3d_camera import Camera, Frame2D, Frame2DAnd3D
 from mecheye.area_scan_3d_camera_utils import find_and_connect
 from mecheye.shared import show_error
 
@@ -52,6 +52,20 @@ def capture(camera: Camera):
     return color, depth
 
 
+def preview(camera: Camera, message: str) -> bool:
+    """컬러 실시간 화면을 보여 주며 기다린다. Enter(또는 Space)면 True, q·Esc면 False."""
+    print(message)
+    frame = Frame2D()
+    while True:
+        if camera.capture_2d(frame).is_ok():
+            cv2.imshow("live", frame.get_color_image().data())
+        key = cv2.waitKey(1)
+        if key in (13, 32):
+            return True
+        if key in (ord("q"), 27):
+            return False
+
+
 def main() -> None:
     if sys.argv[1:] not in ([], ["new"]):
         raise SystemExit(f"'{' '.join(sys.argv[1:])}'는 쓸 수 없다. 이어 찍기는 python 1_capture_shots.py, 처음부터 다시 찍기는 python 1_capture_shots.py new")
@@ -66,14 +80,15 @@ def main() -> None:
             print("지우지 않았습니다. 이어 찍으려면 new 없이 실행하세요.")
             return
         if not FLOOR.exists():
-            input("작업대 위를 모두 치우고 Enter > ")
+            if not preview(camera, "작업대 위를 모두 치우고 live 창에서 Enter"):
+                return
             shot = capture(camera)
             if shot is None:
                 return
             cv2.imwrite(str(FLOOR), shot[1])  # float32 그대로 저장 (mm 값 보존)
             print("저장:", FLOOR)
         index = len(list(SAVE_DIR.glob("color_*.png")))  # 이미 찍은 장수 다음 번호부터
-        while input(f"[{index:03d}] 물체를 바꿔 놓고 Enter, 끝내려면 q > ").strip().lower() != "q":
+        while preview(camera, f"[{index:03d}] 물체를 바꿔 놓고 live 창에서 Enter, 끝내려면 q"):
             shot = capture(camera)
             if shot is None:
                 continue
@@ -83,6 +98,7 @@ def main() -> None:
             index += 1
     finally:
         camera.disconnect()
+        cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":

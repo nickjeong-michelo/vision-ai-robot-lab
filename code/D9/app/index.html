@@ -59,7 +59,7 @@
         <div id="queue-box" class="queue" hidden>
           <h3>옮길 순서</h3>
           <ol id="queue"></ol>
-          <p class="hint">계획을 세운 뒤에는 물체를 손으로 건드리지 않습니다. 건드렸으면 「전체 계획」을 다시 누릅니다.</p>
+          <p class="hint">물체를 하나 옮길 때마다 저절로 다시 찍어 놓을 곳에 잘 놓았는지 확인하고 알림 창을 띄웁니다. 다음 물체를 놓고 손을 뺀 뒤 「물체 놓음」을 누르면 다시 찍어 무엇인지 판단하고 바로 옮깁니다. 찍은 뒤에는 물체를 건드리지 않습니다. 건드렸거나 멈췄으면 「전체 계획」을 다시 누릅니다.</p>
         </div>
 
         <div class="run-grid">
@@ -154,7 +154,7 @@
       <p id="confirm-text"></p>
       <ul id="confirm-list" class="confirm-list"></ul>
       <div class="btn-row end">
-        <button type="submit" value="cancel" class="btn btn-quiet" autofocus>취소</button>
+        <button type="submit" value="cancel" id="confirm-cancel" class="btn btn-quiet" autofocus>취소</button>
         <button type="submit" value="ok" id="confirm-ok" class="btn btn-go">확인</button>
       </div>
     </form>

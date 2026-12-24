@@ -15,22 +15,22 @@ from pathlib import Path
 import numpy as np
 
 # 오늘 아침: 칠판의 클래스 수 (개)
-CLASS_COUNT = None
+CLASS_COUNT = 3
 # 오늘 아침: 칠판의 클래스마다 모을 목표 contour 수 (개)
-TARGET_PER_CLASS = None
+TARGET_PER_CLASS = 10
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
-CLASS_HEIGHT_MM = {}
-# 실습 2: 한 장에 놓은 물체 수 (개)
-OBJECTS_PER_SHOT = None
-# 실습 2: 한 장에 놓은 수가 위와 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
+CLASS_HEIGHT_MM = {1: 71, 2: 40, 3: 38}
+# 실습 2: 물체를 전부 놓은 사진의 물체 수 (개)
+OBJECTS_PER_SHOT = 3
+# 실습 2: 물체를 2개만 놓은 사진 번호의 (처음, 끝). 전부 놓은 20장을 먼저 찍고 이어서 60장을 찍었으면 (20, 79)
+TWO_OBJECT_SHOTS = (21,77)
+# 실습 2: 놓은 수가 위 두 값과 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
 PLACED_EXCEPTIONS = {}
 # 실습 2: 줄자로 잰, D5에서 물체를 놓을 범위의 가로 (mm)
-WORKSPACE_WIDTH_MM = None
+WORKSPACE_WIDTH_MM = 360  # 줄자 대신 D5 사진과 depth로 계산한 값 (ROI_PX 범위, 작업대 면 기준)
 # 실습 2: 같은 범위의 세로 (mm)
-WORKSPACE_HEIGHT_MM = None
+WORKSPACE_HEIGHT_MM = 220  # 위와 같은 방법으로 계산한 값
 
-# 실습 2: 물체를 2개만 놓은 사진 번호의 (처음, 끝). 전부 놓은 20장을 먼저 찍고 이어서 60장을 찍었으면 (20, 79)
-TWO_OBJECT_SHOTS = None
 SHOT_KINDS = ["자리", "각도", "빽빽", "어수선", "D5조건"]  # 필요한 장수 안에서 찍는다. 「실패」 사진 2장은 시간이 남는 조만 찍고 여기서 보지 않는다
 BLOB_DIRS = ["blobs", "labels", "excluded"]
 missing = []

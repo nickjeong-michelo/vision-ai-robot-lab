@@ -1,5 +1,16 @@
 # 비전AI 로봇실습 · 실습 코드
 
+> **이 저장소는 [nickjeong-michelo/vision-ai-robot-lab](https://github.com/nickjeong-michelo/vision-ai-robot-lab)의 Fork다.** 원본 실습 코드에 한 조가 빈칸을 채우고 D9 앱의 전체 계획(옮긴 뒤 다시 찍기, 놓였는지 확인, 다음 물체 자동 이동)을 고쳤다.
+>
+> **실제 로봇을 움직이는 코드다.** `real`을 붙인 실행과 D9 앱의 실제 장비 모드는 로봇과 그리퍼를 움직인다. 비상정지 버튼 옆에 한 사람이 있을 때만 실행한다.
+>
+> **아래 값은 한 조의 장비(HCR-3A, JRT JEGK-4276 그리퍼, Mech-Eye 손목 카메라)에서 정한 값이다. 다른 장비에서는 그대로 쓰지 말고 다시 재서 바꾼다.**
+>
+> - `code/D7/2_move_path.py`: 옮길 때 높이 `SAFE_Z_MM`, 내려가는 높이, 속도 `TRAVEL_MM_S`(60 mm/s)와 `NEAR_MM_S`, 턱 방향 `JAW_OFFSET_FROM_TOOL_X_DEG`
+> - `code/D8/gripper_io.py`: DO 번호 `GRIPPER_DOS`, 파지 위치 번호, 물체별 집는 깊이, 턱 치수
+>
+> **저장소에 없는 것:** 학습한 모델(`model.pt`), 사진과 데이터셋, 로봇과 카메라 설정(`robot.json`, `T_base_cam.json`, `eye_in_hand.json`, `offset.json`, `place.json`). 각 날의 README 순서대로 직접 만든다. `code/D9/pick_settings.json`은 연습 값이라 실제 장비에서는 [D9 README](code/D9/README.md)대로 채운다.
+
 날마다 쓸 코드와 실습 안내가 `code/D1`~`code/D9` 폴더에 있다.
 강사의 지시에 따라 README.md를 읽으며 실습한다.
 

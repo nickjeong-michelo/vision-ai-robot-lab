@@ -29,6 +29,8 @@ import numpy as np
 
 JAW_COUNT = 3  # JEGK의 턱 수. 턱 사이 각도는 360° ÷ JAW_COUNT
 FLOOR_CLEAR_MM = 5.0  # 집을 때 손가락 끝을 작업대에서 이만큼은 띄운다
+MASK_GROW_MM = 2.5  # 목표 물체 마스크를 바깥으로 넓히는 폭(mm). 모델 마스크가 물체보다 조금 작아 물체 모서리가 다른 것으로 잡히는 것을 막는다. 0이면 넓히지 않는다. 이 폭 안에 붙어 있는 다른 물건은 목표 물체로 본다
+NEAR_CAMERA_MM = 250.0  # 카메라에서 이보다 가까운 점은 사진에 찍힌 로봇 그리퍼(약 200~220 mm)로 보고 뺀다. 작업대에서 약 250 mm 넘게 솟은 물건도 이 검사에서 빠지므로 작업대에 두지 않는다
 VIEW_PX_PER_MM = 3.0  # 위에서 본 그림의 배율
 VIEW_MARGIN_MM = 30.0  # 턱 자리 바깥으로 더 그리는 폭
 VIEW_BLOCKED, VIEW_CLEAR = (0, 0, 255), (0, 160, 0)  # 턱 자리 네모 색(BGR): 걸림 빨강, 빔 초록. 닫히는 길 선도 걸리면 같은 빨강이다
@@ -99,11 +101,13 @@ def scene_points(code_dir: Path) -> tuple[np.ndarray, np.ndarray]:
     target = _read_json(d5 / "target.json", "code/D5에서 python 2_pick_target.py를 다시 실행하세요.")
     k = _read_json(d6 / "intrinsics.json", "code/D6에서 python 1_save_intrinsics.py를 실행하세요.")
     t = np.array(_read_json(d6 / "T_base_cam.json", "code/D6에서 python 1_save_home.py real을 실행하세요.").get("T_base_cam"), dtype=float)
-    if "depth" not in target or "mask" not in target or t.shape != (4, 4) or any(key not in k for key in ("fx", "fy", "cx", "cy")):
-        raise SystemExit("집기 전 검사: D5 target.json의 depth·mask 경로, D6 intrinsics.json의 fx·fy·cx·cy, D6 T_base_cam.json의 4×4 행렬 중 빠진 것이 있습니다. D5 2_pick_target.py와 D6 1_save_home.py real을 다시 실행하세요.")
+    if "depth" not in target or "mask" not in target or "z_mm" not in target or t.shape != (4, 4) or any(key not in k for key in ("fx", "fy", "cx", "cy")):
+        raise SystemExit("집기 전 검사: D5 target.json의 depth·mask 경로와 z_mm, D6 intrinsics.json의 fx·fy·cx·cy, D6 T_base_cam.json의 4×4 행렬 중 빠진 것이 있습니다. D5 2_pick_target.py와 D6 1_save_home.py real을 다시 실행하세요.")
     depth = _read_image(d5 / target["depth"])
     mask = _read_image(d5 / target["mask"]) > 0
-    v, u = np.nonzero(np.isfinite(depth) & (depth > 0))  # 빈 픽셀(NaN, 0)은 뺀다
+    grow_px = round(MASK_GROW_MM * k["fx"] / target["z_mm"])  # mm → 픽셀
+    mask = cv2.dilate(mask.astype(np.uint8), np.ones((2 * grow_px + 1, 2 * grow_px + 1), np.uint8)) > 0
+    v, u = np.nonzero(np.isfinite(depth) & (depth >= NEAR_CAMERA_MM))  # 빈 픽셀(NaN, 0)과 그리퍼는 뺀다
     z = depth[v, u].astype(float)
     cam = np.stack([(u - k["cx"]) * z / k["fx"], (v - k["cy"]) * z / k["fy"], z, np.ones_like(z)])
     return (t @ cam)[:3], mask[v, u]
@@ -117,8 +121,10 @@ def _jaw_views(points: np.ndarray, x_mm: float, y_mm: float, jaw0_deg: float):
         yield f"턱 {n + 1}({deg:.0f}° 방향)", dx * c + dy * s, dy * c - dx * s
 
 
-def blocked_jaws(points: np.ndarray, in_target: np.ndarray, x_mm: float, y_mm: float, grip_z_mm: float, jaw0_deg: float, open_d: float, thick: float, width: float) -> list[str]:
-    """턱마다 턱 자리를 보고, 걸리거나 확인하지 못한 턱의 설명을 모아 돌려준다(모두 비었으면 빈 목록). jaw0_deg는 첫 턱이 베이스 XY에서 향하는 각도다."""
+def blocked_jaws(points: np.ndarray, in_target: np.ndarray, x_mm: float, y_mm: float, grip_z_mm: float, jaw0_deg: float, open_d: float, thick: float, width: float, soft: bool = False) -> list[str]:
+    """soft(부드러운 물체)면 턱이 목표 물체 자신을 누르는 것은 넘어간다. 다른 것과 안 보이는 자리는 그대로 막는다.
+
+    턱마다 턱 자리를 보고, 걸리거나 확인하지 못한 턱의 설명을 모아 돌려준다(모두 비었으면 빈 목록). jaw0_deg는 첫 턱이 베이스 XY에서 향하는 각도다."""
     found = []
     for name, along, across in _jaw_views(points, x_mm, y_mm, jaw0_deg):
         spot = (along >= open_d / 2) & (along <= open_d / 2 + thick) & (np.abs(across) <= width / 2)
@@ -126,6 +132,8 @@ def blocked_jaws(points: np.ndarray, in_target: np.ndarray, x_mm: float, y_mm: f
             found.append(f"{name} 자리에 잰 depth가 없어 비었는지 확인하지 못했습니다(그림자이거나 사진 밖)")
             continue
         high = spot & (points[2] > grip_z_mm)
+        if soft:
+            high &= ~in_target
         if high.any():
             wide = in_target[high].mean() > 0.5  # 걸린 점의 반 넘게가 목표 물체 마스크 안이면 물체 자신이 걸린 것
             what = f"물체가 그리퍼가 벌어지는 폭 {open_d:g} mm보다 넓습니다" if wide else "옆에 다른 것이 있습니다"
@@ -201,7 +209,7 @@ def draw_view(points: np.ndarray, in_target: np.ndarray, x_mm: float, y_mm: floa
     return np.vstack([head, img])
 
 
-def check(code_dir: Path, x_mm: float, y_mm: float, grip_z_mm: float, jaw0_deg: float, open_d: float | None, thick: float | None, width: float | None, closed_d: float | None) -> str:
+def check(code_dir: Path, x_mm: float, y_mm: float, grip_z_mm: float, jaw0_deg: float, open_d: float | None, thick: float | None, width: float | None, closed_d: float | None, soft: bool = False) -> str:
     """세 턱 자리가 비었고 세 턱 모두 닫히면서 목표 물체에 먼저 닿으면 화면에 낼 한 줄을 돌려주고, 아니면 SystemExit.
 
     open_d, thick, width, closed_d는 gripper_io.py의 JAW_OPEN_DIAMETER_MM, JAW_THICK_MM, JAW_WIDTH_MM, JAW_CLOSED_DIAMETER_MM이다.
@@ -210,7 +218,7 @@ def check(code_dir: Path, x_mm: float, y_mm: float, grip_z_mm: float, jaw0_deg: 
     if open_d is None or thick is None or width is None or closed_d is None:
         raise SystemExit("집기 전 검사: gripper_io.py의 JAW_OPEN_DIAMETER_MM, JAW_THICK_MM, JAW_WIDTH_MM, JAW_CLOSED_DIAMETER_MM 중 빈 값이 있습니다. 그리퍼 턱을 재서 넣으세요.")
     points, in_target = scene_points(code_dir)
-    found = blocked_jaws(points, in_target, x_mm, y_mm, grip_z_mm, jaw0_deg, open_d, thick, width)
+    found = blocked_jaws(points, in_target, x_mm, y_mm, grip_z_mm, jaw0_deg, open_d, thick, width, soft)
     paths = blocked_paths(points, in_target, x_mm, y_mm, grip_z_mm, jaw0_deg, open_d, width, closed_d)
     view = code_dir / "D8" / "captures" / "grasp_check.png"
     view.parent.mkdir(parents=True, exist_ok=True)
@@ -223,7 +231,7 @@ def check(code_dir: Path, x_mm: float, y_mm: float, grip_z_mm: float, jaw0_deg: 
         )
     directions = ", ".join(f"{deg:.0f}°" for deg in jaw_directions(jaw0_deg))
     return (
-        f"집기 전 검사 통과: 세 턱이 내려갈 자리(가운데에서 {open_d / 2:.1f}~{open_d / 2 + thick:.1f} mm, 베이스 기준 {directions} 방향)에 집는 높이 Z {grip_z_mm:.1f} mm보다 높은 것이 없습니다. "
+        f"집기 전 검사 통과: 세 턱이 내려갈 자리(가운데에서 {open_d / 2:.1f}~{open_d / 2 + thick:.1f} mm, 베이스 기준 {directions} 방향)에 집는 높이 Z {grip_z_mm:.1f} mm보다 높은 것이 없습니다{'(부드러운 물체라 물체 자신에 닿는 것은 보지 않음)' if soft else ''}. "
         f"닫히는 길(가운데에서 {closed_d / 2:.1f} mm까지)에서 다른 것에 먼저 닿는 턱이 없습니다. "
         f"실물 그리퍼의 턱이 이 방향을 향하는지 눈으로 확인하세요. {where}"
     )

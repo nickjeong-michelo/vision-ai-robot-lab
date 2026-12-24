@@ -40,6 +40,7 @@ STATUS_STALE_S = 1.0  # 이 시간 동안 새 상태가 없으면 연결이 끊�
 STATUS_WAIT_S = 1.0  # 새 상태가 늦으면 이만큼 더 기다린 뒤 멈춘다 (실제 장비에서 1 s 넘게 비는 일이 가끔 있었다)
 HOME_SPEED_DEG_S = 5.0  # 홈 포즈로 가는 관절 속도(°/s). 관절이 60° 돌면 약 13 s
 HOME_ACCEL_DEG_S2 = 10.0  # 홈 포즈로 가는 관절 가속도(°/s²)
+JOINT_SETTLE_S = 2.0  # 관절 이동 완료 신호 뒤 관절값이 목표에 들어오기를 기다리는 최대 시간
 HOME_TOL_DEG = 0.5  # 관절 6개가 모두 저장한 홈 관절값과 이 안이면 홈 포즈로 본다
 JOINT_NAMES = ("base", "shoulder", "elbow", "wrist1", "wrist2", "wrist3")
 # 아래 값일 때만 움직여도 된다고 본다. 서보 OFF·대기 상태에서 본 값이다. 그 밖의 값은 모두 멈춤으로 본다
@@ -216,6 +217,18 @@ def _wait_arrived(robot: Robot, limits: Limits) -> None:
         time.sleep(POLL_S)
 
 
+def _settled_joint_diff(robot: Robot, joints_deg: tuple[float, ...]) -> float:
+    """관절값이 목표와 HOME_TOL_DEG 안에 들 때까지 최대 JOINT_SETTLE_S 기다리고, 마지막으로 읽은 최대 차이(°)를 돌려준다.
+
+    완료 신호와 관절값은 다른 포트로 와서, 완료 직후에는 관절값이 늦게 갱신될 수 있다."""
+    deadline = time.monotonic() + JOINT_SETTLE_S
+    while True:
+        diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), joints_deg))
+        if diff <= HOME_TOL_DEG or time.monotonic() > deadline:
+            return diff
+        time.sleep(POLL_S)
+
+
 def move_joints(robot: Robot, limits: Limits, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
     """관절 이동으로 joints_deg(°)까지 가고 도착을 기다린다. 직선이 아니라서 작업 범위 검사를 하지 않는다.
 
@@ -226,7 +239,7 @@ def move_joints(robot: Robot, limits: Limits, joints_deg: tuple[float, ...], spe
         raise SafetyError(f"관절 속도 {round(speed_deg_s, 3):g} °/s가 0보다 크고 상한 {HOME_SPEED_DEG_S:g} °/s 이하여야 합니다.")
     robot.start_joint_move(tuple(joints_deg), speed_deg_s)
     _wait_arrived(robot, limits)
-    diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), joints_deg))
+    diff = _settled_joint_diff(robot, joints_deg)
     if diff > HOME_TOL_DEG:
         raise SafetyError(f"관절 이동이 끝났지만 관절값이 목표와 {diff:.2f}° 다릅니다(허용 {HOME_TOL_DEG}°).")
 
@@ -263,8 +276,8 @@ def move_home(robot: Robot, limits: Limits, xy_free: bool = False) -> None:
         raise SafetyError(f"홈으로 가기 전에 끝단을 곧게 올리지 못했습니다: {e} 강사가 펜던트로 끝단을 작업 범위 안에서 위로 올리세요.") from e
     robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
     _wait_arrived(robot, limits)
+    diff = _settled_joint_diff(robot, limits.home_joints_deg)
     if not at_home(robot, limits):
-        diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), limits.home_joints_deg))
         raise SafetyError(f"홈 포즈로 갔지만 관절값이 저장한 값과 {diff:.2f}° 다릅니다(허용 {HOME_TOL_DEG}°).")
 
 

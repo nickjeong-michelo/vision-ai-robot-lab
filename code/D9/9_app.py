@@ -43,6 +43,11 @@ HOST = "127.0.0.1"
 PORT = 8765
 BODY_MAX = 64 * 1024
 OBJECT_MM = 3.0  # 연습 장면 지우기: 바닥보다 이만큼 높거나 depth가 빈 픽셀을 물체로 본다
+PLACED_MM = 40.0  # 놓을 곳에서 이 거리 안에 그 클래스가 보이면 잘 놓은 것으로 본다(12/24 지우개 실측 22 mm)
+SPOT_R_MM = 30.0  # 놓을 곳이 비었는지 볼 때 보는 둘레의 반지름
+SPOT_RISE_MM = 10.0  # 빈 작업대보다 이만큼 높은 픽셀을 물건으로 본다
+GRIPPER_Z_MM = 100.0  # 윗면이 이보다 높은 검출은 사진에 찍힌 그리퍼를 잘못 본 것이다(실측 Z 약 200)
+SPOT_MIN_PX = 10000  # 둘레 안에서 depth를 잰 픽셀이 이보다 적으면(보통 약 3만) 비었다고 말하지 않는다
 BUSY = "실행 중입니다. 지금 실행이 끝난 뒤 다시 누르세요."
 NOT_CONFIRMED = "확인이 빠졌습니다. 비상정지 버튼 옆에 사람이 있는지 확인하고 다시 누르세요. 로봇은 움직이지 않았습니다."
 
@@ -258,27 +263,112 @@ class App:
         """한 번 찍어 물체를 모두 클래스로 나누고, 물체마다 경로를 검사해 순서표를 만든다. 첫 물체의 경로를 올려 둔다. 로봇은 움직이지 않는다."""
         if not self.real:
             raise Reply("「전체 계획」은 실제 장비 모드에서만 씁니다. python 9_app.py real로 켜세요.")
+        return self._scan(self._stages()[0], [])
+
+    def _scan(self, shot: tuple[str, Path, list[str], list[Path]], before: list[dict]) -> dict:
+        """shot으로 찍고 물체를 모두 찾아 순서표를 새로 만든다. before는 앞 순서표다. 옮길 물체는 이번 사진으로만 정한다(앞 사진에 없던 물체도 넣는다). 이미 옮긴 클래스는 놓을 곳에서 다시 보여도 집지 않는다."""
         blocked = self._not_ready()
         if blocked:
             return blocked
-        d5 = self.root / "D5"
-        shot, detect = self._stages()[0], ("검출", d5, ["../D9/detect_all.py"], [d5 / "captures" / "plan" / "plan.json"])
-        stages = []
-        for name, folder, args, outs in (shot, detect):
-            start = time.monotonic()
-            reason = self.run_all.run_stage(folder, args, outs)
-            stages.append({"name": name, "ok": not reason, "reason": reason, "seconds": round(time.monotonic() - start, 1)})
-            if reason:
-                return {"ok": False, "stage": name, "reason": reason, "stages": stages, "queue": []}
-        self.target_path = d5 / "target.json"
-        found = json.loads(detect[3][0].read_text(encoding="utf-8"))
-        self.queue = [{"state": "skip" if "reason" in item else "wait", "reason": "", "slot": "", "expected_s": None, "seconds": 0.0, **item} for item in found]
+        stages, stopped, found = self._shoot(shot)
+        if stopped:
+            return {"ok": False, "stage": stopped["name"], "reason": stopped["reason"], "stages": stages, "queue": []}
+        self._free_empty_spots()  # 옮긴 물체를 사람이 치웠거나 놓지 못했으면 그 클래스를 다시 옮길 수 있다
+        used = [pick_engine.place_name(key) for key in pick_engine.read_used(self.root)]
+        done = {q["name"]: q for q in before if q["state"] == "done" and q["slot"] in used}
+        found = [item for item in found if not (item["name"] in done and item["count"] == 1 and self._is_placed(done[item["name"]]))]  # 놓을 곳에 둔 그 물체. 더 있으면 놓을 곳이 찼다는 이유가 순서표에 나온다
+        new = [{"state": "skip" if "reason" in item else "wait", "reason": "", "slot": "", "expected_s": None, "seconds": 0.0, **item} for item in found]
+        self.queue = [*done.values(), *new]
         taken: set[str] = set()
         for item in self.queue:
             if item["state"] == "wait":
                 self._check_item(item, taken)
         self.stage_s = {s["name"]: s["seconds"] for s in stages}
         return self._activate(stages)
+
+    def _shoot(self, shot: tuple[str, Path, list[str], list[Path]]) -> tuple[list[dict], dict | None, list[dict]]:
+        """shot으로 찍고 물체를 모두 찾는다. (단계 결과, 멈췄으면 그 결과, 클래스마다 찾은 것)."""
+        d5 = self.root / "D5"
+        detect = ("검출", d5, ["../D9/detect_all.py"], [d5 / "captures" / "plan" / "plan.json"])
+        stages = []
+        for name, folder, args, outs in (shot, detect):
+            start = time.monotonic()
+            reason = self.run_all.run_stage(folder, args, outs)
+            stages.append({"name": name, "ok": not reason, "reason": reason, "seconds": round(time.monotonic() - start, 1)})
+            if reason:
+                return stages, stages[-1], []
+        self.target_path = d5 / "target.json"
+        return stages, None, json.loads(detect[3][0].read_text(encoding="utf-8"))
+
+    def _recapture(self) -> tuple[str, Path, list[str], list[Path]]:
+        name, folder, _, outs = self._stages()[0]
+        return name, folder, ["../D9/recapture.py"], outs
+
+    # ---------- 놓을 곳을 사진으로 확인한다 ----------
+
+    def _camera(self) -> tuple[dict, np.ndarray]:
+        to_base = _load(self.root / "D6" / "2_to_base.py", "to_base_spots")
+        return to_base.load_intrinsics(self.root / "D6" / "intrinsics.json"), to_base.load_extrinsic(self.root / "D6" / "T_base_cam.json")[0]
+
+    def _spot(self, key: str) -> tuple[float, float]:
+        place = _read_json(self.root / "D7" / "place.json") or {}
+        spot = (place.get("by_class") or {}).get(key, place)
+        return spot["x_mm"], spot["y_mm"]
+
+    def _placed_mm(self, item: dict) -> float | None:
+        """마지막 사진에서 그 클래스 물체와 놓을 곳 사이의 가장 가까운 거리(mm). 보이지 않으면 None."""
+        spot = self._spot(item["key"])
+        return min((math.dist((o["x_mm"], o["y_mm"]), spot) for o in twin_objects(self.root / "D5" / "objects.csv", *self._camera(), None) if int(o["class"]) == item["class"] and o["z_top_mm"] < GRIPPER_Z_MM), default=None)
+
+    def _is_placed(self, item: dict) -> bool:
+        far = self._placed_mm(item)
+        return far is not None and far <= PLACED_MM
+
+    def _spot_empty(self, key: str) -> bool:
+        """마지막 사진의 depth를 빈 작업대 depth와 견줘 놓을 곳이 비었는지 본다. 잰 픽셀이 모자라 모르면 False."""
+        d5 = self.root / "D5" / "captures"
+        depth, floor = (cv2.imread(str(d5 / name), cv2.IMREAD_UNCHANGED) for name in ("scene_depth.tiff", "floor_depth.tiff"))
+        if depth is None or floor is None or depth.shape != floor.shape:
+            return False
+        near = pick_engine._load_grasp_check(self.root).NEAR_CAMERA_MM  # 사진에 찍힌 그리퍼를 뺀다
+        v, u = np.nonzero(np.isfinite(depth) & np.isfinite(floor) & (depth >= near) & (floor >= near))
+        k, t = self._camera()
+        z = floor[v, u].astype(float)
+        xy = (np.stack([(u - k["cx"]) * z / k["fx"], (v - k["cy"]) * z / k["fy"], z], axis=1) @ t[:3, :3].T + t[:3, 3])[:, :2]
+        around = np.hypot(*(xy - self._spot(key)).T) <= SPOT_R_MM
+        return int(around.sum()) >= SPOT_MIN_PX and float((z - depth[v, u] > SPOT_RISE_MM)[around].mean()) < 0.05
+
+    def _free_empty_spots(self) -> None:
+        """물체를 놓았다고 적혀 있지만 사진에서 빈 놓을 곳은 기록을 지운다."""
+        used = pick_engine.read_used(self.root)
+        kept = [key for key in used if not self._spot_empty(key)]
+        if kept != used:
+            pick_engine._write_used(self.root, kept)
+
+    def check_placed(self, _body: dict) -> dict:
+        """방금 옮긴 물체가 놓을 곳에 있는지 홈 포즈에서 다시 찍어 본다. placed는 ok(있다), missing(비었다), unsure(모른다). 로봇은 움직이지 않는다."""
+        item = next((q for q in reversed(self.queue) if q["state"] == "done"), None)
+        if item is None:
+            raise Reply("확인할 물체가 없습니다. 「전체 계획」을 다시 누르세요.")
+        pick_engine.discard()
+        why = self._wait_pose_problem()
+        if not why:
+            _, stopped, _ = self._shoot(self._recapture())
+            why = stopped["reason"] if stopped else ""
+        far = None if why else self._placed_mm(item)
+        if why:
+            placed, text = "unsure", f"{item['name']}: 다시 찍지 못해 확인하지 못했습니다. {why}"
+        elif far is not None and far <= PLACED_MM:
+            placed, text = "ok", f"{item['name']}: 놓을 곳에 잘 놓았습니다. 저장한 자리와 {far:.0f} mm 차이"
+        elif self._spot_empty(item["key"]):
+            placed, text = "missing", f"{item['name']}: 놓을 곳이 비어 있습니다. " + ("사진에서 보이지 않습니다. 떨어졌는지 보세요." if far is None else f"놓을 곳에서 {far:.0f} mm 떨어진 곳에 있습니다.")
+            item.update(state="skip", reason="놓을 곳에 없습니다")
+            self.moved -= 1
+        else:
+            placed, text = "unsure", f"{item['name']}: 놓을 곳에 무언가 있지만 {item['name']}인지 확인하지 못했습니다. 눈으로 보세요."
+        if placed == "ok":
+            item["reason"] = f"사진으로 확인, {far:.0f} mm 차이"
+        return {"ok": True, "placed": placed, "reason": text, "moved": self.moved, "queue": self._queue_view()}
 
     def _check_item(self, item: dict, taken: set[str]) -> None:
         """물체 하나를 베이스 좌표로 바꾸고 경로를 검사해 순서표에 적는다. taken은 앞 물체들이 쓸 놓을 곳."""
@@ -295,7 +385,7 @@ class App:
                 reason = f"놓을 곳이 앞 물체와 같습니다({p['slot']['name']}). D7에서 python 1_save_place.py class로 클래스마다 자리를 저장하세요."
             elif p["ok"]:
                 taken.add(p["slot"]["key"])
-                item.update(slot=p["slot"]["name"], expected_s=round(sum(r["expected_s"] or 0.0 for r in p["path"]), 1))
+                item.update(key=p["slot"]["key"], slot=p["slot"]["name"], expected_s=round(sum(r["expected_s"] or 0.0 for r in p["path"]), 1))
         if reason:
             item.update(state="skip", reason=reason)
 
@@ -310,7 +400,7 @@ class App:
             shutil.copy(saved / "base_target.json", self.root / "D6" / "base_target.json")
 
     def _activate(self, stages: list[dict]) -> dict:
-        """순서표에서 다음 물체의 경로를 올린다. 남은 물체가 없으면 ok False."""
+        """순서표에서 다음 물체의 경로를 올린다. 옮길 물체가 없으면 done True, 있는데 모두 걸리면 이유와 함께 ok False."""
         pick_engine.discard()
         for item in self.queue:
             if item["state"] != "wait":
@@ -325,6 +415,8 @@ class App:
             done = [*stages, {"name": "좌표변환", "ok": True, "reason": "", "seconds": item["seconds"]}, {"name": "경로", "ok": True, "reason": "", "seconds": 0.0}]
             base = _read_json(self.root / "D6" / "base_target.json") or {}
             return {**p, "stage": "", "stages": done, "target": _read_json(self.target_path), "base": base, "moved": self.moved, "queue": self._queue_view()}
+        if all(q["state"] == "done" or "dir" not in q for q in self.queue):  # dir가 없으면 작업대 영역(ROI_PX) 밖에서 찾은 것이라 옮길 물체가 아니다
+            return {"ok": False, "done": True, "stage": "", "reason": "이동할 물체가 없습니다.", "stages": stages, "moved": self.moved, "queue": self._queue_view()}
         why = " / ".join(f"{q['name']}: {q['reason']}" for q in self.queue if q["state"] == "skip")
         return {"ok": False, "stage": "경로", "reason": f"옮길 수 있는 물체가 없습니다. {why}", "stages": [*stages, {"name": "경로", "ok": False, "reason": why, "seconds": 0.0}], "queue": self._queue_view()}
 
@@ -332,11 +424,10 @@ class App:
         return [{k: q[k] for k in ("name", "count", "state", "reason", "slot", "expected_s")} for q in self.queue]
 
     def plan_next(self, _body: dict) -> dict:
-        """순서표의 다음 물체로 넘어간다. 다시 찍지 않는다. 로봇은 움직이지 않는다."""
-        if not any(q["state"] == "wait" for q in self.queue):
-            raise Reply("순서표에 남은 물체가 없습니다. 「전체 계획」을 다시 누르세요.")
-        self.stage_s = {"촬영": 0.0, "검출": 0.0}  # 앞 물체와 같은 사진을 쓴다
-        return self._activate([{"name": name, "ok": True, "reason": "", "seconds": 0.0} for name in ("촬영", "검출")])
+        """홈 포즈에서 다시 찍어 그 사진에 있는 물체의 자리와 경로를 새로 계산하고 다음 물체로 넘어간다. 로봇은 움직이지 않는다."""
+        if not self.real:
+            raise Reply("「전체 계획」은 실제 장비 모드에서만 씁니다. python 9_app.py real로 켜세요.")
+        return self._scan(self._recapture(), self.queue)
 
     def _finish_item(self, ok: bool) -> None:
         """「동작」 결과를 순서표에 적는다. 멈췄으면 물체와 로봇이 어디 있는지 모르므로 순서표를 버리고 다시 찍게 한다."""
@@ -544,7 +635,7 @@ GET_ROUTES = {
     "/api/twin": App.twin, "/api/twin/robot": App.twin_robot,
 }
 POST_ROUTES = {
-    "/api/prepare": App.prepare, "/api/prepare_all": App.prepare_all, "/api/plan/next": App.plan_next, "/api/execute": App.execute, "/api/home/go": App.go_home,
+    "/api/prepare": App.prepare, "/api/prepare_all": App.prepare_all, "/api/plan/next": App.plan_next, "/api/placed": App.check_placed, "/api/execute": App.execute, "/api/home/go": App.go_home,
     "/api/slots/reset": App.reset_slots, "/api/test/robot": App.test_robot, "/api/test/camera": App.test_camera,
     "/api/test/gripper": App.test_gripper,
 }
